@@ -1,0 +1,15 @@
+target/
+.mvn/
+mvnw
+mvnw.cmd
+.git/
+.gitignore
+README.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+yu-ai-code-mother-frontend/
+yu-ai-code-mother-microservice/
+grafana/
+prometheus.yml
+

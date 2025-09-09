@@ -1,0 +1,100 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import HomePage from '@/pages/HomePage.vue'
+import QuickStartPage from '@/pages/QuickStartPage.vue'
+import AboutPage from '@/pages/AboutPage.vue'
+import PersonalCenterPage from '@/pages/PersonalCenterPage.vue'
+import PointsMallPage from '@/pages/PointsMallPage.vue'
+import PointsHistoryPage from '@/pages/PointsHistoryPage.vue'
+import EditProfilePage from '@/pages/EditProfilePage.vue'
+import UserLoginPage from '@/pages/user/UserLoginPage.vue'
+import UserRegisterPage from '@/pages/user/UserRegisterPage.vue'
+import UserManagePage from '@/pages/admin/UserManagePage.vue'
+import AppManagePage from '@/pages/admin/AppManagePage.vue'
+import AppChatPage from '@/pages/app/AppChatPage.vue'
+import AppEditPage from '@/pages/app/AppEditPage.vue'
+import ChatManagePage from "@/pages/admin/ChatManagePage.vue";
+// 版本管理页面按需加载
+const AppVersionsPage = () => import('@/pages/app/AppVersionsPage.vue')
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      name: '主页',
+      component: HomePage,
+    },
+    {
+      path: '/quick-start',
+      name: '快速上手',
+      component: QuickStartPage,
+    },
+    {
+      path: '/about',
+      name: '关于我们',
+      component: AboutPage,
+    },
+    {
+      path: '/personal',
+      name: '个人中心',
+      component: PersonalCenterPage,
+    },
+    {
+      path: '/points-mall',
+      name: '积分商城',
+      component: PointsMallPage,
+    },
+    {
+      path: '/points-history',
+      name: '积分详情',
+      component: PointsHistoryPage,
+    },
+    {
+      path: '/edit-profile',
+      name: '编辑个人信息',
+      component: EditProfilePage,
+    },
+    {
+      path: '/user/login',
+      name: '用户登录',
+      component: UserLoginPage,
+    },
+    {
+      path: '/user/register',
+      name: '用户注册',
+      component: UserRegisterPage,
+    },
+    {
+      path: '/admin/userManage',
+      name: '用户管理',
+      component: UserManagePage,
+    },
+    {
+      path: '/admin/appManage',
+      name: '应用管理',
+      component: AppManagePage,
+    },
+    {
+      path: '/admin/chatManage',
+      name: '对话管理',
+      component: ChatManagePage,
+    },
+    {
+      path: '/app/chat/:id',
+      name: '应用对话',
+      component: AppChatPage,
+    },
+    {
+      path: '/app/edit/:id',
+      name: '编辑应用',
+      component: AppEditPage,
+    },
+    {
+      path: '/app/:id/versions',
+      name: '版本管理',
+      component: AppVersionsPage,
+    },
+  ],
+})
+
+export default router

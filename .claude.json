@@ -1,0 +1,21 @@
+{
+    "installMethod": "unknown",
+    "autoUpdates": true,
+    "userID": "[your_user_id]",
+    "firstStartTime": "[time]",
+    "projects": {
+      "/Users/zhangyaohuang/Desktop/ai/code/yu-ai-code-mother-java": {
+        "allowedTools": [],
+        "history": [],
+        "mcpContextUris": [],
+        "mcpServers": {},
+        "enabledMcpjsonServers": [],
+        "disabledMcpjsonServers": [],
+        "hasTrustDialogAccepted": false,
+        "projectOnboardingSeenCount": 0,
+        "hasClaudeMdExternalIncludesApproved": false,
+        "hasClaudeMdExternalIncludesWarningShown": false
+      }
+    },
+    "hasCompletedOnboarding": true
+  }

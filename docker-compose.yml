@@ -1,0 +1,67 @@
+services:
+  # MySQL数据库
+  mysql:
+    image: mysql:8.0
+    container_name: yu-ai-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: yu_ai_code_mother
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/create_table.sql:/docker-entrypoint-initdb.d/create_table.sql
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - yu-ai-network
+
+  # Redis缓存
+  redis:
+    image: redis:7-alpine
+    container_name: yu-ai-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - yu-ai-network
+
+  # Java应用
+  # app:
+  #   build: .
+  #   container_name: yu-ai-app
+  #   ports:
+  #     - "8123:8123"
+  #   environment:
+  #     # 数据库配置
+  #     SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yu_ai_code_mother
+  #     SPRING_DATASOURCE_USERNAME: root
+  #     SPRING_DATASOURCE_PASSWORD: 123456
+  #     # Redis配置
+  #     SPRING_DATA_REDIS_HOST: redis
+  #     SPRING_DATA_REDIS_PORT: 6379
+  #     # AI API配置（需要替换为你的真实API Key）
+  #     LANGCHAIN4J_OPEN_AI_CHAT_MODEL_API_KEY: sk-060cee6aac95455aa98c5d8ff45eeba3
+  #     LANGCHAIN4J_OPEN_AI_STREAMING_CHAT_MODEL_API_KEY: sk-060cee6aac95455aa98c5d8ff45eeba3
+  #     LANGCHAIN4J_OPEN_AI_REASONING_STREAMING_CHAT_MODEL_API_KEY: sk-060cee6aac95455aa98c5d8ff45eeba3
+  #     LANGCHAIN4J_OPEN_AI_ROUTING_CHAT_MODEL_API_KEY: sk-9274841eea4a4e45b6e2083f41cbf432
+  #     DASHSCOPE_API_KEY: <Your DashScope API Key>
+  #     PEXELS_API_KEY: <Your Pexels API Key>
+  #     # 腾讯云COS配置（可选）
+  #     COS_CLIENT_SECRET_ID: AKIDDRaaS8bswnQq210ufLuHp9NYcrxrb7PT
+  #     COS_CLIENT_SECRET_KEY: tYzCCyX5Tl15zhBRTL1ThiV5RFuMbrwo
+  #     COS_CLIENT_REGION: ap-guangzhou
+  #     COS_CLIENT_BUCKET: ai-code-gen-java-1257320973
+  #   depends_on:
+  #     - mysql
+  #     - redis
+  #   networks:
+  #     - yu-ai-network
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  yu-ai-network:
+    driver: bridge
