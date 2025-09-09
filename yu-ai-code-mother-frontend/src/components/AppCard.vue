@@ -14,11 +14,11 @@
               <EditOutlined />
               编辑
             </a-menu-item>
-            <a-menu-item
-              key="preview"
-              :disabled="!app.deployKey"
-            >
-              <a-tooltip :title="!app.deployKey ? '该应用暂未部署，可前往部署' : ''" placement="left">
+            <a-menu-item key="preview" :disabled="!app.deployKey">
+              <a-tooltip
+                :title="!app.deployKey ? '该应用暂未部署，可前往部署' : ''"
+                placement="left"
+              >
                 <div>
                   <EyeOutlined />
                   预览
@@ -42,7 +42,9 @@
       <div class="app-overlay">
         <a-space>
           <a-button type="primary" @click.stop="handleViewChat">查看对话</a-button>
-          <a-button v-if="app.deployKey" type="default" @click.stop="handleViewWork">查看作品</a-button>
+          <a-button v-if="app.deployKey" type="default" @click.stop="handleViewWork"
+            >查看作品</a-button
+          >
         </a-space>
       </div>
     </div>
@@ -59,7 +61,7 @@
         </p>
         <div class="app-meta">
           <a-tag v-if="app.deployedTime" color="blue">当前线上</a-tag>
-          <a-tag v-if="app.deployedTime" color="green" style="margin-left: 6px;">稳定版</a-tag>
+          <a-tag v-if="app.deployedTime" color="green" style="margin-left: 6px">稳定版</a-tag>
         </div>
       </div>
     </div>

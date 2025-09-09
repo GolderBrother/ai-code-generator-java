@@ -9,9 +9,7 @@
         </a-tag>
       </div>
       <div class="header-right">
-        <a-button type="default" @click="openVersionDrawer">
-          版本
-        </a-button>
+        <a-button type="default" @click="openVersionDrawer"> 版本 </a-button>
         <a-button type="default" @click="showAppDetail">
           <template #icon>
             <InfoCircleOutlined />
@@ -19,11 +17,11 @@
           应用详情
         </a-button>
         <a-button
-            type="primary"
-            ghost
-            @click="downloadCode"
-            :loading="downloading"
-            :disabled="!isOwner"
+          type="primary"
+          ghost
+          @click="downloadCode"
+          :loading="downloading"
+          :disabled="!isOwner"
         >
           <template #icon>
             <DownloadOutlined />
@@ -63,16 +61,13 @@
                 <div class="message-footer">
                   <div class="message-time">{{ formatTime(message.createTime) }}</div>
                   <div class="message-actions">
-                    <a-button
-                      type="text"
-                      size="small"
-                      @click="copyMessage(message.content)"
-                      title="复制消息"
-                    >
-                      <template #icon>
-                        <CopyOutlined />
-                      </template>
-                    </a-button>
+                    <a-tooltip title="复制">
+                      <a-button type="text" size="small" @click="copyMessage(message.content)">
+                        <template #icon>
+                          <CopyOutlined />
+                        </template>
+                      </a-button>
+                    </a-tooltip>
                   </div>
                 </div>
               </div>
@@ -97,38 +92,32 @@
                 <div class="message-footer" v-if="!message.loading">
                   <div class="message-time">{{ formatTime(message.createTime) }}</div>
                   <div class="message-actions" v-if="message.content">
-                    <a-button
-                      type="text"
-                      size="small"
-                      @click="copyMessage(message.content)"
-                      title="复制消息"
-                    >
-                      <template #icon>
-                        <CopyOutlined />
-                      </template>
-                    </a-button>
-                    <a-button
-                      type="text"
-                      size="small"
-                      @click="regenerateMessage(index)"
-                      title="重新生成"
-                      :disabled="isGenerating"
-                    >
-                      <template #icon>
-                        <ReloadOutlined />
-                      </template>
-                    </a-button>
-                    <a-button
-                      type="text"
-                      size="small"
-                      @click="deleteMessage(index)"
-                      title="删除消息"
-                      danger
-                    >
-                      <template #icon>
-                        <DeleteOutlined />
-                      </template>
-                    </a-button>
+                    <a-tooltip title="复制">
+                      <a-button type="text" size="small" @click="copyMessage(message.content)">
+                        <template #icon>
+                          <CopyOutlined />
+                        </template>
+                      </a-button>
+                    </a-tooltip>
+                    <a-tooltip title="重新生成">
+                      <a-button
+                        type="text"
+                        size="small"
+                        @click="regenerateMessage(index)"
+                        :disabled="isGenerating"
+                      >
+                        <template #icon>
+                          <ReloadOutlined />
+                        </template>
+                      </a-button>
+                    </a-tooltip>
+                    <a-tooltip title="删除">
+                      <a-button type="text" size="small" @click="deleteMessage(index)" danger>
+                        <template #icon>
+                          <DeleteOutlined />
+                        </template>
+                      </a-button>
+                    </a-tooltip>
                   </div>
                 </div>
               </div>
@@ -136,13 +125,29 @@
           </div>
         </div>
 
+        <!-- 回到底部按钮 -->
+        <div class="back-to-bottom" v-if="showBackToBottom">
+          <a-tooltip title="回到底部">
+            <a-button
+              shape="circle"
+              size="large"
+              @click="scrollToBottom"
+              class="back-to-bottom-btn"
+            >
+              <template #icon>
+                <DownOutlined />
+              </template>
+            </a-button>
+          </a-tooltip>
+        </div>
+
         <!-- 选中元素信息展示 -->
         <a-alert
-            v-if="selectedElementInfo"
-            class="selected-element-alert"
-            type="info"
-            closable
-            @close="clearSelectedElement"
+          v-if="selectedElementInfo"
+          class="selected-element-alert"
+          type="info"
+          closable
+          @close="clearSelectedElement"
         >
           <template #message>
             <div class="selected-element-info">
@@ -179,34 +184,42 @@
           <div class="input-wrapper">
             <a-tooltip v-if="!isOwner" title="无法在别人的作品下对话哦~" placement="top">
               <a-textarea
-                  v-model:value="userInput"
-                  :placeholder="getInputPlaceholder()"
-                  :rows="4"
-                  :maxlength="1000"
-                  @keydown.enter.prevent="sendMessage"
-                  :disabled="isGenerating || !isOwner"
-              />
-            </a-tooltip>
-            <a-textarea
-                v-else
                 v-model:value="userInput"
                 :placeholder="getInputPlaceholder()"
                 :rows="4"
                 :maxlength="1000"
                 @keydown.enter.prevent="sendMessage"
-                :disabled="isGenerating"
+                :disabled="isGenerating || !isOwner"
+              />
+            </a-tooltip>
+            <a-textarea
+              v-else
+              v-model:value="userInput"
+              :placeholder="getInputPlaceholder()"
+              :rows="4"
+              :maxlength="1000"
+              @keydown.enter.prevent="sendMessage"
+              :disabled="isGenerating"
             />
             <div class="input-actions">
-              <a-button
+              <a-tooltip v-if="!isGenerating" title="发送">
+                <a-button
                   type="primary"
                   @click="sendMessage"
-                  :loading="isGenerating"
-                  :disabled="!isOwner"
-              >
-                <template #icon>
-                  <SendOutlined />
-                </template>
-              </a-button>
+                  :disabled="!isOwner || !userInput.trim()"
+                >
+                  <template #icon>
+                    <SendOutlined />
+                  </template>
+                </a-button>
+              </a-tooltip>
+              <a-tooltip v-else title="停止生成">
+                <a-button danger size="large" @click="stopGenerating">
+                  <template #icon>
+                    <PauseCircleOutlined />
+                  </template>
+                </a-button>
+              </a-tooltip>
             </div>
           </div>
         </div>
@@ -217,12 +230,12 @@
           <h3>生成后的网页展示</h3>
           <div class="preview-actions">
             <a-button
-                v-if="isOwner && previewUrl"
-                type="link"
-                :danger="isEditMode"
-                @click="toggleEditMode"
-                :class="{ 'edit-mode-active': isEditMode }"
-                style="padding: 0; height: auto; margin-right: 12px"
+              v-if="isOwner && previewUrl"
+              type="link"
+              :danger="isEditMode"
+              @click="toggleEditMode"
+              :class="{ 'edit-mode-active': isEditMode }"
+              style="padding: 0; height: auto; margin-right: 12px"
             >
               <template #icon>
                 <EditOutlined />
@@ -250,11 +263,11 @@
           </div>
           <!-- 有预览URL时显示iframe -->
           <iframe
-              v-else-if="previewUrl"
-              :src="previewUrl"
-              class="preview-iframe"
-              frameborder="0"
-              @load="onIframeLoad"
+            v-else-if="previewUrl"
+            :src="previewUrl"
+            class="preview-iframe"
+            frameborder="0"
+            @load="onIframeLoad"
           ></iframe>
           <!-- 没有预览URL时显示占位符 -->
           <div v-else class="preview-placeholder">
@@ -267,41 +280,41 @@
 
     <!-- 应用详情弹窗 -->
     <AppDetailModal
-        v-model:open="appDetailVisible"
-        :app="appInfo"
-        :show-actions="isOwner || isAdmin"
-        @edit="editApp"
-        @delete="deleteApp"
+      v-model:open="appDetailVisible"
+      :app="appInfo"
+      :show-actions="isOwner || isAdmin"
+      @edit="editApp"
+      @delete="deleteApp"
     />
 
     <!-- 部署成功弹窗 -->
     <DeploySuccessModal
-        v-model:open="deployModalVisible"
-        :deploy-url="deployUrl"
-        @open-site="openDeployedSite"
+      v-model:open="deployModalVisible"
+      :deploy-url="deployUrl"
+      @open-site="openDeployedSite"
     />
   </div>
 
   <!-- 版本管理抽屉 -->
-  <a-drawer
-      v-model:open="versionDrawerVisible"
-      title="版本管理"
-      placement="right"
-      width="420"
-  >
-    <div style="margin-bottom: 12px; display: flex; gap: 8px;">
+  <a-drawer v-model:open="versionDrawerVisible" title="版本管理" placement="right" width="420">
+    <div style="margin-bottom: 12px; display: flex; gap: 8px">
       <a-button type="primary" @click="doPublishVersion">发布当前部署为新版本</a-button>
       <a-button @click="loadVersions">刷新</a-button>
     </div>
     <a-spin :spinning="versionsLoading">
-      <div v-if="versions.length === 0" style="color:#888;">暂无版本</div>
+      <div v-if="versions.length === 0" style="color: #888">暂无版本</div>
       <a-timeline v-else>
         <a-timeline-item v-for="v in versions" :key="v.versionId">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
             <div>
-              <div style="font-weight:600;">{{ v.versionName || ('v' + v.versionCode) }} <a-tag v-if="v.stable" color="green">稳定</a-tag></div>
-              <div style="font-size:12px; color:#666;">{{ v.createdTime }}</div>
-              <div style="font-size:12px; color:#666;" v-if="v.deployUrl">部署：<a :href="v.deployUrl" target="_blank">打开</a></div>
+              <div style="font-weight: 600">
+                {{ v.versionName || 'v' + v.versionCode }}
+                <a-tag v-if="v.stable" color="green">稳定</a-tag>
+              </div>
+              <div style="font-size: 12px; color: #666">{{ v.createdTime }}</div>
+              <div style="font-size: 12px; color: #666" v-if="v.deployUrl">
+                部署：<a :href="v.deployUrl" target="_blank">打开</a>
+              </div>
             </div>
             <div>
               <a-space>
@@ -348,6 +361,8 @@ import {
   CopyOutlined,
   ReloadOutlined,
   DeleteOutlined,
+  PauseCircleOutlined,
+  DownOutlined,
 } from '@ant-design/icons-vue'
 
 const route = useRoute()
@@ -370,6 +385,9 @@ const messages = ref<Message[]>([])
 const userInput = ref('')
 const isGenerating = ref(false)
 const messagesContainer = ref<HTMLElement>()
+const currentEventSource = ref<EventSource | null>(null)
+const currentAiMessageIndex = ref<number | null>(null)
+const showBackToBottom = ref(false)
 
 // 对话历史相关
 const loadingHistory = ref(false)
@@ -411,8 +429,16 @@ const isAdmin = computed(() => {
 const appDetailVisible = ref(false)
 
 // 版本管理
+interface VersionItem {
+  versionId: string
+  versionName?: string
+  versionCode?: number
+  stable?: boolean
+  createdTime?: string
+  deployUrl?: string
+}
 const versionDrawerVisible = ref(false)
-const versions = ref<any[]>([])
+const versions = ref<VersionItem[]>([])
 const versionsLoading = ref(false)
 
 const openVersionDrawer = async () => {
@@ -481,7 +507,7 @@ const showAppDetail = () => {
 const loadChatHistory = async (isLoadMore = false) => {
   if (!appId.value || loadingHistory.value) return
   loadingHistory.value = true
-  const loadStart = Date.now()
+  // const loadStart = Date.now()
   try {
     const params: API.listAppChatHistoryParams = {
       appId: String(appId.value),
@@ -497,12 +523,12 @@ const loadChatHistory = async (isLoadMore = false) => {
       if (chatHistories.length > 0) {
         // 将对话历史转换为消息格式，并按时间正序排列（老消息在前）
         const historyMessages: Message[] = chatHistories
-            .map((chat) => ({
-              type: (chat.messageType === 'user' ? 'user' : 'ai') as 'user' | 'ai',
-              content: chat.message || '',
-              createTime: chat.createTime,
-            }))
-            .reverse() // 反转数组，让老消息在前
+          .map((chat) => ({
+            type: (chat.messageType === 'user' ? 'user' : 'ai') as 'user' | 'ai',
+            content: chat.message || '',
+            createTime: chat.createTime,
+          }))
+          .reverse() // 反转数组，让老消息在前
         if (isLoadMore) {
           // 加载更多时，将历史消息添加到开头
           messages.value.unshift(...historyMessages)
@@ -517,6 +543,7 @@ const loadChatHistory = async (isLoadMore = false) => {
       } else {
         hasMoreHistory.value = false
       }
+      nextTick(() => updateBackToBottomVisibility())
     }
   } catch (error) {
     console.error('加载对话历史失败：', error)
@@ -568,10 +595,10 @@ const fetchAppInfo = async () => {
       // 检查是否需要自动发送初始提示词
       // 只有在是自己的应用且没有对话历史时才自动发送
       if (
-          appInfo.value.initPrompt &&
-          isOwner.value &&
-          messages.value.length === 0 &&
-          historyLoaded.value
+        appInfo.value.initPrompt &&
+        isOwner.value &&
+        messages.value.length === 0 &&
+        historyLoaded.value
       ) {
         await sendInitialMessage(appInfo.value.initPrompt)
       }
@@ -603,6 +630,7 @@ const sendInitialMessage = async (prompt: string) => {
     loading: true,
     createTime: new Date().toISOString(),
   })
+  currentAiMessageIndex.value = aiMessageIndex
 
   await nextTick()
   scrollToBottom()
@@ -618,7 +646,7 @@ const sendMessage = async () => {
     return
   }
 
-  let message = userInput.value.trim()
+  let messageText = userInput.value.trim()
   // 如果有选中的元素，将元素信息添加到提示词中
   if (selectedElementInfo.value) {
     let elementContext = `\n\n选中元素信息：`
@@ -629,13 +657,13 @@ const sendMessage = async () => {
     if (selectedElementInfo.value.textContent) {
       elementContext += `\n- 当前内容: ${selectedElementInfo.value.textContent.substring(0, 100)}`
     }
-    message += elementContext
+    messageText += elementContext
   }
   userInput.value = ''
   // 添加用户消息（包含元素信息）
   messages.value.push({
     type: 'user',
-    content: message,
+    content: messageText,
     createTime: new Date().toISOString(),
   })
 
@@ -655,13 +683,14 @@ const sendMessage = async () => {
     loading: true,
     createTime: new Date().toISOString(),
   })
+  currentAiMessageIndex.value = aiMessageIndex
 
   await nextTick()
   scrollToBottom()
 
   // 开始生成
   isGenerating.value = true
-  await generateCode(message, aiMessageIndex)
+  await generateCode(messageText, aiMessageIndex)
 }
 
 // 生成代码 - 使用 EventSource 处理流式响应
@@ -685,6 +714,7 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
     eventSource = new EventSource(url, {
       withCredentials: true,
     })
+    currentEventSource.value = eventSource
 
     let fullContent = ''
 
@@ -701,7 +731,6 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
         if (content !== undefined && content !== null) {
           fullContent += content
           messages.value[aiMessageIndex].content = fullContent
-          messages.value[aiMessageIndex].loading = false
           scrollToBottom()
         }
       } catch (error) {
@@ -716,7 +745,9 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
 
       streamCompleted = true
       isGenerating.value = false
+      messages.value[aiMessageIndex].loading = false
       eventSource?.close()
+      currentEventSource.value = null
 
       // 延迟更新预览，确保后端已完成处理
       setTimeout(async () => {
@@ -742,6 +773,7 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
         streamCompleted = true
         isGenerating.value = false
         eventSource?.close()
+        currentEventSource.value = null
       } catch (parseError) {
         console.error('解析错误事件失败:', parseError, '原始数据:', event.data)
         handleError(new Error('服务器返回错误'), aiMessageIndex)
@@ -756,6 +788,7 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
         streamCompleted = true
         isGenerating.value = false
         eventSource?.close()
+        currentEventSource.value = null
 
         setTimeout(async () => {
           await fetchAppInfo()
@@ -768,6 +801,26 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
   } catch (error) {
     console.error('创建 EventSource 失败：', error)
     handleError(error, aiMessageIndex)
+  }
+}
+
+// 停止生成
+const stopGenerating = () => {
+  if (!isGenerating.value) return
+  try {
+    currentEventSource.value?.close()
+  } catch {
+    // ignore
+  }
+  currentEventSource.value = null
+  isGenerating.value = false
+  if (currentAiMessageIndex.value !== null && messages.value[currentAiMessageIndex.value]) {
+    messages.value[currentAiMessageIndex.value].loading = false
+    if (!messages.value[currentAiMessageIndex.value].content) {
+      messages.value[currentAiMessageIndex.value].content = '（已停止）'
+    } else {
+      messages.value[currentAiMessageIndex.value].content += '\n（已停止）'
+    }
   }
 }
 
@@ -790,11 +843,21 @@ const updatePreview = () => {
   }
 }
 
-// 滚动到底部
+// 滚动到底部（平滑）
 const scrollToBottom = () => {
   if (messagesContainer.value) {
-    messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    messagesContainer.value.scrollTo({
+      top: messagesContainer.value.scrollHeight,
+      behavior: 'smooth',
+    })
   }
+}
+
+const updateBackToBottomVisibility = () => {
+  const el = messagesContainer.value
+  if (!el) return
+  const distance = el.scrollHeight - el.scrollTop - el.clientHeight
+  showBackToBottom.value = distance > 50
 }
 
 // 下载代码
@@ -951,7 +1014,7 @@ const formatTime = (timeStr?: string) => {
     hour12: false,
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit'
+    second: '2-digit',
   })
 }
 
@@ -1007,11 +1070,21 @@ onMounted(() => {
   window.addEventListener('message', (event) => {
     visualEditor.handleIframeMessage(event)
   })
+
+  // 监听消息列表滚动，控制回到底部按钮显示
+  nextTick(() => {
+    if (messagesContainer.value) {
+      messagesContainer.value.addEventListener('scroll', updateBackToBottomVisibility)
+      updateBackToBottomVisibility()
+    }
+  })
 })
 
 // 清理资源
 onUnmounted(() => {
-  // EventSource 会在组件卸载时自动清理
+  if (messagesContainer.value) {
+    messagesContainer.value.removeEventListener('scroll', updateBackToBottomVisibility)
+  }
 })
 </script>
 
@@ -1193,6 +1266,18 @@ onUnmounted(() => {
   text-align: center;
   padding: 8px 0;
   margin-bottom: 16px;
+}
+
+/* 回到底部按钮容器 */
+.back-to-bottom {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 8px 0 4px;
+}
+
+.back-to-bottom-btn {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 /* 输入区域 */
