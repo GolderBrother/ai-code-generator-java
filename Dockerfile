@@ -1,5 +1,5 @@
 # 多阶段构建
-FROM maven:3.9.6-openjdk-21-slim AS build
+FROM maven:3.9.9-eclipse-temurin-21 AS build
 
 # 设置工作目录
 WORKDIR /app
@@ -12,7 +12,7 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 # 运行阶段
-FROM openjdk:21-jre-slim
+FROM eclipse-temurin:21-jre
 
 # 设置工作目录
 WORKDIR /app

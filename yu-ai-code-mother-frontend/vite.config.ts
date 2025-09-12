@@ -15,9 +15,11 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8123',
+        // 代理到 NestJS 服务容器，并移除前缀 /api
+        target: 'http://yu-ai-nest-backend:3000',
         changeOrigin: true,
         secure: false,
+        rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
   },
