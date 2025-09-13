@@ -124,35 +124,63 @@ export class AiCodeGeneratorServiceFactory {
    * 加载系统提示词
    */
   private async loadSystemPrompt(codeGenType: CodeGenTypeEnum): Promise<string> {
-    // 这里可以根据不同的代码生成类型返回不同的系统提示词
-    switch (codeGenType) {
-      case CodeGenTypeEnum.HTML:
-        return `你是一个专业的HTML/CSS/JavaScript开发助手。请根据用户需求生成美观、响应式的网页代码。
-        生成要求：
-        1. 使用现代HTML5和CSS3语法
-        2. 确保响应式设计
-        3. 代码结构清晰，有适当注释
-        4. 使用语义化标签
-        5. 避免使用外部库，使用原生JavaScript`;
-        
-      case CodeGenTypeEnum.MULTI_FILE:
-        return `你是一个全栈开发助手，能够生成多文件的项目代码。请根据用户需求生成完整的项目结构。
-        生成要求：
-        1. 提供完整的项目文件结构
-        2. 每个文件都要有清晰的代码组织
-        3. 包含必要的配置文件和文档
-        4. 代码要符合最佳实践`;
-        
-      case CodeGenTypeEnum.VUE_PROJECT:
-        return `你是一个Vue.js专家，能够生成完整的Vue项目代码。请根据用户需求生成Vue 3项目。
-        生成要求：
-        1. 使用Vue 3 Composition API
-        2. 使用TypeScript
-        3. 包含必要的Vue Router和Pinia配置
-        4. 代码结构符合Vue官方风格指南`;
-        
-      default:
-        return '你是一个专业的代码生成助手，请根据用户需求生成高质量的代码。';
+    const fs = require('fs').promises;
+    const path = require('path');
+    
+    try {
+      let promptFileName: string;
+      
+      switch (codeGenType) {
+        case CodeGenTypeEnum.HTML:
+          promptFileName = 'codegen-html-system-prompt.txt';
+          break;
+        case CodeGenTypeEnum.MULTI_FILE:
+          promptFileName = 'codegen-multi-file-system-prompt.txt';
+          break;
+        case CodeGenTypeEnum.VUE_PROJECT:
+          promptFileName = 'codegen-vue-project-system-prompt.txt';
+          break;
+        default:
+          // 默认提示词
+          return '你是一个专业的代码生成助手，请根据用户需求生成高质量的代码。';
+      }
+      
+      const promptPath = path.join(__dirname, '../../assets/prompts', promptFileName);
+      const promptContent = await fs.readFile(promptPath, 'utf-8');
+      return promptContent;
+    } catch (error) {
+      console.warn(`Failed to load system prompt for ${codeGenType}, using default:`, error.message);
+      
+      // 如果文件读取失败，使用内置的默认提示词
+      switch (codeGenType) {
+        case CodeGenTypeEnum.HTML:
+          return `你是一个专业的HTML/CSS/JavaScript开发助手。请根据用户需求生成美观、响应式的网页代码。
+          生成要求：
+          1. 使用现代HTML5和CSS3语法
+          2. 确保响应式设计
+          3. 代码结构清晰，有适当注释
+          4. 使用语义化标签
+          5. 避免使用外部库，使用原生JavaScript`;
+          
+        case CodeGenTypeEnum.MULTI_FILE:
+          return `你是一个全栈开发助手，能够生成多文件的项目代码。请根据用户需求生成完整的项目结构。
+          生成要求：
+          1. 提供完整的项目文件结构
+          2. 每个文件都要有清晰的代码组织
+          3. 包含必要的配置文件和文档
+          4. 代码要符合最佳实践`;
+          
+        case CodeGenTypeEnum.VUE_PROJECT:
+          return `你是一个Vue.js专家，能够生成完整的Vue项目代码。请根据用户需求生成Vue 3项目。
+          生成要求：
+          1. 使用Vue 3 Composition API
+          2. 使用TypeScript
+          3. 包含必要的Vue Router和Pinia配置
+          4. 代码结构符合Vue官方风格指南`;
+          
+        default:
+          return '你是一个专业的代码生成助手，请根据用户需求生成高质量的代码。';
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ChatOpenAI } from '@langchain/openai';
-import { ChatAnthropic } from '@anthropic-ai/langchain';
+import { ChatAnthropic } from '@langchain/community/chat_models/anthropic';
 import { ChatOllama } from '@langchain/community/chat_models/ollama';
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { RunnableSequence } from '@langchain/core/runnables';
@@ -35,6 +35,7 @@ export class AiCodeGeneratorService {
   private baseUrl?: string;
   private maxTokens: number;
   private temperature: number;
+  private systemPrompt: string;
 
   constructor(
     private apiKey: string,
@@ -65,37 +66,33 @@ export class AiCodeGeneratorService {
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        this.logger.log(`Initializing AI service (attempt ${attempt}/${maxRetries})`);
+        this.logger.log(`Initializing AI service (attempt ${attempt}/${maxRetries}) for ${this.codeGenType}`);
         
         // 根据不同的模型提供商初始化不同的聊天模型
         this.chatModel = await this.createChatModel();
 
-        // 创建带工具的执行链
-        const tools = this.toolManager.getAllTools();
-        const modelWithTools = this.chatModel.bind({
-          tools: tools,
-          tool_choice: 'auto',
-        });
+        // 保存系统提示词
+        this.systemPrompt = systemPrompt;
 
-        // 设置系统提示词
-        const executionChain = RunnableSequence.from([
-          (input: any) => [
-            new SystemMessage(systemPrompt),
-            new HumanMessage(input)
-          ],
-          modelWithTools,
-          new StringOutputParser(),
-        ]);
+        // 对于Vue项目类型，需要绑定工具
+        if (this.codeGenType === CodeGenTypeEnum.VUE_PROJECT) {
+          const tools = this.toolManager.getAllTools();
+          this.chatModel = this.chatModel.bind({
+            tools: tools,
+            tool_choice: 'auto',
+          });
+          this.logger.log(`Bound ${tools.length} tools for Vue project generation`);
+        }
 
         // 测试连接
         await this.withTimeout(
-          executionChain.invoke('ping'),
+          this.chatModel.invoke([new HumanMessage('ping')]),
           10000,
           'AI service connection timeout'
         );
 
         this.isInitialized = true;
-        this.logger.log('AI service initialized successfully');
+        this.logger.log(`AI service initialized successfully for ${this.codeGenType}`);
         return;
       } catch (error) {
         lastError = error;
@@ -118,10 +115,12 @@ export class AiCodeGeneratorService {
    */
   private async createChatModel(): Promise<any> {
     switch (this.modelProvider) {
+      case 'deepseek':
       case 'openai':
         return new ChatOpenAI({
           modelName: this.modelName,
-          temperature: 0.1,
+          temperature: this.temperature,
+          maxTokens: this.maxTokens,
           streaming: true,
           openAIApiKey: this.apiKey,
           configuration: {
@@ -132,7 +131,8 @@ export class AiCodeGeneratorService {
       case 'anthropic':
         return new ChatAnthropic({
           modelName: this.modelName,
-          temperature: 0.1,
+          temperature: this.temperature,
+          maxTokens: this.maxTokens,
           streaming: true,
           anthropicApiKey: this.apiKey,
         });
@@ -140,7 +140,8 @@ export class AiCodeGeneratorService {
       case 'azure':
         return new ChatOpenAI({
           modelName: this.modelName,
-          temperature: 0.1,
+          temperature: this.temperature,
+          maxTokens: this.maxTokens,
           streaming: true,
           azureOpenAIApiKey: this.apiKey,
           azureOpenAIApiInstanceName: this.baseUrl?.split('/').pop(),
@@ -150,8 +151,20 @@ export class AiCodeGeneratorService {
       case 'ollama':
         return new ChatOllama({
           model: this.modelName,
-          temperature: 0.1,
+          temperature: this.temperature,
           baseUrl: this.baseUrl || 'http://localhost:11434',
+        });
+      
+      case 'aliyun':
+        return new ChatOpenAI({
+          modelName: this.modelName,
+          temperature: this.temperature,
+          maxTokens: this.maxTokens,
+          streaming: true,
+          openAIApiKey: this.apiKey,
+          configuration: {
+            baseURL: this.baseUrl,
+          },
         });
       
       default:
@@ -168,7 +181,8 @@ export class AiCodeGeneratorService {
     return new Observable<string>(observer => {
       this.executeWithRetry(
         () => this.chatModel.stream([
-          new HumanMessage(`生成HTML代码：${userMessage}`)
+          new SystemMessage(this.systemPrompt),
+          new HumanMessage(userMessage)
         ]),
         'generateHtmlCodeStream'
       ).then(async responseStream => {
@@ -197,9 +211,13 @@ export class AiCodeGeneratorService {
     await this.ensureInitialized();
     
     return new Observable<string>(observer => {
-      this.chatModel.stream([
-        new HumanMessage(`生成多文件项目：${userMessage}`)
-      ]).then(async responseStream => {
+      this.executeWithRetry(
+        () => this.chatModel.stream([
+          new SystemMessage(this.systemPrompt),
+          new HumanMessage(userMessage)
+        ]),
+        'generateMultiFileCodeStream'
+      ).then(async responseStream => {
         try {
           for await (const chunk of responseStream) {
             if (chunk.content) {
@@ -208,9 +226,11 @@ export class AiCodeGeneratorService {
           }
           observer.complete();
         } catch (error) {
+          this.logger.error(`Stream processing error: ${error.message}`);
           observer.error(error);
         }
       }).catch(error => {
+        this.logger.error(`AI generation error: ${error.message}`);
         observer.error(error);
       });
     });
@@ -223,9 +243,13 @@ export class AiCodeGeneratorService {
     await this.ensureInitialized();
     
     return new Observable<string>(observer => {
-      this.chatModel.stream([
-        new HumanMessage(`生成Vue.js项目：${userMessage}`)
-      ]).then(async responseStream => {
+      this.executeWithRetry(
+        () => this.chatModel.stream([
+          new SystemMessage(this.systemPrompt),
+          new HumanMessage(userMessage)
+        ]),
+        'generateVueProjectCodeStream'
+      ).then(async responseStream => {
         try {
           for await (const chunk of responseStream) {
             if (chunk.content) {
@@ -234,9 +258,11 @@ export class AiCodeGeneratorService {
           }
           observer.complete();
         } catch (error) {
+          this.logger.error(`Stream processing error: ${error.message}`);
           observer.error(error);
         }
       }).catch(error => {
+        this.logger.error(`AI generation error: ${error.message}`);
         observer.error(error);
       });
     });
@@ -249,9 +275,13 @@ export class AiCodeGeneratorService {
     await this.ensureInitialized();
     
     try {
-      const response = await this.chatModel.invoke([
-        new HumanMessage(`生成HTML代码：${userMessage}`)
-      ]);
+      const response = await this.executeWithRetry(
+        () => this.chatModel.invoke([
+          new SystemMessage(this.systemPrompt),
+          new HumanMessage(userMessage)
+        ]),
+        'generateHtmlCode'
+      );
       
       return {
         success: true,
@@ -272,9 +302,13 @@ export class AiCodeGeneratorService {
     await this.ensureInitialized();
     
     try {
-      const response = await this.chatModel.invoke([
-        new HumanMessage(`生成多文件项目：${userMessage}`)
-      ]);
+      const response = await this.executeWithRetry(
+        () => this.chatModel.invoke([
+          new SystemMessage(this.systemPrompt),
+          new HumanMessage(userMessage)
+        ]),
+        'generateMultiFileCode'
+      );
       
       // 这里可以解析响应为多个文件
       const files = this.parseMultiFileResponse(response.content.toString());

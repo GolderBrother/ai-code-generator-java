@@ -13,13 +13,14 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',
+    port: 3000,
     proxy: {
       '/api': {
-        // 代理到 NestJS 服务容器，并移除前缀 /api
-        target: 'http://yu-ai-nest-backend:3000',
+        // 代理到 Spring Boot 后端服务
+        target: process.env.NODE_ENV === 'production' ? 'http://backend:8123' : 'http://localhost:8123',
         changeOrigin: true,
         secure: false,
-        rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
   },

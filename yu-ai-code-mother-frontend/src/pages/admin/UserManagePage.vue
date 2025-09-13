@@ -1,18 +1,45 @@
 <template>
   <div id="userManagePage">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <h2 class="page-title">用户管理</h2>
+      <p class="page-description">管理系统用户账户和权限</p>
+    </div>
+    
     <!-- 搜索表单 -->
-    <a-form layout="inline" :model="searchParams" @finish="doSearch">
-      <a-form-item label="账号">
-        <a-input v-model:value="searchParams.userAccount" placeholder="输入账号" />
-      </a-form-item>
-      <a-form-item label="用户名">
-        <a-input v-model:value="searchParams.userName" placeholder="输入用户名" />
-      </a-form-item>
-      <a-form-item>
-        <a-button type="primary" html-type="submit">搜索</a-button>
-      </a-form-item>
-    </a-form>
-    <a-divider />
+    <div class="search-panel">
+      <a-form layout="inline" :model="searchParams" @finish="doSearch" class="search-form">
+        <a-form-item label="账号">
+          <a-input v-model:value="searchParams.userAccount" placeholder="输入账号" allow-clear />
+        </a-form-item>
+        <a-form-item label="用户名">
+          <a-input v-model:value="searchParams.userName" placeholder="输入用户名" allow-clear />
+        </a-form-item>
+        <a-form-item label="用户角色">
+          <a-select
+            v-model:value="searchParams.userRole"
+            placeholder="选择用户角色"
+            style="width: 120px"
+            allow-clear
+          >
+            <a-select-option value="">全部</a-select-option>
+            <a-select-option value="admin">管理员</a-select-option>
+            <a-select-option value="user">普通用户</a-select-option>
+          </a-select>
+        </a-form-item>
+        <a-form-item>
+          <a-space>
+            <a-button type="primary" html-type="submit" icon="search">搜索</a-button>
+            <a-button @click="resetSearch">重置</a-button>
+          </a-space>
+        </a-form-item>
+      </a-form>
+    </div>
+    
+    <!-- 操作按钮 -->
+    <div class="action-bar">
+      <a-button type="primary" @click="addUser" icon="plus">添加用户</a-button>
+    </div>
     <!-- 表格 -->
     <a-table
       :columns="columns"
@@ -22,7 +49,18 @@
     >
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'userAvatar'">
-          <a-image :src="record.userAvatar" :width="120" />
+          <div v-if="record.userAvatar" style="display: flex; justify-content: center; align-items: center;">
+            <a-avatar :size="40" :src="record.userAvatar" />
+          </div>
+          <div v-else style="display: flex; justify-content: center; align-items: center;">
+            <a-avatar :size="40" style="background-color: #1890ff;">
+              {{ record.userName?.charAt(0)?.toUpperCase() || 'U' }}
+            </a-avatar>
+          </div>
+        </template>
+        <template v-else-if="column.dataIndex === 'userProfile'">
+          <span v-if="record.userProfile">{{ record.userProfile }}</span>
+          <span v-else style="color: #999; font-style: italic;">暂无简介</span>
         </template>
         <template v-else-if="column.dataIndex === 'userRole'">
           <div v-if="record.userRole === 'admin'">
@@ -36,7 +74,12 @@
           {{ dayjs(record.createTime).format('YYYY-MM-DD HH:mm:ss') }}
         </template>
         <template v-else-if="column.key === 'action'">
-          <a-button danger @click="doDelete(record.id)">删除</a-button>
+          <a-space>
+            <a-button type="primary" size="small" @click="editUser(record)">编辑</a-button>
+            <a-popconfirm title="确定要删除这个用户吗？" @confirm="doDelete(record.id)">
+              <a-button danger size="small">删除</a-button>
+            </a-popconfirm>
+          </a-space>
         </template>
       </template>
     </a-table>
@@ -44,6 +87,7 @@
 </template>
 <script lang="ts" setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { deleteUser, listUserVoByPage } from '@/api/userController.ts'
 import { message } from 'ant-design-vue'
 import dayjs from 'dayjs'
@@ -84,6 +128,7 @@ const columns = [
 ]
 
 // 展示的数据
+const router = useRouter()
 const data = ref<API.UserVO[]>([])
 const total = ref(0)
 
@@ -131,6 +176,27 @@ const doSearch = () => {
   fetchData()
 }
 
+// 重置搜索
+const resetSearch = () => {
+  searchParams.userAccount = ''
+  searchParams.userName = ''
+  searchParams.userRole = ''
+  searchParams.pageNum = 1
+  fetchData()
+}
+
+// 添加用户
+const addUser = () => {
+  // 跳转到用户添加页面
+  router.push('/admin/user/add')
+}
+
+// 编辑用户
+const editUser = (user: API.UserVO) => {
+  // 跳转到用户编辑页面
+  router.push(`/admin/user/edit/${user.id}`)
+}
+
 // 删除数据
 const doDelete = async (id: string) => {
   if (!id) {
@@ -157,5 +223,58 @@ onMounted(() => {
   padding: 24px;
   background: white;
   margin-top: 16px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0 0 8px 0;
+}
+
+.page-description {
+  color: #6b7280;
+  font-size: 14px;
+  margin: 0;
+}
+
+.search-panel {
+  background: #f9fafb;
+  padding: 16px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  border: 1px solid #e5e7eb;
+}
+
+.search-form {
+  margin-bottom: 0;
+}
+
+.search-form :deep(.ant-form-item) {
+  margin-bottom: 16px;
+}
+
+.action-bar {
+  margin-bottom: 16px;
+}
+
+:deep(.ant-table-thead > tr > th) {
+  background-color: #f9fafb;
+  font-weight: 600;
+  color: #374151;
+}
+
+:deep(.ant-table-tbody > tr > td) {
+  vertical-align: middle;
+}
+
+:deep(.ant-table-tbody > tr:hover > td) {
+  background-color: #f3f4f6 !important;
 }
 </style>

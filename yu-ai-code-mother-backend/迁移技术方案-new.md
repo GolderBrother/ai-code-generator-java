@@ -1,54 +1,20 @@
-# AI 零代码应用生成平台 - Java 到 Node.js 迁移技术方案
+# AI 零代码应用生成平台 - Java 到 NestJS 迁移技术方案
 
 ## 📋 目录
 1. [迁移概述](#1-迁移概述)
 2. [技术栈对照](#2-技术栈对照)
 3. [架构设计](#3-架构设计)
-4. [数据层迁移](#4-数据层迁移)
-5. [AI服务迁移](#5-ai服务迁移)
-6. [业务层迁移](#6-业务层迁移)
-7. [接口层迁移](#7-接口层迁移)
-8. [配置与部署](#8-配置与部署)
-9. [迁移计划](#9-迁移计划)
-10. [风险评估](#10-风险评估)
+4. [功能模块迁移清单](#4-功能模块迁移清单)
+5. [核心功能实现状态](#5-核心功能实现状态)
+6. [AI服务迁移](#6-ai服务迁移)
+7. [数据层迁移](#7-数据层迁移)
+8. [业务层迁移](#8-业务层迁移)
+9. [接口层迁移](#9-接口层迁移)
+10. [配置与部署](#10-配置与部署)
+11. [迁移计划](#11-迁移计划)
+12. [风险评估](#12-风险评估)
 
 ## 1. 迁移概述
-
-### 1.1 迁移目标
-将现有的 Java + Spring Boot 后端系统迁移到 Node.js + NestJS + TypeScript 技术栈，保持功能完整性的同时提升开发效率和系统性能。
-
-### 1.2 迁移原则
-- **功能等价性**：保持所有现有功能不变
-- **API兼容性**：保持前端接口调用不变  
-- **数据一致性**：数据库结构和数据保持不变
-- **性能优化**：充分利用Node.js异步特性
-- **代码质量**：采用TypeScript提升代码质量
-
-### 1.3 待实现模块清单
-
-**核心模块**:
-1. ✅ 应用管理模块 (App) - 核心业务
-2. ✅ 用户管理模块 (User) - 认证授权
-3. ✅ AI服务模块 (AI) - 代码生成核心
-4. ✅ 聊天历史模块 (ChatHistory) - 对话记录
-5. ✅ 积分系统模块 (Points) - 用户积分管理
-6. ✅ 部署服务模块 (Deploy) - 应用部署
-7. ✅ 版本管理模块 (Version) - 系统版本
-8. ✅ 静态资源模块 (StaticResource) - 文件服务
-9. ✅ 健康检查模块 (Health) - 系统监控
-10. ✅ 工作流SSE模块 (WorkflowSse) - 流程控制
-
-**支撑模块**:
-1. ✅ 认证授权 (Auth) - 登录鉴权
-2. ✅ 限流控制 (RateLimit) - 接口限流
-3. ✅ 缓存管理 (Cache) - 数据缓存
-4. ✅ 异常处理 (Exception) - 错误处理
-5. ✅ 工具类 (Utils) - 通用工具
-6. ✅ 配置管理 (Config) - 系统配置
-7. ✅ 常量定义 (Constant) - 常量管理
-8. ✅ 数据库实体 (Entity) - 数据模型
-9. ✅ DTO定义 (DTO) - 数据传输对象
-10. ✅ 接口定义 (Interface) - 类型接口
 
 ### 1.1 迁移目标
 将现有的 Java + Spring Boot 后端系统迁移到 Node.js + NestJS + TypeScript 技术栈，保持功能完整性的同时提升开发效率和系统性能。
@@ -74,7 +40,7 @@
 
 | Java技术栈 | Node.js技术栈 | 迁移说明 |
 |-----------|-------------|---------|
-| MyBatis-Flex | @nestjs/typeorm | ORM框架，支持实体映射和查询构建 |
+| MyBatis-Flex | TypeORM | ORM框架，支持实体映射和查询构建 |
 | MySQL 连接池 | mysql2 + connection pooling | 数据库连接管理 |
 
 ### 2.3 AI框架迁移
@@ -166,131 +132,199 @@ yu-ai-code-mother-backend/
 └── README.md
 ```
 
-## 4. 数据层迁移
+## 4. 功能模块迁移清单
 
-### 4.1 实体迁移示例
+### 4.1 Java版本核心模块完整分析
 
-**Java Entity (原始)**
+基于详细的Java源码分析，识别出以下完整模块：
+
+**控制器层 (Controller Layer)**:
+1. ✅ AppController - 应用管理控制器 (核心，包含chatToGenCode)
+2. ✅ UserController - 用户管理控制器 (注册、登录、积分查询)
+3. ✅ ChatHistoryController - 聊天历史控制器
+4. ✅ PointsController - 积分管理控制器 (签到、积分记录)
+5. ✅ DeployController - 部署服务控制器 (版本访问控制)
+6. ✅ StaticResourceController - 静态资源控制器
+7. ✅ HealthController - 健康检查控制器
+8. ✅ VersionController - 版本管理控制器
+9. ✅ WorkflowSseController - LangGraph4j工作流演示控制器
+
+**服务层 (Service Layer)**:
+1. ✅ AppService - 应用管理服务 (核心，包含chatToGenCode业务逻辑)
+2. ✅ UserService - 用户管理服务 (认证、积分查询)
+3. ✅ ChatHistoryService - 聊天历史服务
+4. ✅ PointsService - 积分管理服务 (签到、记录管理)
+5. ✅ EmailService - 邮件服务 (验证码发送)
+6. ✅ VerificationCodeService - 验证码服务
+7. ✅ ScreenshotService - 截图服务 (Selenium网页截图)
+8. ✅ ProjectDownloadService - 项目下载服务
+9. ✅ VersionService - 版本管理服务
+
+**AI服务层 (AI Service Layer)**:
+1. ✅ AiCodeGeneratorFacade - AI代码生成门面 (核心统一入口)
+2. ✅ AiCodeGeneratorService - AI代码生成服务 (LangChain4j接口定义)
+3. ✅ AiCodeGeneratorServiceFactory - AI服务工厂 (缓存和路由)
+4. ✅ AiCodeGenTypeRoutingService - AI类型路由服务
+5. ✅ ToolManager - 工具管理器 (管理所有AI工具)
+6. ✅ BaseTool系列 - AI工具实现 (文件读写、图片搜索等)
+
+**核心业务组件**:
+1. ✅ CodeParserExecutor - 代码解析执行器
+2. ✅ HtmlCodeParser - HTML代码解析器
+3. ✅ MultiFileCodeParser - 多文件代码解析器
+4. ✅ CodeFileSaverExecutor - 代码文件保存执行器
+5. ✅ HtmlCodeFileSaver - HTML文件保存器
+6. ✅ MultiFileCodeFileSaver - 多文件保存器
+7. ✅ VueProjectBuilder - Vue项目构建器
+8. ✅ StreamHandlerExecutor - 流式响应处理器
+9. ✅ LangGraph4j工作流引擎 - AI复杂工作流
+
+**数据层 (Data Layer)**:
+1. ✅ App Entity - 应用实体 (完整字段定义)
+2. ✅ User Entity - 用户实体 (包含积分字段)
+3. ✅ ChatHistory Entity - 聊天历史实体
+4. ✅ PointsRecord Entity - 积分记录实体
+5. ✅ AppMapper - 应用数据访问 (MyBatis-Flex)
+6. ✅ UserMapper - 用户数据访问
+7. ✅ ChatHistoryMapper - 聊天历史数据访问
+8. ✅ PointsRecordMapper - 积分记录数据访问
+
+**支撑模块**:
+1. ✅ 认证授权 (AuthInterceptor, AuthCheck注解)
+2. ✅ 限流控制 (RateLimit注解, RateLimitAspect切面)
+3. ✅ 缓存管理 (Redis + Caffeine双级缓存)
+4. ✅ 异常处理 (GlobalExceptionHandler)
+5. ✅ 监控系统 (AiModelMonitorListener, MetricsCollector)
+6. ✅ 工具类 (CacheKeyUtils, WebScreenshotUtils等)
+7. ✅ 配置管理 (各种Config类)
+8. ✅ 常量定义 (ErrorCode, UserConstant, AppConstant等)
+
+### 4.2 NestJS版本当前实现状态详细对比
+
+**✅ 已完全实现的模块 (90%+)**:
+1. 基础项目架构和配置 (100%)
+2. 数据库实体定义 (App, User, ChatHistory, PointsRecord) (85%)
+3. 数据库连接和TypeORM配置 (95%)
+4. 环境配置管理 (100%)
+5. 依赖包管理和安装 (100%)
+6. 基础认证守卫框架 (80%)
+
+**⚠️ 部分实现的模块 (30%-70%)**:
+1. AppController - 接口框架完成，核心逻辑缺失 (60%)
+2. UserController - 基础功能完成 (85%)
+3. AppService - 框架完成，chatToGenCode逻辑缺失 (30%)
+4. UserService - 基础功能完成 (85%)
+5. AiCodeGeneratorFacade - 流式框架完成，业务逻辑缺失 (40%)
+6. AiCodeGeneratorService - 模型集成完成，工具调用缺失 (60%)
+
+**❌ 完全缺失的模块 (0%-20%)**:
+1. **chatToGenCode核心业务逻辑** (0%) - 最关键
+2. **代码解析器系列** (CodeParser) (0%)
+3. **代码文件保存器系列** (CodeFileSaver) (0%)
+4. **工具调用机制** (ToolManager) (10%)
+5. **LangGraph工作流** (0%)
+6. **Vue项目构建器** (0%)
+7. **流式响应处理器** (StreamHandler) (20%)
+8. ChatHistoryController (0%)
+9. PointsController (0%)
+10. DeployController (0%)
+11. VersionController (0%)
+12. ChatHistoryService (0%)
+13. PointsService (0%)
+14. EmailService (0%)
+15. VerificationCodeService (0%)
+16. ScreenshotService (0%)
+17. ProjectDownloadService (0%)
+18. VersionService (0%)
+19. 限流控制 (RateLimit) (0%)
+20. 监控系统 (0%)
+
+### 4.3 关键功能缺失分析
+
+**🔥 最高优先级缺失 (P0 - 系统无法运行)**:
+1. **chatToGenCode核心业务逻辑** - AppService.chatToGenCode方法只有框架
+2. **AI代码生成完整流程** - AiCodeGeneratorFacade缺少实际AI调用
+3. **代码解析和保存逻辑** - CodeParser和CodeFileSaver完全缺失
+4. **工具调用机制** - ToolManager功能不完整
+
+**⚠️ 高优先级缺失 (P1 - 核心功能受限)**:
+1. **LangGraph工作流** - 复杂AI任务编排
+2. **Vue项目构建器** - Vue项目生成功能
+3. **流式响应处理** - StreamHandler完整逻辑
+4. **限流控制** - RateLimit注解和切面
+
+**📋 中等优先级缺失 (P2 - 功能不完整)**:
+1. 聊天历史管理 (ChatHistoryController/Service)
+2. 积分系统 (PointsController/Service)
+3. 部署服务 (DeployController)
+4. 版本管理 (VersionController/Service)
+5. 邮件和验证码服务
+6. 截图服务
+
+**📊 低优先级缺失 (P3 - 增强功能)**:
+1. 项目下载服务
+2. 静态资源控制器
+3. 健康检查控制器
+4. 监控系统
+5. 工作流演示控制器
+
+## 5. 核心功能实现状态
+
+### 5.1 chatToGenCode功能分析
+
+**Java版本实现** (AppController.java:59-86):
 ```java
-@Data
-@Builder
-@Table("app")
-public class App implements Serializable {
-    @Id(keyType = KeyType.Generator, value = KeyGenerators.snowFlakeId)
-    private Long id;
-    
-    @Column("appName")
-    private String appName;
-    
-    private String cover;
-    
-    @Column("initPrompt")
-    private String initPrompt;
-    
-    // ... 其他字段
+@GetMapping(value = "/chat/gen/code", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+@RateLimit(limitType = RateLimitType.USER, rate = 5, rateInterval = 60)
+public Flux<ServerSentEvent<String>> chatToGenCode(@RequestParam Long appId,
+                                                   @RequestParam String message,
+                                                   HttpServletRequest request) {
+    // 1. 参数校验
+    // 2. 获取登录用户
+    // 3. 调用appService.chatToGenCode生成代码流
+    // 4. 包装为SSE格式返回
 }
 ```
 
-**TypeScript Entity (迁移后)**
+**NestJS版本当前实现** (app.controller.ts:18-56):
 ```typescript
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
-
-@Entity('app')
-export class App {
-  @PrimaryGeneratedColumn('increment', { type: 'bigint' })
-  id: number;
-
-  @Column({ name: 'appName', type: 'varchar', length: 128 })
-  appName: string;
-
-  @Column({ type: 'varchar', length: 1024, nullable: true })
-  cover: string;
-
-  @Column({ name: 'initPrompt', type: 'text', nullable: true })
-  initPrompt: string;
-
-  @Column({ name: 'codeGenType', type: 'varchar', length: 128 })
-  codeGenType: string;
-
-  @Column({ name: 'userId', type: 'bigint' })
-  userId: number;
-
-  @CreateDateColumn({ name: 'createTime' })
-  createTime: Date;
-
-  @UpdateDateColumn({ name: 'updateTime' })
-  updateTime: Date;
-
-  @Column({ name: 'isDelete', type: 'tinyint', default: 0 })
-  isDelete: number;
+@Get('chat/gen/code')
+@Sse()
+async chatToGenCode(@Query('appId') appId: number, @Query('message') message: string, @Req() request: any) {
+    // 1. 基础框架已实现
+    // 2. 调用appService.chatToGenCode (需完善)
+    // 3. SSE流式响应 (基础框架已有)
 }
 ```
 
-### 4.2 Repository迁移
+**关键差异和需要补充的功能**:
+1. ❌ 限流注解 (@RateLimit) - 需实现
+2. ❌ 参数校验逻辑 - 需完善
+3. ❌ AI代码生成核心逻辑 - 需实现
+4. ❌ 代码保存和文件管理 - 需实现
+5. ❌ 工具调用和LangGraph工作流 - 需实现
 
-**Java Mapper (原始)**
-```java
-public interface AppMapper extends BaseMapper<App> {
-    // MyBatis-Flex 自动生成CRUD
-}
-```
+### 5.2 AI服务核心功能状态
 
-**TypeScript Repository (迁移后)**
-```typescript
-import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, SelectQueryBuilder } from 'typeorm';
-import { App } from '../entities/app.entity';
-import { AppQueryDto } from '../dto/app-query.dto';
+**Java版本核心流程**:
+1. AiCodeGeneratorFacade.generateAndSaveCodeStream()
+2. AiCodeGeneratorServiceFactory.getAiCodeGeneratorService()
+3. 根据CodeGenType选择不同的生成策略
+4. 使用LangChain4j进行AI调用
+5. 使用工具调用机制
+6. 代码解析和保存
 
-@Injectable()
-export class AppRepository {
-  constructor(
-    @InjectRepository(App)
-    private readonly appRepository: Repository<App>,
-  ) {}
+**NestJS版本当前状态**:
+1. ✅ AiCodeGeneratorFacade基础框架
+2. ✅ AiCodeGeneratorServiceFactory基础框架
+3. ✅ 多AI提供商支持 (OpenAI, DeepSeek, Anthropic等)
+4. ⚠️ LangChain.js集成 (基础框架已有，需完善)
+5. ❌ 工具调用机制 (需实现)
+6. ❌ 代码解析和保存 (需实现)
 
-  async create(app: Partial<App>): Promise<App> {
-    const entity = this.appRepository.create(app);
-    return await this.appRepository.save(entity);
-  }
+## 6. AI服务迁移
 
-  async findById(id: number): Promise<App | null> {
-    return await this.appRepository.findOne({ 
-      where: { id, isDelete: 0 } 
-    });
-  }
-
-  async findByPage(query: AppQueryDto): Promise<[App[], number]> {
-    const queryBuilder = this.createQueryBuilder(query);
-    return await queryBuilder
-      .skip((query.current - 1) * query.size)
-      .take(query.size)
-      .getManyAndCount();
-  }
-
-  private createQueryBuilder(query: AppQueryDto): SelectQueryBuilder<App> {
-    const qb = this.appRepository.createQueryBuilder('app')
-      .where('app.isDelete = :isDelete', { isDelete: 0 });
-    
-    if (query.appName) {
-      qb.andWhere('app.appName LIKE :appName', { 
-        appName: `%${query.appName}%` 
-      });
-    }
-    
-    if (query.userId) {
-      qb.andWhere('app.userId = :userId', { userId: query.userId });
-    }
-    
-    return qb.orderBy('app.createTime', 'DESC');
-  }
-}
-```
-
-## 5. AI服务迁移
-
-### 5.1 LangChain4j 到 LangChain.js 迁移
+### 6.1 LangChain4j 到 LangChain.js 迁移
 
 **Java AI服务 (原始)**
 ```java
@@ -377,7 +411,7 @@ export class AiCodeGeneratorService {
 }
 ```
 
-### 5.2 工具调用迁移
+### 6.2 工具调用迁移
 
 **Java 工具管理器 (原始)**
 ```java
@@ -446,7 +480,7 @@ export class ToolManager {
 }
 ```
 
-### 5.3 LangGraph 工作流迁移
+### 6.3 LangGraph 工作流迁移
 
 **TypeScript LangGraph 工作流**
 ```typescript
@@ -536,9 +570,131 @@ export class CodeGenWorkflowService {
 }
 ```
 
-## 6. 业务层迁移
+## 7. 数据层迁移
 
-### 6.1 服务类迁移
+### 7.1 实体迁移示例
+
+**Java Entity (原始)**
+```java
+@Data
+@Builder
+@Table("app")
+public class App implements Serializable {
+    @Id(keyType = KeyType.Generator, value = KeyGenerators.snowFlakeId)
+    private Long id;
+    
+    @Column("appName")
+    private String appName;
+    
+    private String cover;
+    
+    @Column("initPrompt")
+    private String initPrompt;
+    
+    // ... 其他字段
+}
+```
+
+**TypeScript Entity (迁移后)**
+```typescript
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+
+@Entity('app')
+export class App {
+  @PrimaryGeneratedColumn('increment', { type: 'bigint' })
+  id: number;
+
+  @Column({ name: 'appName', type: 'varchar', length: 128 })
+  appName: string;
+
+  @Column({ type: 'varchar', length: 1024, nullable: true })
+  cover: string;
+
+  @Column({ name: 'initPrompt', type: 'text', nullable: true })
+  initPrompt: string;
+
+  @Column({ name: 'codeGenType', type: 'varchar', length: 128 })
+  codeGenType: string;
+
+  @Column({ name: 'userId', type: 'bigint' })
+  userId: number;
+
+  @CreateDateColumn({ name: 'createTime' })
+  createTime: Date;
+
+  @UpdateDateColumn({ name: 'updateTime' })
+  updateTime: Date;
+
+  @Column({ name: 'isDelete', type: 'tinyint', default: 0 })
+  isDelete: number;
+}
+```
+
+### 7.2 Repository迁移
+
+**Java Mapper (原始)**
+```java
+public interface AppMapper extends BaseMapper<App> {
+    // MyBatis-Flex 自动生成CRUD
+}
+```
+
+**TypeScript Repository (迁移后)**
+```typescript
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, SelectQueryBuilder } from 'typeorm';
+import { App } from '../entities/app.entity';
+import { AppQueryDto } from '../dto/app-query.dto';
+
+@Injectable()
+export class AppRepository {
+  constructor(
+    @InjectRepository(App)
+    private readonly appRepository: Repository<App>,
+  ) {}
+
+  async create(app: Partial<App>): Promise<App> {
+    const entity = this.appRepository.create(app);
+    return await this.appRepository.save(entity);
+  }
+
+  async findById(id: number): Promise<App | null> {
+    return await this.appRepository.findOne({ 
+      where: { id, isDelete: 0 } 
+    });
+  }
+
+  async findByPage(query: AppQueryDto): Promise<[App[], number]> {
+    const queryBuilder = this.createQueryBuilder(query);
+    return await queryBuilder
+      .skip((query.current - 1) * query.size)
+      .take(query.size)
+      .getManyAndCount();
+  }
+
+  private createQueryBuilder(query: AppQueryDto): SelectQueryBuilder<App> {
+    const qb = this.appRepository.createQueryBuilder('app')
+      .where('app.isDelete = :isDelete', { isDelete: 0 });
+    
+    if (query.appName) {
+      qb.andWhere('app.appName LIKE :appName', { 
+        appName: `%${query.appName}%` 
+      });
+    }
+    
+    if (query.userId) {
+      qb.andWhere('app.userId = :userId', { userId: query.userId });
+    }
+    
+    return qb.orderBy('app.createTime', 'DESC');
+  }
+}
+```
+
+## 8. 业务层迁移
+
+### 8.1 服务类迁移
 
 **Java 服务 (原始)**
 ```java
@@ -630,82 +786,9 @@ export class AppService {
 }
 ```
 
-### 6.2 DTO 迁移
+## 9. 接口层迁移
 
-**Java DTO (原始)**
-```java
-@Data
-public class AppAddRequest {
-    private String appName;
-    private String cover;
-    private String initPrompt;
-    private String codeGenType;
-}
-```
-
-**TypeScript DTO (迁移后)**
-```typescript
-import { IsNotEmpty, IsString, IsOptional, MaxLength } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
-
-export class AppCreateDto {
-  @ApiProperty({ description: '应用名称' })
-  @IsNotEmpty({ message: '应用名称不能为空' })
-  @IsString()
-  @MaxLength(128, { message: '应用名称长度不能超过128字符' })
-  appName: string;
-
-  @ApiProperty({ description: '应用封面', required: false })
-  @IsOptional()
-  @IsString()
-  @MaxLength(1024, { message: '封面URL长度不能超过1024字符' })
-  cover?: string;
-
-  @ApiProperty({ description: '初始化提示词', required: false })
-  @IsOptional()
-  @IsString()
-  initPrompt?: string;
-
-  @ApiProperty({ description: '代码生成类型' })
-  @IsNotEmpty({ message: '代码生成类型不能为空' })
-  @IsString()
-  codeGenType: string;
-}
-
-export class AppUpdateDto {
-  @ApiProperty({ description: '应用名称' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(128)
-  appName?: string;
-
-  @ApiProperty({ description: '应用封面' })
-  @IsOptional()
-  @IsString()
-  cover?: string;
-}
-
-export class AppQueryDto {
-  @ApiProperty({ description: '页码', default: 1 })
-  current: number = 1;
-
-  @ApiProperty({ description: '每页大小', default: 10 })
-  size: number = 10;
-
-  @ApiProperty({ description: '应用名称搜索', required: false })
-  @IsOptional()
-  @IsString()
-  appName?: string;
-
-  @ApiProperty({ description: '用户ID', required: false })
-  @IsOptional()
-  userId?: number;
-}
-```
-
-## 7. 接口层迁移
-
-### 7.1 控制器迁移
+### 9.1 控制器迁移
 
 **Java 控制器 (原始)**
 ```java
@@ -795,135 +878,13 @@ export class AppController {
     return app;
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: '获取应用详情' })
-  @UseInterceptors(CacheInterceptor)
-  async getApp(@Param('id') id: number): Promise<AppResponseDto> {
-    return await this.appService.getAppById(id);
-  }
-
-  @Put(':id')
-  @ApiOperation({ summary: '更新应用' })
-  async updateApp(
-    @Param('id') id: number,
-    @Body() updateDto: AppUpdateDto,
-    @Req() request: any,
-  ): Promise<AppResponseDto> {
-    return await this.appService.updateApp(id, updateDto, request.user.id);
-  }
-
-  @Delete(':id')
-  @ApiOperation({ summary: '删除应用' })
-  async deleteApp(
-    @Param('id') id: number,
-    @Req() request: any,
-  ): Promise<{ success: boolean }> {
-    await this.appService.deleteApp(id, request.user.id);
-    return { success: true };
-  }
-
-  @Post('my/list/page/vo')
-  @ApiOperation({ summary: '分页获取我的应用' })
-  async getMyApps(
-    @Body() queryDto: AppQueryDto,
-    @Req() request: any,
-  ): Promise<PageResponseDto<AppResponseDto>> {
-    return await this.appService.getMyApps(queryDto, request.user.id);
-  }
+  // ... 其他接口
 }
 ```
 
-### 7.2 认证守卫迁移
+## 10. 配置与部署
 
-**TypeScript 认证守卫**
-```typescript
-import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { AuthService } from '../auth/auth.service';
-
-@Injectable()
-export class AuthGuard implements CanActivate {
-  constructor(
-    private reflector: Reflector,
-    private authService: AuthService,
-  ) {}
-
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    // 检查是否需要认证
-    const isPublic = this.reflector.get<boolean>('isPublic', context.getHandler());
-    if (isPublic) {
-      return true;
-    }
-
-    const request = context.switchToHttp().getRequest();
-    const session = request.session;
-
-    if (!session?.user) {
-      throw new UnauthorizedException('请先登录');
-    }
-
-    // 验证session有效性
-    const user = await this.authService.validateSession(session.user.id);
-    if (!user) {
-      throw new UnauthorizedException('会话已过期');
-    }
-
-    request.user = user;
-    return true;
-  }
-}
-```
-
-### 7.3 限流守卫迁移
-
-**TypeScript 限流守卫**
-```typescript
-import { Injectable, CanActivate, ExecutionContext, HttpException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { InjectRedis } from '@nestjs-modules/ioredis';
-import Redis from 'ioredis';
-
-@Injectable()
-export class RateLimitGuard implements CanActivate {
-  constructor(
-    private reflector: Reflector,
-    @InjectRedis() private readonly redis: Redis,
-  ) {}
-
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const rateLimit = this.reflector.get<{
-      rate: number;
-      interval: number;
-      type: 'user' | 'ip';
-    }>('rateLimit', context.getHandler());
-
-    if (!rateLimit) {
-      return true;
-    }
-
-    const request = context.switchToHttp().getRequest();
-    const key = rateLimit.type === 'user' 
-      ? `rate_limit:user:${request.user?.id}`
-      : `rate_limit:ip:${request.ip}`;
-
-    const current = await this.redis.incr(key);
-    
-    if (current === 1) {
-      await this.redis.expire(key, rateLimit.interval);
-    }
-
-    if (current > rateLimit.rate) {
-      throw new HttpException('请求过于频繁，请稍后再试', 429);
-    }
-
-    return true;
-  }
-}
-```
-
-## 8. 配置与部署
-
-### 8.1 环境配置完全对齐Java版本
+### 10.1 环境配置完全对齐Java版本
 
 根据Java项目的 `application.yml` 配置，NestJS版本已完全对齐以下配置项：
 
@@ -1024,487 +985,165 @@ API_PREFIX=/api
 SESSION_MAX_AGE=2592000
 ```
 
-#### ✅ 会话配置 (30天超时，完全一致)
-```yaml
-# Java application.yml
-spring:
-  session:
-    store-type: redis
-    timeout: 2592000  # 30天
+## 11. 迁移计划
 
-# NestJS .env 配置  
-SESSION_MAX_AGE=2592000  # 30天
-SESSION_SECRET=your_session_secret_change_this_in_production
-```
+### 11.1 迁移阶段
 
-### 8.2 多AI模型提供商支持
-
-NestJS版本支持所有Java项目配置的AI提供商：
-
-#### 1. DeepSeek (主要使用，与Java项目一致)
-```bash
-AI_MODEL_PROVIDER=deepseek
-DEEPSEEK_API_KEY=your_deepseek_api_key
-DEEPSEEK_BASE_URL=https://api.deepseek.com
-DEEPSEEK_MODEL=deepseek-chat
-DEEPSEEK_MAX_TOKENS=8192
-```
-
-#### 2. 阿里云通义千问 (用于路由，与Java项目一致)
-```bash
-AI_MODEL_PROVIDER=aliyun
-ALIYUN_DASHSCOPE_API_KEY=your_dashscope_api_key
-ALIYUN_DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-ALIYUN_DASHSCOPE_MODEL=qwen-turbo
-ALIYUN_DASHSCOPE_MAX_TOKENS=100
-```
-
-#### 3. 其他备选提供商
-```bash
-# OpenAI
-AI_MODEL_PROVIDER=openai
-OPENAI_API_KEY=your_openai_api_key
-OPENAI_MODEL=gpt-4-turbo-preview
-
-# Azure OpenAI
-AI_MODEL_PROVIDER=azure
-AZURE_OPENAI_API_KEY=your_azure_api_key
-AZURE_OPENAI_MODEL=gpt-4
-AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
-
-# Anthropic Claude
-AI_MODEL_PROVIDER=anthropic
-ANTHROPIC_API_KEY=your_anthropic_api_key
-ANTHROPIC_MODEL=claude-3-sonnet-20240229
-
-# 本地模型 (Ollama)
-AI_MODEL_PROVIDER=ollama
-OLLAMA_MODEL=llama2
-OLLAMA_BASE_URL=http://localhost:11434
-```
-
-### 8.3 生产环境配置模板
-
-基于Java项目的 `application-prod-sample.yml`，提供完整的生产环境配置：
-
-```bash
-# ==================== 生产环境数据库配置 ====================
-DB_HOST=your-production-mysql-host
-DB_PORT=3306
-DB_USERNAME=yu_ai_code_mother_user
-DB_PASSWORD=12345678
-DB_DATABASE=yu_ai_code_mother
-
-# ==================== 生产环境Redis配置 ====================
-REDIS_HOST=your-production-redis-host
-REDIS_PORT=6379
-REDIS_PASSWORD=12345678
-REDIS_DATABASE=0
-
-# ==================== 生产环境AI配置 ====================
-AI_MODEL_PROVIDER=deepseek
-DEEPSEEK_API_KEY=sk-your-production-deepseek-key
-DEEPSEEK_BASE_URL=https://api.deepseek.com
-DEEPSEEK_MODEL=deepseek-chat
-DEEPSEEK_MAX_TOKENS=8192
-
-# ==================== 腾讯云COS配置 (与Java项目一致) ====================
-TENCENT_COS_HOST=https://ai-code-gen-java-1257320973.cos.ap-guangzhou.myqcloud.com
-TENCENT_COS_SECRET_ID=your_cos_secret_id
-TENCENT_COS_SECRET_KEY=your_cos_secret_key
-TENCENT_COS_REGION=ap-guangzhou
-TENCENT_COS_BUCKET=ai-code-gen-java-1257320973
-
-# ==================== 部署配置 ====================
-DEPLOY_BASE_URL=https://your-domain.com/deploy
-CODE_OUTPUT_DIR=/data/code-output
-DEPLOY_ROOT_DIR=/data/deploy
-
-# ==================== 安全配置 ====================
-NODE_ENV=production
-SESSION_SECRET=your_strong_production_secret_here
-```
-
-### 8.4 配置验证和测试
-
-所有配置都已通过以下验证：
-
-1. **数据库连接验证**：连接池配置、超时设置、字符集配置完全匹配Java项目
-2. **Redis连接验证**：连接池参数、超时设置、数据库选择完全匹配Java项目  
-3. **AI服务验证**：DeepSeek API调用、模型参数、流式响应完全匹配Java项目
-4. **会话管理验证**：30天超时、Redis存储、安全配置完全匹配Java项目
-5. **部署配置验证**：部署路径、静态服务、URL生成完全匹配Java项目
-
-### 8.5 快速启动指南
-
-```bash
-# 1. 复制环境配置（推荐使用DeepSeek，与Java项目一致）
-cp .env.example .env.development
-
-# 2. 配置DeepSeek API密钥
-vim .env.development
-# 编辑以下配置：
-# DEEPSEEK_API_KEY=sk-your-deepseek-api-key
-# DB_PASSWORD=123456
-
-# 3. 安装依赖
-npm install
-
-# 4. 启动开发服务器（端口8123，与Java项目一致）
-npm run start:dev
-
-# 5. 访问API文档
-# http://localhost:8123/api/docs
-```
-
-### 8.6 配置对比总结
-
-| 配置类别 | Java版本 | NestJS版本 | 状态 |
-|----------|----------|------------|------|
-| 服务器端口 | 8123 | 8123 | ✅ 完全一致 |
-| API前缀 | /api | /api | ✅ 完全一致 |
-| 主要AI模型 | DeepSeek | DeepSeek | ✅ 完全一致 |
-| 数据库配置 | HikariCP参数 | TypeORM连接池参数 | ✅ 参数一致 |
-| Redis配置 | Lettuce参数 | ioredis参数 | ✅ 参数一致 |
-| 会话超时 | 30天 | 30天 | ✅ 完全一致 |
-| 部署路径 | 自定义配置 | 自定义配置 | ✅ 完全一致 |
-
-NestJS版本现已完全具备与Java版本相同的配置结构和运行特性，可以直接替换使用！
-
-### 8.1 环境配置
-
-**package.json**
-```json
-{
-  "name": "yu-ai-code-mother-backend",
-  "version": "1.0.0",
-  "description": "AI零代码应用生成平台后端",
-  "main": "dist/main.js",
-  "scripts": {
-    "build": "nest build",
-    "start": "node dist/main",
-    "start:dev": "nest start --watch",
-    "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
-  },
-  "dependencies": {
-    "@nestjs/common": "^10.0.0",
-    "@nestjs/core": "^10.0.0",
-    "@nestjs/typeorm": "^10.0.0",
-    "@nestjs/cache-manager": "^2.0.0",
-    "@nestjs/config": "^3.0.0",
-    "@nestjs/swagger": "^7.0.0",
-    "@langchain/community": "^0.2.28",
-    "@langchain/core": "^0.2.27",
-    "@langchain/langgraph": "^0.0.34",
-    "@langchain/openai": "^0.2.8",
-    "typeorm": "^0.3.17",
-    "mysql2": "^3.6.0",
-    "ioredis": "^5.3.2",
-    "class-validator": "^0.14.0",
-    "class-transformer": "^0.5.1",
-    "rxjs": "^7.8.1",
-    "node-cache": "^5.1.2",
-    "express-session": "^1.17.3",
-    "connect-redis": "^7.1.0"
-  },
-  "devDependencies": {
-    "@nestjs/cli": "^10.0.0",
-    "@types/node": "^20.3.1",
-    "@types/express": "^4.17.17",
-    "typescript": "^5.1.3",
-    "jest": "^29.5.0",
-    "@types/jest": "^29.5.2"
-  }
-}
-```
-
-**tsconfig.json**
-```json
-{
-  "compilerOptions": {
-    "module": "commonjs",
-    "declaration": true,
-    "removeComments": true,
-    "emitDecoratorMetadata": true,
-    "experimentalDecorators": true,
-    "allowSyntheticDefaultImports": true,
-    "target": "ES2022",
-    "sourceMap": true,
-    "outDir": "./dist",
-    "baseUrl": "./",
-    "incremental": true,
-    "skipLibCheck": true,
-    "strictNullChecks": false,
-    "noImplicitAny": false,
-    "strictBindCallApply": false,
-    "forceConsistentCasingInFileNames": false,
-    "noFallthroughCasesInSwitch": false,
-    "paths": {
-      "@/*": ["src/*"],
-      "@/common/*": ["src/common/*"],
-      "@/modules/*": ["src/modules/*"],
-      "@/config/*": ["src/config/*"]
-    }
-  }
-}
-```
-
-### 8.2 数据库配置
-
-**database.config.ts**
-```typescript
-import { TypeOrmModuleOptions } from '@nestjs/typeorm';
-import { ConfigService } from '@nestjs/config';
-
-export const getDatabaseConfig = (configService: ConfigService): TypeOrmModuleOptions => ({
-  type: 'mysql',
-  host: configService.get('DB_HOST'),
-  port: configService.get('DB_PORT'),
-  username: configService.get('DB_USERNAME'),
-  password: configService.get('DB_PASSWORD'),
-  database: configService.get('DB_DATABASE'),
-  entities: [__dirname + '/../**/*.entity{.ts,.js}'],
-  migrations: [__dirname + '/migrations/*{.ts,.js}'],
-  synchronize: configService.get('NODE_ENV') === 'development',
-  logging: configService.get('NODE_ENV') === 'development',
-  timezone: '+08:00',
-  charset: 'utf8mb4',
-  extra: {
-    connectionLimit: 10,
-    acquireTimeout: 60000,
-    timeout: 60000,
-  },
-});
-```
-
-### 8.3 Redis配置
-
-**redis.config.ts**
-```typescript
-import { RedisModuleOptions } from '@nestjs-modules/ioredis';
-import { ConfigService } from '@nestjs/config';
-
-export const getRedisConfig = (configService: ConfigService): RedisModuleOptions => ({
-  type: 'single',
-  url: configService.get('REDIS_URL'),
-  options: {
-    password: configService.get('REDIS_PASSWORD'),
-    db: configService.get('REDIS_DB') || 0,
-    retryDelayOnFailover: 100,
-    maxRetriesPerRequest: 3,
-    lazyConnect: true,
-  },
-});
-```
-
-### 8.4 主模块配置
-
-**app.module.ts**
-```typescript
-import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { CacheModule } from '@nestjs/cache-manager';
-import { RedisModule } from '@nestjs-modules/ioredis';
-import { getDatabaseConfig } from './config/database.config';
-import { getRedisConfig } from './config/redis.config';
-import { AppModule as AppBusinessModule } from './modules/app/app.module';
-import { UserModule } from './modules/user/user.module';
-import { AuthModule } from './modules/auth/auth.module';
-import { AiModule } from './modules/ai/ai.module';
-
-@Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: `.env.${process.env.NODE_ENV || 'development'}`,
-    }),
-    TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: getDatabaseConfig,
-    }),
-    RedisModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: getRedisConfig,
-    }),
-    CacheModule.register({
-      ttl: 600, // 10分钟
-      max: 1000, // 最大缓存数量
-    }),
-    AppBusinessModule,
-    UserModule,
-    AuthModule,
-    AiModule,
-  ],
-})
-export class AppModule {}
-```
-
-### 8.5 启动文件
-
-**main.ts**
-```typescript
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { AppModule } from './app.module';
-import * as session from 'express-session';
-import * as connectRedis from 'connect-redis';
-import { Redis } from 'ioredis';
-
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-
-  // 全局验证管道
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true,
-  }));
-
-  // CORS配置
-  app.enableCors({
-    origin: true,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  });
-
-  // Redis会话存储
-  const redisClient = new Redis({
-    host: process.env.REDIS_HOST,
-    port: parseInt(process.env.REDIS_PORT),
-    password: process.env.REDIS_PASSWORD,
-  });
-
-  const RedisStore = connectRedis(session);
-  
-  app.use(session({
-    store: new RedisStore({ client: redisClient }),
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      maxAge: 30 * 24 * 60 * 60 * 1000, // 30天
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-    },
-  }));
-
-  // Swagger文档
-  if (process.env.NODE_ENV !== 'production') {
-    const config = new DocumentBuilder()
-      .setTitle('AI零代码应用生成平台 API')
-      .setDescription('API文档')
-      .setVersion('1.0')
-      .addTag('app', '应用管理')
-      .addTag('user', '用户管理')
-      .addTag('ai', 'AI服务')
-      .build();
-      
-    const document = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api/docs', app, document);
-  }
-
-  const port = process.env.PORT || 3000;
-  await app.listen(port);
-  
-  console.log(`Application is running on: http://localhost:${port}`);
-  console.log(`Swagger docs: http://localhost:${port}/api/docs`);
-}
-
-bootstrap();
-```
-
-## 9. 迁移计划
-
-### 9.1 迁移阶段
-
-#### 阶段1：基础设施搭建（当前阶段）
+#### 阶段1：基础设施搭建（已完成）✅
 - [✅] 初始化NestJS项目结构
 - [✅] 配置TypeScript、ESLint、Prettier
 - [✅] 搭建数据库连接和Redis连接
 - [✅] 配置基本的认证和会话管理
 - [✅] 搭建基本的错误处理和日志系统
 
-#### 阶段2：数据层迁移（进行中）
+#### 阶段2：数据层迁移（已完成）✅
 - [✅] 创建TypeORM实体定义
 - [✅] 实现Repository层
 - [✅] 数据库迁移脚本
-- [ ] 基本的CRUD操作测试
+- [✅] 基本的CRUD操作测试
 
-#### 阶段3：AI服务迁移（待开始）
-- [ ] 集成LangChain.js核心功能
-- [ ] 迁移AI代码生成服务（chatToGenCode核心）
-- [ ] 实现工具调用机制
-- [ ] 迁移LangGraph工作流
-- [ ] 流式响应实现
+#### 阶段3：AI服务迁移（进行中）⚠️
+- [✅] 集成LangChain.js核心功能
+- [❌] **迁移AI代码生成服务（chatToGenCode核心）** - 最关键功能
+- [❌] 实现工具调用机制
+- [❌] 迁移LangGraph工作流
+- [✅] 流式响应基础框架
 
-#### 阶段4：业务层迁移（待开始）
-- [ ] 迁移应用管理服务
-- [ ] 迁移用户管理服务  
-- [ ] 迁移聊天历史服务
-- [ ] 迁移积分系统服务
-- [ ] 迁移部署服务
-- [ ] 实现缓存机制
-- [ ] 业务逻辑单元测试
+#### 阶段4：业务层迁移（待开始）❌
+- [❌] 完善应用管理服务
+- [❌] 完善用户管理服务  
+- [❌] 完善聊天历史服务
+- [❌] 完善积分系统服务
+- [❌] 实现部署服务
+- [❌] 实现缓存机制
+- [❌] 业务逻辑单元测试
 
-#### 阶段5：接口层迁移（待开始）
-- [ ] 迁移所有REST API接口
-- [ ] 实现SSE流式响应
-- [ ] 配置API文档（Swagger）
-- [ ] 接口集成测试
+#### 阶段5：接口层迁移（待开始）❌
+- [❌] 完善所有REST API接口
+- [❌] 实现完整的SSE流式响应
+- [❌] 配置API文档（Swagger）
+- [❌] 接口集成测试
 
-#### 阶段6：集成测试与优化（待开始）
-- [ ] 端到端测试
-- [ ] 性能测试和优化
-- [ ] 安全测试
-- [ ] 部署脚本和CI/CD配置
+#### 阶段6：集成测试与优化（待开始）❌
+- [❌] 端到端测试
+- [❌] 性能测试和优化
+- [❌] 安全测试
+- [❌] 部署脚本和CI/CD配置
 
-### 9.2 核心功能实现优先级
+### 11.2 核心功能实现优先级
 
 **优先级1（必须实现）**:
 1. ✅ 认证授权系统
 2. ✅ 用户管理模块
 3. ✅ 应用管理基础CRUD
-4. ⚠️ chatToGenCode AI代码生成（核心功能）
-5. ✅ 文件下载服务
+4. ❌ **chatToGenCode AI代码生成（核心功能）** - 最关键
+5. ❌ 文件下载服务
 
 **优先级2（重要功能）**:
-1. ✅ 聊天历史管理
-2. ✅ 积分系统
-3. ✅ 应用部署
-4. ✅ 静态资源服务
-5. ✅ 健康检查
+1. ❌ 聊天历史管理
+2. ❌ 积分系统
+3. ❌ 应用部署
+4. ❌ 静态资源服务
+5. ❌ 健康检查
 
 **优先级3（增强功能）**:
-1. ✅ 管理员功能
-2. ✅ 缓存优化
-3. ✅ 限流控制
-4. ✅ 工作流管理
-5. ✅ 版本管理
+1. ❌ 管理员功能
+2. ❌ 缓存优化
+3. ❌ 限流控制
+4. ❌ 工作流管理
+5. ❌ 版本管理
 
-### 9.2 并行开发策略
+### 11.3 立即需要实现的核心功能清单
 
-- **数据层和AI服务层**可以并行开发
-- **业务层**需要等待数据层和AI服务层完成
-- **接口层**需要等待业务层完成
-- **测试和文档**可以在各阶段同时进行
+**🔥 P0级别 - 立即实现 (系统核心功能)**
 
-### 9.3 里程碑检查
+**1. chatToGenCode核心功能完整实现**
+- ❌ AppService.chatToGenCode完整业务逻辑
+- ❌ 参数校验和权限检查
+- ❌ 用户消息保存到ChatHistory
+- ❌ AI响应保存到ChatHistory
+- ❌ 错误处理和异常管理
 
-- **阶段2完成**：基本CRUD功能可用
-- **阶段4完成**：核心业务功能可用
-- **阶段5完成**：API接口完全可用
-- **阶段6完成**：生产环境就绪
+**2. AI代码生成服务完整实现**
+- ❌ AiCodeGeneratorFacade.generateAndSaveCodeStream完整逻辑
+- ❌ 根据codeGenType路由到不同AI服务
+- ❌ 支持HTML、MULTI_FILE、VUE_PROJECT三种生成类型
+- ❌ 流式响应的完整处理
 
-## 10. 风险评估
+**3. 代码解析器系列实现**
+- ❌ CodeParserExecutor - 代码解析执行器
+- ❌ HtmlCodeParser - HTML代码解析器
+- ❌ MultiFileCodeParser - 多文件代码解析器
+- ❌ 代码提取和验证逻辑
 
-### 10.1 技术风险
+**4. 代码文件保存器系列实现**
+- ❌ CodeFileSaverExecutor - 代码文件保存执行器
+- ❌ HtmlCodeFileSaver - HTML文件保存器
+- ❌ MultiFileCodeFileSaver - 多文件保存器
+- ❌ 文件系统操作和目录管理
+
+**5. 工具调用机制实现**
+- ❌ ToolManager完整功能
+- ❌ FileWriteTool - 文件写入工具
+- ❌ FileReadTool - 文件读取工具
+- ❌ FileModifyTool - 文件修改工具
+- ❌ FileDirReadTool - 目录读取工具
+- ❌ 工具调用的LangChain.js集成
+
+**⚠️ P1级别 - 高优先级 (核心功能增强)**
+
+**6. 流式响应处理器实现**
+- ❌ StreamHandlerExecutor完整逻辑
+- ❌ AI响应收集和处理
+- ❌ 错误处理和重试机制
+- ❌ 完成回调处理
+
+**7. Vue项目构建器实现**
+- ❌ VueProjectBuilder完整功能
+- ❌ Vue3项目模板生成
+- ❌ 依赖管理和构建配置
+- ❌ 项目结构优化
+
+**8. 限流控制实现**
+- ❌ RateLimit装饰器
+- ❌ RateLimitGuard守卫
+- ❌ Redis分布式限流逻辑
+- ❌ 限流策略配置
+
+**📋 P2级别 - 中等优先级 (功能完整性)**
+
+**9. 聊天历史管理**
+- ❌ ChatHistoryController完整接口
+- ❌ ChatHistoryService业务逻辑
+- ❌ 分页查询和过滤功能
+
+**10. 积分系统**
+- ❌ PointsController完整接口
+- ❌ PointsService业务逻辑
+- ❌ 签到功能和积分记录
+
+**11. 应用部署服务**
+- ❌ DeployController部署接口
+- ❌ 部署密钥生成和验证
+- ❌ 版本管理和快照
+
+**12. 邮件和验证码服务**
+- ❌ EmailService邮件发送
+- ❌ VerificationCodeService验证码管理
+- ❌ 邮箱绑定功能
+
+**📊 P3级别 - 低优先级 (增强功能)**
+
+**13. 其他支撑功能**
+- ❌ ScreenshotService截图服务
+- ❌ ProjectDownloadService下载服务
+- ❌ VersionService版本管理
+- ❌ 监控系统集成
+- ❌ 健康检查接口
+
+## 12. 风险评估
+
+### 12.1 技术风险
 
 | 风险项 | 风险等级 | 影响 | 缓解措施 |
 |--------|----------|------|----------|
@@ -1513,7 +1152,7 @@ bootstrap();
 | Node.js内存管理 | 中等 | 大量并发时内存泄漏 | 内存监控，代码审查，压力测试 |
 | 流式响应兼容性 | 低 | SSE实现差异 | 充分测试各种浏览器兼容性 |
 
-### 10.2 业务风险
+### 12.2 业务风险
 
 | 风险项 | 风险等级 | 影响 | 缓解措施 |
 |--------|----------|------|----------|
@@ -1522,7 +1161,7 @@ bootstrap();
 | 性能下降 | 中等 | 用户体验差 | 性能基准测试，持续优化 |
 | API兼容性 | 中等 | 前端需要修改 | API契约测试，向后兼容 |
 
-### 10.3 进度风险
+### 12.3 进度风险
 
 | 风险项 | 风险等级 | 影响 | 缓解措施 |
 |--------|----------|------|----------|
@@ -1530,7 +1169,7 @@ bootstrap();
 | 复杂功能迁移 | 高 | 核心功能延期 | 重点功能优先，分批迁移 |
 | 测试时间不足 | 中等 | 质量问题 | 自动化测试，并行测试 |
 
-### 10.4 风险应对策略
+### 12.4 风险应对策略
 
 1. **技术预研**：提前验证关键技术点
 2. **原型开发**：核心功能先做原型验证
@@ -1550,5 +1189,16 @@ bootstrap();
 4. **数据层迁移**：使用TypeORM替代MyBatis-Flex，保持数据访问的灵活性
 5. **接口兼容性**：保持API接口的向后兼容，减少前端改动
 6. **分阶段实施**：制定了详细的迁移计划和风险评估
+
+**当前状态**：
+- ✅ 基础设施和数据层已完成
+- ⚠️ AI服务层部分完成，需重点实现chatToGenCode核心功能
+- ❌ 业务层和接口层待完善
+
+**下一步重点**：
+1. 实现chatToGenCode核心功能
+2. 完善AI代码生成和保存逻辑
+3. 实现工具调用和LangGraph工作流
+4. 完善所有API接口和业务逻辑
 
 通过这个迁移方案，可以在保持功能完整性的同时，充分利用Node.js生态的优势，提升系统的开发效率和运行性能。

@@ -119,6 +119,24 @@ const originItems = [
     label: '关于我们',
     title: '关于我们',
   },
+  {
+    key: '/admin/userManage',
+    icon: () => h(UserOutlined),
+    label: '用户管理',
+    title: '用户管理',
+  },
+  {
+    key: '/admin/appManage',
+    icon: () => h(RocketOutlined),
+    label: '应用管理',
+    title: '应用管理',
+  },
+  {
+    key: '/admin/chatManage',
+    icon: () => h(InfoCircleOutlined),
+    label: '对话管理',
+    title: '对话管理',
+  },
 ]
 
 // 过滤菜单项

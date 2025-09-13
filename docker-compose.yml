@@ -1,111 +1,82 @@
 services:
-  # MySQL数据库
+  # MySQL 数据库
   mysql:
     image: mysql:8.0
     container_name: yu-ai-mysql
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: 123456
       MYSQL_DATABASE: yu_ai_code_mother
+      MYSQL_USER: yupi
+      MYSQL_PASSWORD: 123456
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./sql/create_table.sql:/docker-entrypoint-initdb.d/create_table.sql
-    command: --default-authentication-plugin=mysql_native_password
+      - ./sql:/docker-entrypoint-initdb.d
     networks:
       - yu-ai-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
 
-  # Redis缓存
+  # Redis 缓存
   redis:
     image: redis:7-alpine
     container_name: yu-ai-redis
+    restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
     networks:
       - yu-ai-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # NestJS 后端（yu-ai-code-mother-backend）
-  nest-backend:
-    image: node:20
-    container_name: yu-ai-nest-backend
-    working_dir: /app
-    volumes:
-      - ./yu-ai-code-mother-backend:/app
-      - /app/node_modules
-    environment:
-      NODE_ENV: development
-      PORT: 3000
-      NEST_MINIMAL: "true"
-      NPM_CONFIG_LEGACY_PEER_DEPS: "true"
-      # Redis 连接（见 backend/src/main.ts）
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      # 数据库环境变量（若在 Nest 中需要，可在 config 中使用）
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_NAME: yu_ai_code_mother
-      DB_USER: root
-      DB_PASS: 123456
-    command: sh -c "npm install --legacy-peer-deps && npm run start:dev"
-    ports:
-      - "3000:3000"
-    depends_on:
-      - mysql
-      - redis
-    networks:
-      - yu-ai-network
-
-  # 前端（yu-ai-code-mother-frontend）
-  frontend:
-    image: node:20
-    container_name: yu-ai-frontend
-    working_dir: /app
-    volumes:
-      - ./yu-ai-code-mother-frontend:/app
-      - /app/node_modules
-    environment:
-      NODE_ENV: development
-      # 如需将后端地址注入前端，可在此定义 VITE_ 前缀变量
-      # VITE_API_BASE_URL: http://localhost:3000
-    command: sh -c "npm ci || npm install && npm run dev -- --host 0.0.0.0"
-    ports:
-      - "5173:5173"
-    depends_on:
-      - nest-backend
-    networks:
-      - yu-ai-network
-
-  # Java应用
-  app:
-    build: .
-    container_name: yu-ai-app
+  # Java 后端服务
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: yu-ai-backend
+    restart: unless-stopped
     ports:
       - "8123:8123"
     environment:
-      # 数据库配置
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yu_ai_code_mother
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 123456
-      # Redis配置
-      SPRING_DATA_REDIS_HOST: redis
-      SPRING_DATA_REDIS_PORT: 6379
-      # AI API配置（需要替换为你的真实API Key）
-      LANGCHAIN4J_OPEN_AI_CHAT_MODEL_API_KEY: sk-060cee6aac95455aa98c5d8ff45eeba3
-      LANGCHAIN4J_OPEN_AI_STREAMING_CHAT_MODEL_API_KEY: sk-060cee6aac95455aa98c5d8ff45eeba3
-      LANGCHAIN4J_OPEN_AI_REASONING_STREAMING_CHAT_MODEL_API_KEY: sk-060cee6aac95455aa98c5d8ff45eeba3
-      LANGCHAIN4J_OPEN_AI_ROUTING_CHAT_MODEL_API_KEY: sk-9274841eea4a4e45b6e2083f41cbf432
-      DASHSCOPE_API_KEY: <Your DashScope API Key>
-      PEXELS_API_KEY: <Your Pexels API Key>
-      # 腾讯云COS配置（可选）
-      COS_CLIENT_SECRET_ID: AKIDDRaaS8bswnQq210ufLuHp9NYcrxrb7PT
-      COS_CLIENT_SECRET_KEY: tYzCCyX5Tl15zhBRTL1ThiV5RFuMbrwo
-      COS_CLIENT_REGION: ap-guangzhou
-      COS_CLIENT_BUCKET: ai-code-gen-java-1257320973
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/yu_ai_code_mother?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=123456
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - yu-ai-network
+    volumes:
+      - ./logs:/app/logs
+
+  # Vue 前端服务
+  frontend:
+    build:
+      context: ./yu-ai-code-mother-frontend
+      dockerfile: ../Dockerfile.frontend
+    container_name: yu-ai-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      - backend
     networks:
       - yu-ai-network
 

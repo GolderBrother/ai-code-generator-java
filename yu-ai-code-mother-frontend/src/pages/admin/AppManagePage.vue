@@ -1,18 +1,26 @@
 <template>
   <div id="appManagePage">
+    <!-- 页面标题 -->
+    <div class="page-header">
+      <h2 class="page-title">应用管理</h2>
+      <p class="page-description">管理系统应用和生成内容</p>
+    </div>
+    
     <!-- 搜索表单 -->
-    <a-form layout="inline" :model="searchParams" @finish="doSearch">
+    <div class="search-panel">
+      <a-form layout="inline" :model="searchParams" @finish="doSearch" class="search-form">
       <a-form-item label="应用名称">
-        <a-input v-model:value="searchParams.appName" placeholder="输入应用名称" />
+        <a-input v-model:value="searchParams.appName" placeholder="输入应用名称" allow-clear />
       </a-form-item>
       <a-form-item label="创建者">
-        <a-input v-model:value="searchParams.userId" placeholder="输入用户ID" />
+        <a-input v-model:value="searchParams.userId" placeholder="输入用户ID" allow-clear />
       </a-form-item>
       <a-form-item label="生成类型">
         <a-select
           v-model:value="searchParams.codeGenType"
           placeholder="选择生成类型"
           style="width: 150px"
+          allow-clear
         >
           <a-select-option value="">全部</a-select-option>
           <a-select-option
@@ -25,10 +33,14 @@
         </a-select>
       </a-form-item>
       <a-form-item>
-        <a-button type="primary" html-type="submit">搜索</a-button>
+        <a-space>
+          <a-button type="primary" html-type="submit" icon="search">搜索</a-button>
+          <a-button @click="resetSearch">重置</a-button>
+        </a-space>
       </a-form-item>
     </a-form>
-    <a-divider />
+  </div>
+  <a-divider />
 
     <!-- 表格 -->
     <a-table
@@ -53,7 +65,8 @@
         </template>
         <template v-else-if="column.dataIndex === 'priority'">
           <a-tag v-if="record.priority === 99" color="gold">精选</a-tag>
-          <span v-else>{{ record.priority || 0 }}</span>
+          <a-tag v-else-if="record.priority === 0" color="default">普通</a-tag>
+          <span v-else>{{ record.priority }}</span>
         </template>
         <template v-else-if="column.dataIndex === 'deployedTime'">
           <span v-if="record.deployedTime">
@@ -212,6 +225,15 @@ const doSearch = () => {
   fetchData()
 }
 
+// 重置搜索
+const resetSearch = () => {
+  searchParams.appName = ''
+  searchParams.userId = ''
+  searchParams.codeGenType = ''
+  searchParams.pageNum = 1
+  fetchData()
+}
+
 // 编辑应用
 const editApp = (app: API.AppVO) => {
   router.push(`/app/edit/${app.id}`)
@@ -267,18 +289,54 @@ const deleteApp = async (id: number | undefined) => {
   padding: 24px;
   background: white;
   margin-top: 16px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0 0 8px 0;
+}
+
+.page-description {
+  color: #6b7280;
+  font-size: 14px;
+  margin: 0;
+}
+
+.search-panel {
+  background: #f9fafb;
+  padding: 16px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  border: 1px solid #e5e7eb;
+}
+
+.search-form {
+  margin-bottom: 0;
+}
+
+.search-form :deep(.ant-form-item) {
+  margin-bottom: 16px;
 }
 
 .no-cover {
   width: 80px;
   height: 60px;
-  background: #f5f5f5;
+  background: #f3f4f6;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: #9ca3af;
   font-size: 12px;
   border-radius: 4px;
+  border: 1px solid #e5e7eb;
 }
 
 .prompt-text {
@@ -286,24 +344,35 @@ const deleteApp = async (id: number | undefined) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: #4b5563;
 }
 
 .text-gray {
-  color: #999;
+  color: #9ca3af;
 }
 
 .featured-btn {
-  background: #faad14;
-  border-color: #faad14;
+  background: #f59e0b;
+  border-color: #f59e0b;
   color: white;
 }
 
 .featured-btn:hover {
-  background: #d48806;
-  border-color: #d48806;
+  background: #d97706;
+  border-color: #d97706;
+}
+
+:deep(.ant-table-thead > tr > th) {
+  background-color: #f9fafb;
+  font-weight: 600;
+  color: #374151;
 }
 
 :deep(.ant-table-tbody > tr > td) {
   vertical-align: middle;
+}
+
+:deep(.ant-table-tbody > tr:hover > td) {
+  background-color: #f3f4f6 !important;
 }
 </style>
