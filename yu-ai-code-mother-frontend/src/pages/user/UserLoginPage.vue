@@ -1,32 +1,118 @@
 <template>
-  <div id="userLoginPage">
-    <h2 class="title">James AI 应用生成 - 用户登录</h2>
-    <div class="desc">不写一行代码，生成完整应用</div>
-    <a-form :model="formState" name="basic" autocomplete="off" @finish="handleSubmit">
-      <a-form-item name="userAccount" :rules="[{ required: true, message: '请输入账号' }]">
-        <a-input v-model:value="formState.userAccount" placeholder="请输入账号" />
-      </a-form-item>
-      <a-form-item
-        name="userPassword"
-        :rules="[
-          { required: true, message: '请输入密码' },
-          { min: 8, message: '密码长度不能小于 8 位' },
-        ]"
-      >
-        <a-input-password v-model:value="formState.userPassword" placeholder="请输入密码" />
-      </a-form-item>
-      <div class="tips">
-        没有账号
-        <RouterLink to="/user/register">去注册</RouterLink>
+  <div class="login-container">
+    <div class="login-content">
+      <div class="login-left">
+        <div class="logo-section">
+          <div class="logo">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="48" height="48" rx="8" fill="white" />
+              <path d="M24 12L32 20L24 28L16 20L24 12Z" fill="#1e293b" />
+              <circle cx="24" cy="32" r="2" fill="#1e293b" />
+            </svg>
+          </div>
+          <h1 class="system-name">AI Code Generator</h1>
+          <p class="system-desc">智能代码生成与管理平台</p>
+        </div>
+        
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-icon">🚀</div>
+            <div class="feature-text">
+              <h3>快速开发</h3>
+              <p>AI辅助代码生成，提升开发效率</p>
+            </div>
+          </div>
+          
+          <div class="feature-item">
+            <div class="feature-icon">🔒</div>
+            <div class="feature-text">
+              <h3>安全可靠</h3>
+              <p>企业级安全认证，数据加密保护</p>
+            </div>
+          </div>
+          
+          <div class="feature-item">
+            <div class="feature-icon">💡</div>
+            <div class="feature-text">
+              <h3>智能管理</h3>
+              <p>完整的用户和应用管理功能</p>
+            </div>
+          </div>
+        </div>
       </div>
-      <a-form-item>
-        <a-button type="primary" html-type="submit" style="width: 100%">登录</a-button>
-      </a-form-item>
-    </a-form>
+      
+      <div class="login-right">
+        <div class="login-form-wrapper">
+          <h2 class="form-title">欢迎登录</h2>
+          <p class="form-subtitle">请输入您的账号密码</p>
+          
+          <a-form 
+            :model="formState" 
+            name="login" 
+            autocomplete="off" 
+            @finish="handleSubmit"
+            class="login-form"
+          >
+            <a-form-item 
+              name="userAccount" 
+              :rules="[{ required: true, message: '请输入账号' }]"
+            >
+              <a-input 
+                v-model:value="formState.userAccount" 
+                placeholder="请输入账号" 
+                size="large"
+                class="form-input"
+              >
+                <template #prefix>
+                  <UserOutlined class="input-icon" />
+                </template>
+              </a-input>
+            </a-form-item>
+            
+            <a-form-item
+              name="userPassword"
+              :rules="[
+                { required: true, message: '请输入密码' },
+                { min: 8, message: '密码长度不能小于8位' },
+              ]"
+            >
+              <a-input-password 
+                v-model:value="formState.userPassword" 
+                placeholder="请输入密码" 
+                size="large"
+                class="form-input"
+              >
+                <template #prefix>
+                  <LockOutlined class="input-icon" />
+                </template>
+              </a-input-password>
+            </a-form-item>
+            
+            <a-form-item>
+              <a-button 
+                type="primary" 
+                html-type="submit" 
+                size="large"
+                :loading="loading"
+                class="login-button"
+              >
+                登录
+              </a-button>
+            </a-form-item>
+            
+            <div class="form-footer">
+              <span>还没有账号？</span>
+              <RouterLink to="/user/register" class="register-link">立即注册</RouterLink>
+            </div>
+          </a-form>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 <script lang="ts" setup>
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
+import { UserOutlined, LockOutlined } from '@ant-design/icons-vue'
 import { userLogin } from '@/api/userController.ts'
 import { useLoginUserStore } from '@/stores/loginUser.ts'
 import { useRouter } from 'vue-router'
@@ -39,50 +125,201 @@ const formState = reactive<API.UserLoginRequest>({
 
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
+const loading = ref(false)
 
 /**
  * 提交表单
  * @param values
  */
 const handleSubmit = async (values: any) => {
-  const res = await userLogin(values)
-  // 登录成功，把登录态保存到全局状态中
-  if (res.data.code === 0 && res.data.data) {
-    await loginUserStore.fetchLoginUser()
-    message.success('登录成功')
-    router.push({
-      path: '/',
-      replace: true,
-    })
-  } else {
-    message.error('登录失败，' + res.data.message)
+  loading.value = true
+  try {
+    const res = await userLogin(values)
+    // 登录成功，把登录态保存到全局状态中
+    if (res.data.code === 0 && res.data.data) {
+      await loginUserStore.fetchLoginUser()
+      message.success('登录成功')
+      router.push({
+        path: '/',
+        replace: true,
+      })
+    } else {
+      message.error('登录失败，' + res.data.message)
+    }
+  } catch (error) {
+    message.error('网络错误，请稍后重试')
+  } finally {
+    loading.value = false
   }
 }
 </script>
 
 <style scoped>
-#userLoginPage {
+.login-container {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.login-content {
   background: white;
-  max-width: 720px;
-  padding: 24px;
-  margin: 24px auto;
+  border-radius: 12px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  display: flex;
+  max-width: 1000px;
+  width: 100%;
+  overflow: hidden;
 }
 
-.title {
+.login-left {
+  flex: 1;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  color: white;
+  padding: 60px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.login-right {
+  flex: 1;
+  padding: 60px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-section {
   text-align: center;
-  margin-bottom: 16px;
+  margin-bottom: 60px;
 }
 
-.desc {
+.logo {
+  margin-bottom: 20px;
+}
+
+.system-name {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 8px 0;
+  color: white;
+}
+
+.system-desc {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0;
+}
+
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.feature-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.feature-text h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 4px 0;
+  color: white;
+}
+
+.feature-text p {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0;
+}
+
+.login-form-wrapper {
+  width: 100%;
+  max-width: 400px;
+}
+
+.form-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 8px 0;
   text-align: center;
-  color: #bbb;
-  margin-bottom: 16px;
 }
 
-.tips {
-  text-align: right;
-  color: #bbb;
-  font-size: 13px;
-  margin-bottom: 16px;
+.form-subtitle {
+  font-size: 16px;
+  color: #6b7280;
+  margin: 0 0 40px 0;
+  text-align: center;
+}
+
+.login-form {
+  width: 100%;
+}
+
+.form-input {
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+}
+
+.form-input:hover {
+  border-color: #1e293b;
+}
+
+.input-icon {
+  color: #9ca3af;
+}
+
+.login-button {
+  width: 100%;
+  border-radius: 8px;
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  border: none;
+}
+
+.form-footer {
+  text-align: center;
+  margin-top: 24px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.register-link {
+  color: #1e293b;
+  text-decoration: none;
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+.register-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .login-content {
+    flex-direction: column;
+  }
+  
+  .login-left {
+    padding: 40px 24px;
+  }
+  
+  .login-right {
+    padding: 40px 24px;
+  }
 }
 </style>

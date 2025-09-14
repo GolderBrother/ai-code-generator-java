@@ -16,6 +16,56 @@ interface Props {
 
 const props = defineProps<Props>()
 
+// 增强 Markdown 代码高亮
+const enhanceMarkdownCodeHighlighting = (code: string, language: string): string => {
+  let enhanced = code
+  const lang = language.toLowerCase()
+  
+  // Vue 组件特殊处理
+  if (lang === 'vue') {
+    enhanced = enhanced.replace(
+      /(&lt;template&gt;|&lt;script.*?&gt;|&lt;style.*?&gt;)/g,
+      '<span class="vue-section">$1</span>'
+    )
+    enhanced = enhanced.replace(
+      /(v-if|v-else|v-for|v-model|v-show|v-bind|v-on|@\w+)/g,
+      '<span class="vue-directive">$1</span>'
+    )
+  }
+  
+  // TypeScript 类型增强
+  if (['typescript', 'ts'].includes(lang)) {
+    enhanced = enhanced.replace(
+      /(interface|type)\s+([A-Z][a-zA-Z0-9]*)/g,
+      '<span class="hljs-keyword">$1</span> <span class="type-definition">$2</span>'
+    )
+  }
+  
+  // JavaScript/TypeScript 导入导出
+  if (['javascript', 'typescript', 'js', 'ts'].includes(lang)) {
+    enhanced = enhanced.replace(
+      /(from\s+['"`])([^'"`]+)(['"`])/g,
+      '$1<span class="import-path">$2</span>$3'
+    )
+  }
+  
+  // JSON 键值增强
+  if (lang === 'json') {
+    enhanced = enhanced.replace(
+      /"([^"]+)"(\s*:\s*)/g,
+      '<span class="json-key">"$1"</span>$2'
+    )
+  }
+  
+  // 通用增强
+  enhanced = enhanced.replace(
+    /(TODO|FIXME|NOTE)(:?\s*.*)/gi,
+    '<span class="code-todo">$1$2</span>'
+  )
+  
+  return enhanced
+}
+
 // 配置 markdown-it 实例
 const md: MarkdownIt = new MarkdownIt({
   html: true,
@@ -24,9 +74,14 @@ const md: MarkdownIt = new MarkdownIt({
   highlight: function (str: string, lang: string): string {
     if (lang && hljs.getLanguage(lang)) {
       try {
+        let highlighted = hljs.highlight(str, { language: lang, ignoreIllegals: true }).value
+        
+        // 应用类型增强
+        highlighted = enhanceMarkdownCodeHighlighting(highlighted, lang)
+        
         return (
-          '<pre class="hljs"><code>' +
-          hljs.highlight(str, { language: lang, ignoreIllegals: true }).value +
+          `<pre class="hljs enhanced-highlight lang-${lang.toLowerCase()}"><code>` +
+          highlighted +
           '</code></pre>'
         )
       } catch {
@@ -213,5 +268,92 @@ const renderedMarkdown = computed(() => {
 .markdown-content :deep(.hljs-title) {
   color: #6f42c1;
   font-weight: 600;
+}
+
+/* 增强代码高亮样式 */
+.markdown-content :deep(.enhanced-highlight) {
+  position: relative;
+}
+
+.markdown-content :deep(.vue-section) {
+  color: #e91e63;
+  font-weight: 600;
+  background: rgba(233, 30, 99, 0.1);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.markdown-content :deep(.vue-directive) {
+  color: #9c27b0;
+  font-weight: 600;
+  background: rgba(156, 39, 176, 0.1);
+  padding: 1px 3px;
+  border-radius: 2px;
+}
+
+.markdown-content :deep(.type-definition) {
+  color: #4caf50;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(76, 175, 80, 0.4);
+}
+
+.markdown-content :deep(.import-path) {
+  color: #607d8b;
+  font-style: italic;
+  background: rgba(96, 125, 139, 0.1);
+  padding: 1px 3px;
+  border-radius: 2px;
+}
+
+.markdown-content :deep(.json-key) {
+  color: #673ab7;
+  font-weight: 600;
+}
+
+.markdown-content :deep(.code-todo) {
+  background: rgba(255, 193, 7, 0.2);
+  color: #f57c00;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border-left: 3px solid #ffc107;
+}
+
+/* 语言特定样式 */
+.markdown-content :deep(.lang-vue .hljs-tag) {
+  color: #42b883;
+}
+
+.markdown-content :deep(.lang-typescript .hljs-keyword) {
+  color: #3178c6;
+  font-weight: 600;
+}
+
+.markdown-content :deep(.lang-json .hljs-attr) {
+  color: #d73a49;
+  font-weight: 600;
+}
+
+.markdown-content :deep(.lang-sql .hljs-keyword) {
+  color: #0000ff;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* 代码块语言标识 */
+.markdown-content :deep(.enhanced-highlight::before) {
+  content: attr(class);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.1);
+  color: #666;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 </style>

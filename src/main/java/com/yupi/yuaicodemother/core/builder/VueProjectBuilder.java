@@ -4,7 +4,10 @@ import cn.hutool.core.util.RuntimeUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -125,6 +128,36 @@ public class VueProjectBuilder {
                     workingDir,
                     command.split("\\s+") // 命令分割为数组
             );
+            
+            // 读取命令输出和错误流
+            StringBuilder output = new StringBuilder();
+            StringBuilder error = new StringBuilder();
+            
+            Thread outputThread = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        output.append(line).append("\n");
+                    }
+                } catch (IOException e) {
+                    log.error("读取命令输出流失败", e);
+                }
+            });
+            
+            Thread errorThread = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        error.append(line).append("\n");
+                    }
+                } catch (IOException e) {
+                    log.error("读取命令错误流失败", e);
+                }
+            });
+            
+            outputThread.start();
+            errorThread.start();
+            
             // 等待进程完成，设置超时
             boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             if (!finished) {
@@ -132,12 +165,18 @@ public class VueProjectBuilder {
                 process.destroyForcibly();
                 return false;
             }
+            
+            // 等待输出线程完成
+            outputThread.join(1000);
+            errorThread.join(1000);
+            
             int exitCode = process.exitValue();
             if (exitCode == 0) {
-                log.info("命令执行成功: {}", command);
+                log.info("命令执行成功: {}\n输出:\n{}", command, output.toString());
                 return true;
             } else {
-                log.error("命令执行失败，退出码: {}", exitCode);
+                log.error("命令执行失败，退出码: {}\n错误输出:\n{}\n标准输出:\n{}", 
+                    exitCode, error.toString(), output.toString());
                 return false;
             }
         } catch (Exception e) {

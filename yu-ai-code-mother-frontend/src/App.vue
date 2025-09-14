@@ -3,7 +3,9 @@ import BasicLayout from '@/layouts/BasicLayout.vue'
 </script>
 
 <template>
-  <BasicLayout />
+  <a-config-provider>
+    <BasicLayout />
+  </a-config-provider>
 </template>
 
 <style>

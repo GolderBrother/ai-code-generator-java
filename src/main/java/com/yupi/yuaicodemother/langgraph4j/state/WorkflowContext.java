@@ -92,6 +92,17 @@ public class WorkflowContext implements Serializable {
     private List<ImageResource> diagrams;
     private List<ImageResource> logos;
 
+    /**
+     * 质量检查重试次数
+     */
+    @Builder.Default
+    private int qualityCheckRetryCount = 0;
+
+    /**
+     * 最大重试次数
+     */
+    public static final int MAX_RETRY_COUNT = 3;
+
     @Serial
     private static final long serialVersionUID = 1L;
 

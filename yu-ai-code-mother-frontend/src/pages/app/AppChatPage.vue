@@ -83,7 +83,11 @@
               </div>
               <div class="message-wrapper">
                 <div class="message-content">
-                  <MarkdownRenderer v-if="message.content" :content="message.content" />
+                  <EnhancedMarkdownRenderer 
+                    v-if="message.content" 
+                    :content="message.content" 
+                    :show-summary="isLastAiMessage(index)"
+                  />
                   <div v-if="message.loading" class="loading-indicator">
                     <a-spin size="small" />
                     <span>AI 正在思考...</span>
@@ -188,7 +192,7 @@
                 :placeholder="getInputPlaceholder()"
                 :rows="4"
                 :maxlength="1000"
-                @keydown.enter.prevent="sendMessage"
+                @keydown="handleKeydown"
                 :disabled="isGenerating || !isOwner"
               />
             </a-tooltip>
@@ -198,7 +202,7 @@
               :placeholder="getInputPlaceholder()"
               :rows="4"
               :maxlength="1000"
-              @keydown.enter.prevent="sendMessage"
+              @keydown="handleKeydown"
               :disabled="isGenerating"
             />
             <div class="input-actions">
@@ -344,7 +348,7 @@ import { CodeGenTypeEnum, formatCodeGenType } from '@/utils/codeGenTypes'
 import request from '@/request'
 import { listVersions, publishVersion, markStable, rollbackVersion } from '@/api/versionController'
 
-import MarkdownRenderer from '@/components/MarkdownRenderer.vue'
+import EnhancedMarkdownRenderer from '@/components/EnhancedMarkdownRenderer.vue'
 import AppDetailModal from '@/components/AppDetailModal.vue'
 import DeploySuccessModal from '@/components/DeploySuccessModal.vue'
 import aiAvatar from '@/assets/aiAvatar.png'
@@ -543,7 +547,13 @@ const loadChatHistory = async (isLoadMore = false) => {
       } else {
         hasMoreHistory.value = false
       }
-      nextTick(() => updateBackToBottomVisibility())
+      nextTick(() => {
+        updateBackToBottomVisibility()
+        // 初始加载完成后自动滚动到底部
+        if (!isLoadMore) {
+          scrollToBottom()
+        }
+      })
     }
   } catch (error) {
     console.error('加载对话历史失败：', error)
@@ -591,6 +601,9 @@ const fetchAppInfo = async () => {
       // 如果有对话记录，尝试展示对应的网站
       if (messages.value.length > 0) {
         updatePreview()
+        // 确保滚动到底部显示最新消息
+        await nextTick()
+        scrollToBottom()
       }
       // 检查是否需要自动发送初始提示词
       // 只有在是自己的应用且没有对话历史时才自动发送
@@ -638,6 +651,20 @@ const sendInitialMessage = async (prompt: string) => {
   // 开始生成
   isGenerating.value = true
   await generateCode(prompt, aiMessageIndex)
+}
+
+// 处理键盘事件
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Enter') {
+    if (event.shiftKey) {
+      // Shift+Enter 换行，不阻止默认行为
+      return
+    } else {
+      // 只按 Enter 发送消息
+      event.preventDefault()
+      sendMessage()
+    }
+  }
 }
 
 // 发送消息
@@ -1060,6 +1087,22 @@ const regenerateMessage = async (messageIndex: number) => {
 // 删除消息
 const deleteMessage = (messageIndex: number) => {
   messages.value.splice(messageIndex, 1)
+}
+
+// 判断是否为最后一条AI消息（用于显示总结报告）
+const isLastAiMessage = (index: number): boolean => {
+  const message = messages.value[index]
+  if (!message || message.type !== 'ai' || message.loading) return false
+  
+  // 检查这是否是最后一条AI消息
+  for (let i = index + 1; i < messages.value.length; i++) {
+    if (messages.value[i].type === 'ai') {
+      return false
+    }
+  }
+  
+  // 确保消息包含代码块
+  return message.content.includes('```')
 }
 
 // 页面加载时获取应用信息

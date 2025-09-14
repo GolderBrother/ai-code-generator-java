@@ -7,6 +7,9 @@ import router from './router'
 import Antd from 'ant-design-vue'
 import 'ant-design-vue/dist/reset.css'
 
+// 导入 highlight.js 样式
+import 'highlight.js/styles/github.css'
+
 import '@/access'
 
 const app = createApp(App)

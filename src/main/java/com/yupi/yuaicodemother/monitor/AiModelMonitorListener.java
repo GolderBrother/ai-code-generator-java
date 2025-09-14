@@ -6,6 +6,7 @@ import dev.langchain4j.model.chat.listener.ChatModelRequestContext;
 import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
 import dev.langchain4j.model.output.TokenUsage;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -16,6 +17,7 @@ import java.util.Map;
  * AI 模型监听器
  */
 @Component
+@Slf4j
 public class AiModelMonitorListener implements ChatModelListener {
 
     // 用于存储请求开始时间的键
@@ -63,6 +65,16 @@ public class AiModelMonitorListener implements ChatModelListener {
     public void onError(ChatModelErrorContext errorContext) {
         // 从监控上下文中获取信息
         MonitorContext context = MonitorContextHolder.getContext();
+        if (context == null) {
+            // 如果监控上下文为空，尝试从请求属性中获取
+            Map<Object, Object> attributes = errorContext.attributes();
+            context = (MonitorContext) attributes.get(MONITOR_CONTEXT_KEY);
+            if (context == null) {
+                // 如果仍然为空，记录警告并返回，避免空指针异常
+                log.warn("监控上下文为空，无法记录错误指标");
+                return;
+            }
+        }
         String userId = context.getUserId();
         String appId = context.getAppId();
         // 获取模型名称和错误类型

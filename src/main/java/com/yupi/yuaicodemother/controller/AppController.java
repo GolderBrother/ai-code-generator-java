@@ -24,6 +24,7 @@ import com.yupi.yuaicodemother.service.UserService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
@@ -56,6 +57,9 @@ public class AppController {
     @Resource
     private ProjectDownloadService projectDownloadService;
 
+    @Resource
+    private CacheManager cacheManager;
+
     @GetMapping(value = "/chat/gen/code", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @RateLimit(limitType = RateLimitType.USER, rate = 5, rateInterval = 60, message = "AI 对话请求过于频繁，请稍后再试")
     public Flux<ServerSentEvent<String>> chatToGenCode(@RequestParam Long appId,
@@ -70,6 +74,7 @@ public class AppController {
         Flux<String> contentFlux = appService.chatToGenCode(appId, message, loginUser);
         return contentFlux
                 .map(chunk -> {
+                    // 保持向后兼容性，继续使用简单的包装格式
                     Map<String, String> wrapper = Map.of("d", chunk);
                     String jsonData = JSONUtil.toJsonStr(wrapper);
                     return ServerSentEvent.<String>builder()
@@ -83,6 +88,60 @@ public class AppController {
                                 .data("")
                                 .build()
                 ));
+    }
+
+    /**
+     * 增强版聊天生成代码接口
+     * 支持更丰富的消息类型和元数据
+     */
+    @GetMapping(value = "/chat/gen/code/enhanced", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @RateLimit(limitType = RateLimitType.USER, rate = 5, rateInterval = 60, message = "AI 对话请求过于频繁，请稍后再试")
+    public Flux<ServerSentEvent<String>> chatToGenCodeEnhanced(@RequestParam Long appId,
+                                                              @RequestParam String message,
+                                                              HttpServletRequest request) {
+        // 参数校验
+        ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR, "应用 id 错误");
+        ThrowUtils.throwIf(StrUtil.isBlank(message), ErrorCode.PARAMS_ERROR, "提示词不能为空");
+        // 获取当前登录用户
+        User loginUser = userService.getLoginUser(request);
+        
+        // 发送开始状态
+        return Flux.just(
+                ServerSentEvent.<String>builder()
+                        .event("status")
+                        .data(JSONUtil.toJsonStr(Map.of(
+                                "type", "STATUS",
+                                "content", "开始生成代码...",
+                                "metadata", Map.of("status", "starting", "timestamp", System.currentTimeMillis())
+                        )))
+                        .build()
+        )
+        .concatWith(
+                // 调用服务生成代码
+                appService.chatToGenCode(appId, message, loginUser)
+                        .map(chunk -> {
+                            // 简单包装为内容消息
+                            Map<String, Object> enhancedMessage = Map.of(
+                                    "type", "CONTENT",
+                                    "content", chunk,
+                                    "metadata", Map.of("timestamp", System.currentTimeMillis())
+                            );
+                            return ServerSentEvent.<String>builder()
+                                    .data(JSONUtil.toJsonStr(enhancedMessage))
+                                    .build();
+                        })
+        )
+        .concatWith(Mono.just(
+                // 发送完成事件
+                ServerSentEvent.<String>builder()
+                        .event("done")
+                        .data(JSONUtil.toJsonStr(Map.of(
+                                "type", "DONE",
+                                "content", "",
+                                "metadata", Map.of("timestamp", System.currentTimeMillis())
+                        )))
+                        .build()
+        ));
     }
 
     /**
@@ -329,6 +388,12 @@ public class AppController {
         app.setEditTime(LocalDateTime.now());
         boolean result = appService.updateById(app);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+        
+        // 如果更新了优先级，清除精选应用缓存
+        if (appAdminUpdateRequest.getPriority() != null) {
+            cacheManager.getCache("good_app_page").clear();
+        }
+        
         return ResultUtils.success(true);
     }
 

@@ -9,6 +9,8 @@ import EditProfilePage from '@/pages/EditProfilePage.vue'
 import UserLoginPage from '@/pages/user/UserLoginPage.vue'
 import UserRegisterPage from '@/pages/user/UserRegisterPage.vue'
 import UserManagePage from '@/pages/admin/UserManagePage.vue'
+import UserAddPage from '@/pages/admin/UserAddPage.vue'
+import UserEditPage from '@/pages/admin/UserEditPage.vue'
 import AppManagePage from '@/pages/admin/AppManagePage.vue'
 import AppChatPage from '@/pages/app/AppChatPage.vue'
 import AppEditPage from '@/pages/app/AppEditPage.vue'
@@ -68,6 +70,16 @@ const router = createRouter({
       path: '/admin/userManage',
       name: '用户管理',
       component: UserManagePage,
+    },
+    {
+      path: '/admin/user/add',
+      name: '添加用户',
+      component: UserAddPage,
+    },
+    {
+      path: '/admin/user/edit/:id',
+      name: '编辑用户',
+      component: UserEditPage,
     },
     {
       path: '/admin/appManage',

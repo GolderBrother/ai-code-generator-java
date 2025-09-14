@@ -67,6 +67,9 @@ import {
   RocketOutlined,
   InfoCircleOutlined,
   UserOutlined,
+  SettingOutlined,
+  AppstoreOutlined,
+  TeamOutlined,
 } from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
@@ -112,6 +115,19 @@ const originItems = [
     icon: () => h(RocketOutlined),
     label: '快速上手',
     title: '快速上手',
+  },
+  // 管理员菜单
+  {
+    key: '/admin/userManage',
+    icon: () => h(TeamOutlined),
+    label: '用户管理',
+    title: '用户管理',
+  },
+  {
+    key: '/admin/appManage',
+    icon: () => h(AppstoreOutlined),
+    label: '应用管理',
+    title: '应用管理',
   },
   {
     key: '/about',
@@ -178,8 +194,8 @@ const doLogout = async () => {
   background: rgba(255, 255, 255, 0.95) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.15);
-  border-bottom: 1px solid rgba(99, 102, 241, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid #e2e8f0;
   padding: 0 !important;
   height: 64px !important;
   line-height: 64px !important;
@@ -197,8 +213,8 @@ const doLogout = async () => {
   background: rgba(255, 255, 255, 0.98) !important;
   backdrop-filter: blur(25px) !important;
   -webkit-backdrop-filter: blur(25px) !important;
-  box-shadow: 0 8px 32px rgba(99, 102, 241, 0.25) !important;
-  border-bottom: 1px solid rgba(99, 102, 241, 0.4) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  border-bottom: 1px solid #cbd5e1 !important;
   transform: translateY(0) !important;
 }
 
@@ -222,13 +238,9 @@ const doLogout = async () => {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #1e293b;
   letter-spacing: -0.5px;
   transition: font-size 0.3s ease;
-  filter: drop-shadow(0 2px 4px rgba(99, 102, 241, 0.3));
 }
 
 .scroll .site-title {
@@ -245,12 +257,12 @@ const doLogout = async () => {
 }
 
 .ant-menu-horizontal .ant-menu-item:hover {
-  color: #6366f1 !important;
+  color: #1e293b !important;
 }
 
 .ant-menu-horizontal .ant-menu-item-selected {
-  color: #6366f1 !important;
-  border-bottom-color: #6366f1 !important;
+  color: #1e293b !important;
+  border-bottom-color: #1e293b !important;
 }
 
 .user-login-status {
