@@ -83,9 +83,9 @@
               </div>
               <div class="message-wrapper">
                 <div class="message-content">
-                  <EnhancedMarkdownRenderer 
-                    v-if="message.content" 
-                    :content="message.content" 
+                  <EnhancedMarkdownRenderer
+                    v-if="message.content"
+                    :content="message.content"
                     :show-summary="isLastAiMessage(index)"
                   />
                   <div v-if="message.loading" class="loading-indicator">
@@ -1093,14 +1093,14 @@ const deleteMessage = (messageIndex: number) => {
 const isLastAiMessage = (index: number): boolean => {
   const message = messages.value[index]
   if (!message || message.type !== 'ai' || message.loading) return false
-  
+
   // 检查这是否是最后一条AI消息
   for (let i = index + 1; i < messages.value.length; i++) {
     if (messages.value[i].type === 'ai') {
       return false
     }
   }
-  
+
   // 确保消息包含代码块
   return message.content.includes('```')
 }
@@ -1235,7 +1235,6 @@ onUnmounted(() => {
 }
 
 .message-wrapper {
-  max-width: 70%;
   position: relative;
 }
 

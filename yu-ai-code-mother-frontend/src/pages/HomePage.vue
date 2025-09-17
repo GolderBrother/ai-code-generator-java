@@ -35,7 +35,7 @@ const featuredAppsPage = reactive({
 const customDropdownVisible = ref(false)
 const customAppForm = reactive({
   appName: '',
-  appType: 'HTML'
+  appType: ''
 })
 
 // 删除确认弹窗
@@ -66,7 +66,7 @@ const confirmCustomApp = () => {
 const cancelCustomApp = () => {
   customDropdownVisible.value = false
   customAppForm.appName = ''
-  customAppForm.appType = 'HTML'
+  customAppForm.appType = ''
 }
 
 
@@ -99,7 +99,7 @@ const createApp = async () => {
       requestData.appName = customAppForm.appName.trim()
     }
 
-    // 总是传递代码生成类型
+    // 仅当用户显式选择类型时才传递
     if (customAppForm.appType) {
       // 映射前端类型到后端枚举值
       const typeMap: Record<string, string> = {

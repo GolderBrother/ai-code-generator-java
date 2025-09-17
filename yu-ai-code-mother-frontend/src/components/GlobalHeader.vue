@@ -6,8 +6,8 @@
         <a-col flex="200px">
           <RouterLink to="/">
             <div class="header-left">
-              <img class="logo" src="@/assets/logo.png" alt="Logo" />
-              <h1 class="site-title">AI应用生成平台</h1>
+              <img class="logo" src="@/assets/aiAvatar.png" alt="JAgent" />
+              <h1 class="site-title">JAgent</h1>
             </div>
           </RouterLink>
         </a-col>
@@ -67,7 +67,6 @@ import {
   RocketOutlined,
   InfoCircleOutlined,
   UserOutlined,
-  SettingOutlined,
   AppstoreOutlined,
   TeamOutlined,
 } from '@ant-design/icons-vue'
