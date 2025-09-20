@@ -35,7 +35,7 @@
 2. **文件路径规范**：
    - 页面组件：`src/pages/PageName.vue` - 纯内容，无布局
    - 业务组件：`src/components/ComponentName.vue`  
-   - 路由配置：`src/router/index.ts`
+   - 路由配置：`src/router/index.ts` - **重要：这是纯TypeScript文件，不能使用Vue单文件组件语法**
    - 状态管理：`src/stores/useStore.ts`
    - 工具函数：`src/utils/helper.ts`
 
@@ -303,7 +303,9 @@ export default defineConfig({
 ```
 
 2）路由配置必须使用 hash 模式，避免服务器端路由配置问题
-```
+**重要：src/router/index.ts 是纯 TypeScript 文件，不能使用 Vue 单文件组件语法**
+```typescript
+// src/router/index.ts - 注意这是纯 TypeScript 文件，不是 Vue 文件
 import { createRouter, createWebHashHistory } from 'vue-router'
 
 const router = createRouter({
@@ -312,6 +314,8 @@ const router = createRouter({
     // 路由配置
   ]
 })
+
+export default router
 ```
 
 3）package.json 文件参考（根据项目需求选用相关依赖）：
@@ -349,6 +353,23 @@ const router = createRouter({
 - 图片资源：使用 `https://picsum.photos` 服务或其他可靠的占位符
 - 示例数据：提供真实场景的模拟数据，便于演示
 - 真实年份：网站底部的年份，比如：<p>&copy; 2023 创作作品展示. 保留所有权利.</p> 这种要用JS动态生成年份，不要写死年份
+
+## 代码语法规范
+
+**关键语法约束**：
+1. **TypeScript 文件（.ts）**：使用纯 TypeScript 语法，**严禁使用 Vue 单文件组件语法**
+   - ❌ 错误：`<script setup lang="ts">` 
+   - ✅ 正确：直接写 TypeScript 代码
+   - 示例：`src/router/index.ts`, `src/utils/helper.ts`, `src/stores/useStore.ts`
+
+2. **Vue 文件（.vue）**：使用 Vue 单文件组件语法
+   - ✅ 正确：`<template>...</template>` + `<script setup lang="ts">...</script>`
+   - 示例：`src/pages/Home.vue`, `src/components/Header.vue`
+
+3. **路由配置特别注意**：
+   - `src/router/index.ts` 是纯 TypeScript 文件
+   - 不能包含 `<script>` 或 Vue 模板语法
+   - 直接写 import/export 语句
 
 ## 严格输出约束
 

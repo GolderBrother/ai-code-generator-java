@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import BasicLayout from '@/layouts/BasicLayout.vue'
+import { storeToRefs } from 'pinia'
+import { useThemeStore } from '@/stores/theme'
+
+const themeStore = useThemeStore()
+const { isDark } = storeToRefs(themeStore)
 </script>
 
 <template>
-  <a-config-provider>
+  <a-config-provider :theme="{ token: { colorBgBase: isDark ? '#1f1f1f' : '#ffffff', colorTextBase: isDark ? '#eaeaea' : '#1f2328' } }">
     <BasicLayout />
   </a-config-provider>
 </template>
@@ -12,6 +17,10 @@ import BasicLayout from '@/layouts/BasicLayout.vue'
 /* 全局样式优化 */
 * {
   box-sizing: border-box;
+}
+
+html.theme-dark {
+  color-scheme: dark;
 }
 
 body {
@@ -23,8 +32,13 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  /* background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 25%, #a5b4fc 50%, #8b5cf6 75%, #7c3aed 100%); */
   color: #1e293b;
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+html.theme-dark body {
+  background-color: #1a1a1a;
+  color: #eaeaea;
 }
 
 html {
@@ -57,12 +71,21 @@ html {
 
 /* 菜单项悬停效果 */
 :deep(.ant-menu-item:hover) {
-  color: #6366f1 !important;
+  color: #6366f1;
 }
 
 :deep(.ant-menu-item-selected) {
-  color: #6366f1 !important;
-  border-bottom-color: #6366f1 !important;
+  color: #6366f1;
+  border-bottom-color: #6366f1;
+}
+
+html.theme-dark :deep(.ant-menu-item:hover) {
+  color: #818cf8;
+}
+
+html.theme-dark :deep(.ant-menu-item-selected) {
+  color: #818cf8;
+  border-bottom-color: #818cf8;
 }
 
 /* 添加全局动画效果 */

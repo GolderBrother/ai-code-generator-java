@@ -57,6 +57,11 @@
           <div v-for="(message, index) in messages" :key="index" class="message-item">
             <div v-if="message.type === 'user'" class="user-message">
               <div class="message-wrapper">
+                <div v-if="message.images && message.images.length > 0" class="message-images">
+                  <a-image-preview-group>
+                    <a-image v-for="img in message.images" :key="img.id" :src="img.url" />
+                  </a-image-preview-group>
+                </div>
                 <div class="message-content">{{ message.content }}</div>
                 <div class="message-footer">
                   <div class="message-time">{{ formatTime(message.createTime) }}</div>
@@ -185,6 +190,17 @@
 
         <!-- 用户消息输入框 -->
         <div class="input-container">
+          <!-- 图片上传组件 -->
+          <ImageUploader
+            ref="imageUploaderRef"
+            :disabled="isGenerating || !isOwner"
+            :max-count="5"
+            :max-size="10"
+            @change="handleImagesChange"
+            @upload="handleImagesUpload"
+            @analyze="handleAnalyzeImages"
+          />
+
           <div class="input-wrapper">
             <a-tooltip v-if="!isOwner" title="无法在别人的作品下对话哦~" placement="top">
               <a-textarea
@@ -194,6 +210,7 @@
                 :maxlength="1000"
                 @keydown="handleKeydown"
                 :disabled="isGenerating || !isOwner"
+                class="message-input"
               />
             </a-tooltip>
             <a-textarea
@@ -204,26 +221,46 @@
               :maxlength="1000"
               @keydown="handleKeydown"
               :disabled="isGenerating"
+              class="message-input"
             />
-            <div class="input-actions">
-              <a-tooltip v-if="!isGenerating" title="发送">
-                <a-button
-                  type="primary"
-                  @click="sendMessage"
-                  :disabled="!isOwner || !userInput.trim()"
-                >
-                  <template #icon>
-                    <SendOutlined />
-                  </template>
-                </a-button>
-              </a-tooltip>
-              <a-tooltip v-else title="停止生成">
-                <a-button danger size="large" @click="stopGenerating">
-                  <template #icon>
-                    <PauseCircleOutlined />
-                  </template>
-                </a-button>
-              </a-tooltip>
+
+            <!-- 输入框工具栏 -->
+            <div class="input-toolbar">
+              <div class="toolbar-right">
+                <a-tooltip title="添加附件">
+                  <a-button
+                    type="text"
+                    size="small"
+                    class="toolbar-btn attach-btn"
+                    @click="triggerImageUpload"
+                    :disabled="isGenerating || !isOwner"
+                  >
+                    <template #icon>
+                      <PaperClipOutlined />
+                    </template>
+                  </a-button>
+                </a-tooltip>
+                <a-tooltip v-if="!isGenerating" title="发送 (Ctrl+Enter)">
+                  <a-button
+                    type="primary"
+                    shape="circle"
+                    class="send-btn"
+                    @click="sendMessage"
+                    :disabled="!isOwner || (!userInput.trim() && imageStore.getImageCount() === 0)"
+                  >
+                    <template #icon>
+                      <SendOutlined />
+                    </template>
+                  </a-button>
+                </a-tooltip>
+                <a-tooltip v-else title="停止生成">
+                  <a-button danger shape="circle" class="stop-btn" @click="stopGenerating">
+                    <template #icon>
+                      <PauseCircleOutlined />
+                    </template>
+                  </a-button>
+                </a-tooltip>
+              </div>
             </div>
           </div>
         </div>
@@ -351,9 +388,11 @@ import { listVersions, publishVersion, markStable, rollbackVersion } from '@/api
 import EnhancedMarkdownRenderer from '@/components/EnhancedMarkdownRenderer.vue'
 import AppDetailModal from '@/components/AppDetailModal.vue'
 import DeploySuccessModal from '@/components/DeploySuccessModal.vue'
+import ImageUploader from '@/components/ImageUploader.vue'
 import aiAvatar from '@/assets/aiAvatar.png'
 import { API_BASE_URL, getStaticPreviewUrl, getDeployUrl } from '@/config/env'
 import { VisualEditor, type ElementInfo } from '@/utils/visualEditor'
+import { useImageStore, type ImageItem } from '@/stores/imageStore'
 
 import {
   CloudUploadOutlined,
@@ -367,11 +406,13 @@ import {
   DeleteOutlined,
   PauseCircleOutlined,
   DownOutlined,
+  PaperClipOutlined,
 } from '@ant-design/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
+const imageStore = useImageStore()
 
 // 应用信息
 const appInfo = ref<API.AppVO>()
@@ -381,6 +422,7 @@ const appId = ref<string>()
 interface Message {
   type: 'user' | 'ai'
   content: string
+  images?: ImageItem[]
   loading?: boolean
   createTime?: string
 }
@@ -444,6 +486,9 @@ interface VersionItem {
 const versionDrawerVisible = ref(false)
 const versions = ref<VersionItem[]>([])
 const versionsLoading = ref(false)
+
+// 图片上传相关
+const imageUploaderRef = ref<InstanceType<typeof ImageUploader>>()
 
 const openVersionDrawer = async () => {
   versionDrawerVisible.value = true
@@ -656,24 +701,38 @@ const sendInitialMessage = async (prompt: string) => {
 // 处理键盘事件
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Enter') {
-    if (event.shiftKey) {
-      // Shift+Enter 换行，不阻止默认行为
-      return
-    } else {
-      // 只按 Enter 发送消息
+    if (event.ctrlKey || event.metaKey) {
       event.preventDefault()
       sendMessage()
+    } else {
+      // Enter 默认换行
+      return
     }
   }
 }
 
 // 发送消息
 const sendMessage = async () => {
-  if (!userInput.value.trim() || isGenerating.value) {
+  // 检查是否有内容或图片
+  const hasText = userInput.value.trim()
+  const hasImages = imageStore.getImageCount() > 0
+
+  if (!hasText && !hasImages) {
     return
   }
 
-  let messageText = userInput.value.trim()
+  if (isGenerating.value) {
+    return
+  }
+
+  // 检查是否有图片正在上传
+  if (imageStore.hasUploadingImages()) {
+    message.warning('请等待图片上传完成后再发送')
+    return
+  }
+
+  let messageText = userInput.value.trim() || ''
+
   // 如果有选中的元素，将元素信息添加到提示词中
   if (selectedElementInfo.value) {
     let elementContext = `\n\n选中元素信息：`
@@ -686,11 +745,39 @@ const sendMessage = async () => {
     }
     messageText += elementContext
   }
+
+  // 如果有图片，添加图片信息到提示词
+  const uploadedImages = imageStore.getUploadedImages()
+  if (uploadedImages.length > 0) {
+    if (messageText) {
+      messageText += '\n\n'
+    }
+    messageText += `[用户上传了 ${uploadedImages.length} 张图片，请根据图片内容生成相应的网站代码]`
+  }
+
+  // 清空输入框
+  const originalText = userInput.value.trim()
   userInput.value = ''
-  // 添加用户消息（包含元素信息）
+
+  // 构建显示用的消息内容
+  let displayMessage = hasText ? originalText : '[发送了图片]'
+  if (selectedElementInfo.value) {
+    let elementContext = `\n\n选中元素信息：`
+    if (selectedElementInfo.value.pagePath) {
+      elementContext += `\n- 页面路径: ${selectedElementInfo.value.pagePath}`
+    }
+    elementContext += `\n- 标签: ${selectedElementInfo.value.tagName.toLowerCase()}\n- 选择器: ${selectedElementInfo.value.selector}`
+    if (selectedElementInfo.value.textContent) {
+      elementContext += `\n- 当前内容: ${selectedElementInfo.value.textContent.substring(0, 100)}`
+    }
+    displayMessage += elementContext
+  }
+
+  // 添加用户消息
   messages.value.push({
     type: 'user',
-    content: messageText,
+    content: displayMessage,
+    images: uploadedImages,
     createTime: new Date().toISOString(),
   })
 
@@ -701,6 +788,10 @@ const sendMessage = async () => {
       toggleEditMode()
     }
   }
+
+  // 清空图片（发送后清除）
+  imageUploaderRef.value?.clearImages()
+  imageStore.clearImages()
 
   // 添加AI消息占位符
   const aiMessageIndex = messages.value.length
@@ -717,11 +808,11 @@ const sendMessage = async () => {
 
   // 开始生成
   isGenerating.value = true
-  await generateCode(messageText, aiMessageIndex)
+  await generateCodeWithImages(messageText, uploadedImages, aiMessageIndex)
 }
 
-// 生成代码 - 使用 EventSource 处理流式响应
-const generateCode = async (userMessage: string, aiMessageIndex: number) => {
+// 生成代码（支持图片） - 使用 EventSource 处理流式响应
+const generateCodeWithImages = async (userMessage: string, images: ImageItem[], aiMessageIndex: number) => {
   let eventSource: EventSource | null = null
   let streamCompleted = false
 
@@ -734,6 +825,14 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
       appId: String(appId.value || ''),
       message: userMessage,
     })
+
+    // 如果有图片，添加图片ID参数
+    if (images.length > 0) {
+      const imageIds = images.map(img => img.serverId).filter(Boolean)
+      if (imageIds.length > 0) {
+        params.append('imageIds', imageIds.join(','))
+      }
+    }
 
     const url = `${baseURL}/app/chat/gen/code?${params}`
 
@@ -829,6 +928,11 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
     console.error('创建 EventSource 失败：', error)
     handleError(error, aiMessageIndex)
   }
+}
+
+// 生成代码 - 使用 EventSource 处理流式响应（兼容旧版本）
+const generateCode = async (userMessage: string, aiMessageIndex: number) => {
+  return generateCodeWithImages(userMessage, [], aiMessageIndex)
 }
 
 // 停止生成
@@ -1030,7 +1134,81 @@ const getInputPlaceholder = () => {
   if (selectedElementInfo.value) {
     return `正在编辑 ${selectedElementInfo.value.tagName.toLowerCase()} 元素，描述您想要的修改...`
   }
-  return '请描述你想生成的网站，越详细效果越好哦'
+  if (imageStore.getImageCount() > 0) {
+    return '请描述您想要基于这些图片生成的网站功能...'
+  }
+  return '请描述你想生成的网站，越详细效果越好哦。支持上传图片或 Ctrl+V 粘贴图片'
+}
+
+// 处理图片变化
+const handleImagesChange = (images: ImageItem[]) => {
+  // 图片列表已经在 ImageUploader 组件内部管理
+  // 这里可以添加额外的逻辑，比如更新UI状态
+}
+
+// 处理图片上传
+const handleImagesUpload = async (newImages: ImageItem[]) => {
+  // 将新图片添加到store
+  imageStore.addImages(newImages)
+
+  // 上传图片到服务器
+  for (const image of newImages) {
+    try {
+      imageStore.updateImageStatus(image.id, 'uploading', 0)
+      await uploadImageToServer(image)
+    } catch (error) {
+      console.error('图片上传失败:', error)
+      imageStore.updateImageStatus(image.id, 'error')
+      message.error(`图片 ${image.name} 上传失败`)
+    }
+  }
+}
+
+// 触发图片上传
+const triggerImageUpload = () => {
+  imageUploaderRef.value?.triggerFileSelect()
+}
+
+// 处理图片分析
+const handleAnalyzeImages = (images: ImageItem[]) => {
+  if (images.length > 0) {
+    // 自动填充分析提示词
+    userInput.value = '请分析这些图片的内容，并根据图片生成相应的网站代码。'
+    // 直接发送消息
+    sendMessage()
+  }
+}
+
+// 上传图片到服务器
+const uploadImageToServer = async (image: ImageItem) => {
+  const formData = new FormData()
+  formData.append('file', image.file)
+  formData.append('appId', String(appId.value))
+
+  try {
+    // 这里需要实现图片上传API
+    const response = await fetch(`${API_BASE_URL}/app/upload/image`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include'
+    })
+
+    if (!response.ok) {
+      throw new Error(`上传失败: ${response.status}`)
+    }
+
+    const result = await response.json()
+    if (result.code === 0 && result.data) {
+      // 更新图片服务器信息
+      imageStore.updateImageServerInfo(image.id, result.data.id, result.data.url)
+      imageStore.updateImageStatus(image.id, 'success', 100)
+    } else {
+      throw new Error(result.message || '上传失败')
+    }
+  } catch (error) {
+    imageStore.updateImageStatus(image.id, 'error')
+    throw error
+  }
 }
 
 // 格式化时间戳
@@ -1216,6 +1394,25 @@ onUnmounted(() => {
   color: #666;
 }
 
+.message-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.message-images :deep(.ant-image) {
+  width: 60px;
+  height: 60px;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.message-images :deep(.ant-image-img) {
+  object-fit: cover;
+}
+
 .message-item {
   margin-bottom: 12px;
 }
@@ -1330,16 +1527,208 @@ onUnmounted(() => {
 
 .input-wrapper {
   position: relative;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e8eaed;
+  transition: all 0.2s ease;
+  overflow: hidden;
 }
 
-.input-wrapper .ant-input {
-  padding-right: 50px;
+.input-wrapper:hover {
+  border-color: #dadce0;
 }
 
-.input-actions {
+.input-wrapper:focus-within {
+  border-color: #4285f4;
+  box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.1);
+}
+
+.message-input {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 12px 16px 50px 16px;
+  resize: none;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1f2328;
+}
+/* 强制 a-textarea 内部 textarea 保持白底（聚焦/悬浮也不变） */
+.message-input :deep(.ant-input) {
+  background-color: #ffffff;
+  color: #1f2328;
+}
+.message-input :deep(.ant-input:hover),
+.message-input :deep(.ant-input:focus),
+.message-input :deep(.ant-input-focused) {
+  background-color: #ffffff;
+  box-shadow: none;
+}
+.message-input :deep(textarea) {
+  background-color: #ffffff;
+}
+
+.message-input:focus {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.message-input::placeholder {
+  color: #9aa0a6 !important;
+}
+
+.input-toolbar {
   position: absolute;
   bottom: 8px;
-  right: 8px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-btn {
+  color: #5f6368;
+  border: none;
+  background: transparent;
+  padding: 6px;
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.toolbar-btn:hover {
+  color: #4285f4;
+  background: rgba(66, 133, 244, 0.08);
+}
+
+
+.toolbar-btn:hover:not(:disabled) {
+  color: #4285f4 !important;
+  background: rgba(66, 133, 244, 0.08) !important;
+}
+
+.toolbar-btn:disabled {
+  color: #dadce0 !important;
+  cursor: not-allowed !important;
+}
+
+.send-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.send-btn:enabled:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(66, 133, 244, 0.3);
+}
+
+.stop-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.stop-btn .anticon {
+  font-size: 18px;
+}
+
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .input-wrapper {
+    border-radius: 8px;
+  }
+
+  .message-input {
+    padding: 10px 12px 45px 12px !important;
+    font-size: 16px !important; /* 防止iOS缩放 */
+  }
+
+  .input-toolbar {
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+    padding: 0 6px;
+  }
+
+  .toolbar-btn {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 4px !important;
+  }
+
+  .send-btn, .stop-btn {
+    height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* 暗色主题适配 */
+@media (prefers-color-scheme: dark) {
+  .input-wrapper {
+    background: #2d2d2d;
+    border-color: #404040;
+  }
+
+  .input-wrapper:hover {
+    border-color: #525252;
+  }
+
+  .input-wrapper:focus-within {
+    border-color: #4285f4;
+    box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.2);
+  }
+
+  .message-input::placeholder {
+    color: #9aa0a6 !important;
+  }
+
+  .toolbar-btn {
+    color: #e8eaed !important;
+  }
+
+  .toolbar-btn:hover:not(:disabled) {
+    color: #4285f4 !important;
+    background: rgba(66, 133, 244, 0.15) !important;
+  }
+
+  .toolbar-btn:disabled {
+    color: #5f6368 !important;
+  }
+
+  .send-btn:disabled {
+    background: #3c4043 !important;
+    border-color: #3c4043 !important;
+    color: #5f6368 !important;
+  }
 }
 
 /* 右侧预览区域 */

@@ -138,6 +138,29 @@ const md: MarkdownIt = new MarkdownIt({
   typographer: true,
 })
 
+// 检测并样式化工具调用消息
+const enhanceToolCallMessages = (htmlContent: string): string => {
+  // 处理 [选择工具] 格式
+  let enhancedContent = htmlContent.replace(
+    /\[选择工具\]\s*([^\n<]+)/g,
+    '<div class="tool-call-message"><span class="tool-call-icon">⚙️</span><span class="tool-call-text">正在使用工具：$1</span></div>'
+  )
+  
+  // 处理 [工具调用] 读取文件 格式
+  enhancedContent = enhancedContent.replace(
+    /\[工具调用\]\s*读取文件\s*([^\n<]+)/g,
+    '<div class="file-read-message"><span class="file-read-icon">📄</span><span class="file-read-text">正在读取文件：<code class="file-path">$1</code></span></div>'
+  )
+  
+  // 处理其他 [工具调用] 格式
+  enhancedContent = enhancedContent.replace(
+    /\[工具调用\]\s*([^\n<]+)/g,
+    '<div class="tool-call-message"><span class="tool-call-icon">⚙️</span><span class="tool-call-text">工具调用：$1</span></div>'
+  )
+  
+  return enhancedContent
+}
+
 // 解析内容块
 const parsedBlocks = computed((): (CodeBlock | TextBlock)[] => {
   const blocks: (CodeBlock | TextBlock)[] = []
@@ -155,7 +178,7 @@ const parsedBlocks = computed((): (CodeBlock | TextBlock)[] => {
       if (textContent) {
         blocks.push({
           type: 'text',
-          content: md.render(textContent)
+          content: enhanceToolCallMessages(md.render(textContent))
         })
       }
     }
@@ -187,7 +210,7 @@ const parsedBlocks = computed((): (CodeBlock | TextBlock)[] => {
     if (textContent) {
       blocks.push({
         type: 'text',
-        content: md.render(textContent)
+        content: enhanceToolCallMessages(md.render(textContent))
       })
     }
   }
@@ -327,9 +350,26 @@ const getMeaningfulFileName = (code: string, language: string): string => {
     return 'config.json'
   }
 
+  // 对于 txt 文件，尝试从内容中提取有意义的名称
+  if (ext === 'txt') {
+    const lines = code.split('\n');
+    // 检查是否有标题行
+    for (const line of lines.slice(0, 3)) {
+      const trimmed = line.trim();
+      if (trimmed.length > 5 && trimmed.length < 50 && !trimmed.includes('=') && !trimmed.includes('{')) {
+        return `${trimmed.replace(/[^a-zA-Z0-9\u4e00-\u9fff\s]/g, '_')}.txt`;
+      }
+    }
+    // 如果没找到标题，使用内容摘要
+    const contentStart = lines[0]?.trim().substring(0, 20);
+    if (contentStart && contentStart.length > 3) {
+      return `${contentStart.replace(/[^a-zA-Z0-9\u4e00-\u9fff\s]/g, '_')}.txt`;
+    }
+    return 'document.txt';
+  }
+
   // 默认使用有意义的文件名而不是 code.xxx
   const meaningfulNames: Record<string, string> = {
-    'txt': 'document.txt',
     'md': 'README.md',
     'xml': 'config.xml',
     'yaml': 'config.yaml',
@@ -734,6 +774,61 @@ ${summaryData.value.deploymentSteps.map((step, index) => `${index + 1}. ${step}`
   height: auto;
   border-radius: 4px;
   margin: 0.5em 0;
+}
+
+/* 工具调用消息样式 */
+.markdown-text-block :deep(.tool-call-message) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 8px;
+  margin: 1em 0;
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.markdown-text-block :deep(.tool-call-icon) {
+  font-size: 16px;
+}
+
+.markdown-text-block :deep(.tool-call-text) {
+  font-size: 14px;
+}
+
+/* 文件读取消息样式 */
+.markdown-text-block :deep(.file-read-message) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  color: white;
+  border-radius: 8px;
+  margin: 1em 0;
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(79, 172, 254, 0.3);
+}
+
+.markdown-text-block :deep(.file-read-icon) {
+  font-size: 16px;
+}
+
+.markdown-text-block :deep(.file-read-text) {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.markdown-text-block :deep(.file-path) {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 12px;
 }
 
 .markdown-text-block :deep(hr) {

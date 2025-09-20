@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
+import { useChatInput } from '@/composables/useChatInput'
+import ImageUploader from '@/components/ImageUploader.vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { ExclamationCircleOutlined, SettingOutlined } from '@ant-design/icons-vue'
@@ -14,6 +16,13 @@ const loginUserStore = useLoginUserStore()
 // 用户提示词
 const userPrompt = ref('')
 const creating = ref(false)
+
+const { userInput, isSending, handleKeydown, onImagesChange, onImagesUpload, send, attachedImages } = useChatInput({
+  onSend: async (text) => {
+    userPrompt.value = text
+    await createApp()
+  }
+})
 
 // 我的应用数据
 const myApps = ref<API.AppVO[]>([])
@@ -278,12 +287,14 @@ onMounted(() => {
       <!-- 用户提示词输入框 -->
       <div class="input-section">
         <div class="input-wrapper">
+          <ImageUploader :max-count="5" :max-size="10" @change="onImagesChange" @upload="onImagesUpload" />
           <a-textarea
-            v-model:value="userPrompt"
-            placeholder="帮我创建个人博客网站"
+            v-model:value="userInput"
+            placeholder="请描述你想生成的网站，支持上传或粘贴图片"
             :rows="4"
             :maxlength="1000"
             class="prompt-input"
+            @keydown="handleKeydown"
           />
           <div class="input-bottom">
             <a-dropdown
@@ -336,7 +347,7 @@ onMounted(() => {
           </div>
         </div>
         <div class="input-actions">
-          <a-button type="primary" size="large" @click="createApp" :loading="creating">
+          <a-button type="primary" size="large" @click="send" :loading="creating || isSending">
             <template #icon>
               <span>↑</span>
             </template>

@@ -23,6 +23,27 @@
         <!-- 右侧：用户操作区域 -->
         <a-col>
           <div class="user-login-status">
+            <a-dropdown placement="bottomRight">
+              <a-button type="text" class="theme-btn" title="主题">
+                ✨
+              </a-button>
+              <template #overlay>
+                <a-menu @click="({ key }) => onThemeChange(key as ThemeMode)">
+                  <a-menu-item key="system">
+                    <span>跟随系统</span>
+                    <span v-if="themeStore.mode==='system'" class="dot"></span>
+                  </a-menu-item>
+                  <a-menu-item key="light">
+                    <span>浅色主题</span>
+                    <span v-if="themeStore.mode==='light'" class="dot"></span>
+                  </a-menu-item>
+                  <a-menu-item key="dark">
+                    <span>暗黑主题</span>
+                    <span v-if="themeStore.mode==='dark'" class="dot"></span>
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
             <div v-if="loginUserStore.loginUser.id">
               <a-dropdown>
                 <a-space>
@@ -61,6 +82,7 @@ import { useRouter } from 'vue-router'
 import { type MenuProps, message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser.ts'
 import { userLogout } from '@/api/userController.ts'
+import { useThemeStore, type ThemeMode } from '@/stores/theme'
 import {
   LogoutOutlined,
   HomeOutlined,
@@ -72,6 +94,11 @@ import {
 } from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
+const themeStore = useThemeStore()
+const themeMode = ref<ThemeMode>(themeStore.mode)
+const onThemeChange = (val: ThemeMode) => {
+  themeStore.setMode(val)
+}
 const router = useRouter()
 // 当前选中菜单
 const selectedKeys = ref<string[]>(['/'])
@@ -270,6 +297,25 @@ const doLogout = async () => {
   gap: 12px;
   color: #1e293b;
   font-weight: 500;
+}
+
+.theme-btn {
+  font-size: 18px;
+  border: none;
+  background: transparent;
+  transition: transform 0.2s ease;
+}
+.theme-btn:hover {
+  transform: scale(1.2) rotate(15deg);
+}
+
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #4285f4;
+  margin-left: 8px;
 }
 
 /* 覆盖Ant Design默认样式 */

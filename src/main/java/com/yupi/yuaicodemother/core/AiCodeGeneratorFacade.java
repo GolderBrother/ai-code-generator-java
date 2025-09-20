@@ -69,6 +69,51 @@ public class AiCodeGeneratorFacade {
     }
 
     /**
+     * 统一入口：根据类型生成并保存代码（流式，支持图片）
+     *
+     * @param userMessage     用户提示词
+     * @param codeGenTypeEnum 生成类型
+     * @param appId           应用 ID
+     * @param imageIds        图片ID列表
+     * @return 保存的目录
+     */
+    public Flux<String> generateAndSaveCodeStreamWithImages(String userMessage, CodeGenTypeEnum codeGenTypeEnum, Long appId, java.util.List<Long> imageIds) {
+        // 如果没有图片，使用原始方法
+        if (imageIds == null || imageIds.isEmpty()) {
+            return generateAndSaveCodeStream(userMessage, codeGenTypeEnum, appId);
+        }
+        
+        if (codeGenTypeEnum == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "生成类型不能为空");
+        }
+        
+        // 根据 appId 获取相应的 AI 服务实例
+        AiCodeGeneratorService aiCodeGeneratorService = aiCodeGeneratorServiceFactory.getAiCodeGeneratorService(appId, codeGenTypeEnum);
+        
+        return switch (codeGenTypeEnum) {
+            case HTML -> {
+                // HTML 类型暂时使用文本方式处理图片信息
+                Flux<String> codeStream = aiCodeGeneratorService.generateHtmlCodeStream(userMessage);
+                yield processCodeStream(codeStream, CodeGenTypeEnum.HTML, appId);
+            }
+            case MULTI_FILE -> {
+                // 多文件类型暂时使用文本方式处理图片信息
+                Flux<String> codeStream = aiCodeGeneratorService.generateMultiFileCodeStream(userMessage);
+                yield processCodeStream(codeStream, CodeGenTypeEnum.MULTI_FILE, appId);
+            }
+            case VUE_PROJECT -> {
+                // Vue 项目支持图片识别
+                TokenStream tokenStream = aiCodeGeneratorService.generateVueProjectCodeStreamWithImages(appId, userMessage, imageIds);
+                yield processTokenStream(tokenStream, appId);
+            }
+            default -> {
+                String errorMessage = "不支持的生成类型：" + codeGenTypeEnum.getValue();
+                throw new BusinessException(ErrorCode.SYSTEM_ERROR, errorMessage);
+            }
+        };
+    }
+
+    /**
      * 统一入口：根据类型生成并保存代码（流式）
      *
      * @param userMessage     用户提示词

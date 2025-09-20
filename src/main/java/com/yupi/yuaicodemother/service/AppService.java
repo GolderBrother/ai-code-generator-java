@@ -29,6 +29,17 @@ public interface AppService extends IService<App> {
     Flux<String> chatToGenCode(Long appId, String message, User loginUser);
 
     /**
+     * 通过对话生成应用代码（支持图片）
+     *
+     * @param appId     应用 ID
+     * @param message   提示词
+     * @param imageIds  图片ID列表
+     * @param loginUser 登录用户
+     * @return
+     */
+    Flux<String> chatToGenCodeWithImages(Long appId, String message, List<Long> imageIds, User loginUser);
+
+    /**
      * 创建应用
      *
      * @param appAddRequest

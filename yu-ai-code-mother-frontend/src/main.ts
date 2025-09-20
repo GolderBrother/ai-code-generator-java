@@ -11,6 +11,7 @@ import 'ant-design-vue/dist/reset.css'
 import 'highlight.js/styles/github.css'
 
 import '@/access'
+import { useThemeStore } from './stores/theme'
 
 const app = createApp(App)
 
@@ -19,3 +20,6 @@ app.use(router)
 app.use(Antd)
 
 app.mount('#app')
+
+const themeStore = useThemeStore()
+themeStore.init()
