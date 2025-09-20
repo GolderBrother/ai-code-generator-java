@@ -210,7 +210,7 @@ public class VueTemplateServiceImpl implements VueTemplateService {
     }
 
     /**
-     * 安装依赖
+     * 安装依赖 - 只安装基础依赖，让AI自主选择UI组件库
      */
     private boolean installDependencies(File projectDir) {
         try {
@@ -219,7 +219,6 @@ public class VueTemplateServiceImpl implements VueTemplateService {
                 "install",
                 "vue-router@4",
                 "pinia",
-                "element-plus",
                 "@vueuse/core",
                 "lodash-es"
             );
@@ -347,12 +346,10 @@ public class VueTemplateServiceImpl implements VueTemplateService {
         try {
             File mainFile = new File(projectDir, "src/main.ts");
             if (mainFile.exists()) {
-                // 创建支持router、pinia和Element Plus的main.ts内容
+                // 创建支持router、pinia的基础main.ts内容，让AI自主选择UI组件库
                 String mainContent = """
                     import { createApp } from 'vue'
                     import { createPinia } from 'pinia'
-                    import ElementPlus from 'element-plus'
-                    import 'element-plus/dist/index.css'
                     import router from './router'
                     import './style.css'
                     import App from './App.vue'
@@ -360,7 +357,6 @@ public class VueTemplateServiceImpl implements VueTemplateService {
                     const app = createApp(App)
                     app.use(createPinia())
                     app.use(router)
-                    app.use(ElementPlus)
                     app.mount('#app')
                     """;
                 

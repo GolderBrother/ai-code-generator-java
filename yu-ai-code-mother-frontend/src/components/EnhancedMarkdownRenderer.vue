@@ -33,7 +33,7 @@
           复制报告
         </a-button>
       </div>
-      
+
       <div class="summary-content">
         <div class="summary-section">
           <h4>📊 项目概览</h4>
@@ -116,7 +116,6 @@ interface TextBlock {
   content: string
 }
 
-
 interface SummaryData {
   fileCount: number
   totalLines: number
@@ -165,7 +164,7 @@ const parsedBlocks = computed((): (CodeBlock | TextBlock)[] => {
     const language = match[1] || ''
     const firstLine = match[2] || ''
     const codeContent = match[3] || ''
-    
+
     // 尝试从第一行提取文件名
     let filename = ''
     if (firstLine && (firstLine.includes('.') || firstLine.startsWith('//'))) {
@@ -201,16 +200,16 @@ const parsedBlocks = computed((): (CodeBlock | TextBlock)[] => {
 // 检测文件名
 const detectFilename = (code: string, language: string): string => {
   const lines = code.split('\n')
-  
+
   // 检查是否有明显的文件名模式
   for (const line of lines.slice(0, 5)) {
     const trimmed = line.trim()
-    
+
     // 检查注释中的文件名
     if (trimmed.match(/^(\/\/|#|<!--)\s*[\w.-]+\.(js|ts|vue|html|css|scss|json|py|java|go|rs|php)$/)) {
       return trimmed.replace(/^(\/\/|#|<!--)\s*/, '').replace(/\s*-->$/, '')
     }
-    
+
     // 检查 import/export 语句
     if (trimmed.includes('from \'') || trimmed.includes('from "')) {
       const match = trimmed.match(/from\s+['"]\.\/([^'"]+)['"]/)
@@ -242,7 +241,7 @@ const detectFilename = (code: string, language: string): string => {
     if (code.includes('class ') && ext === 'java') return 'Main.java'
     if (code.includes('package main') && ext === 'go') return 'main.go'
     if (code.includes('def main') && ext === 'py') return 'main.py'
-    
+
     return `${getMeaningfulFileName(code, ext)}`
   }
 
@@ -253,81 +252,81 @@ const detectFilename = (code: string, language: string): string => {
 const getMeaningfulFileName = (code: string, language: string): string => {
   const ext = language.toLowerCase()
   const lines = code.split('\n')
-  
+
   // 尝试从代码内容推断文件名
   if (ext === 'vue') {
     if (code.includes('export default')) {
       // 尝试提取组件名
       const exportMatch = code.match(/export default\s+{\s*name:\s*['"]([^'"]+)['"]/)
       if (exportMatch) return `${exportMatch[1]}.vue`
-      
+
       const componentMatch = code.match(/<script.*>\s*export default\s+{\s*name:\s*['"]([^'"]+)['"]/)
       if (componentMatch) return `${componentMatch[1]}.vue`
-      
+
       return 'Component.vue'
     }
     return 'App.vue'
   }
-  
+
   if (ext === 'js' || ext === 'javascript' || ext === 'ts' || ext === 'typescript') {
     // 尝试提取函数名或类名
     const functionMatch = code.match(/function\s+(\w+)\s*\(/)
     if (functionMatch) return `${functionMatch[1]}.${ext === 'ts' || ext === 'typescript' ? 'ts' : 'js'}`
-    
+
     const classMatch = code.match(/class\s+(\w+)\s*(?:extends|{)/)
     if (classMatch) return `${classMatch[1]}.${ext === 'ts' || ext === 'typescript' ? 'ts' : 'js'}`
-    
+
     const exportMatch = code.match(/export\s+(?:default\s+)?(?:function|class)\s+(\w+)/)
     if (exportMatch) return `${exportMatch[1]}.${ext === 'ts' || ext === 'typescript' ? 'ts' : 'js'}`
-    
+
     return `App.${ext === 'ts' || ext === 'typescript' ? 'ts' : 'js'}`
   }
-  
+
   if (ext === 'java') {
     const classMatch = code.match(/class\s+(\w+)\s*(?:extends|implements|{)/)
     if (classMatch) return `${classMatch[1]}.java`
-    
+
     const interfaceMatch = code.match(/interface\s+(\w+)\s*{/)
     if (interfaceMatch) return `${interfaceMatch[1]}.java`
-    
+
     return 'Main.java'
   }
-  
+
   if (ext === 'py') {
     const defMatch = code.match(/def\s+(\w+)\s*\(/)
     if (defMatch) return `${defMatch[1]}.py`
-    
+
     const classMatch = code.match(/class\s+(\w+)\s*(?:\(|:)/)
     if (classMatch) return `${classMatch[1]}.py`
-    
+
     return 'main.py'
   }
-  
+
   if (ext === 'go') {
     const packageMatch = code.match(/package\s+(\w+)/)
     if (packageMatch) return `${packageMatch[1]}.go`
-    
+
     const funcMatch = code.match(/func\s+(\w+)\s*\(/)
     if (funcMatch) return `${funcMatch[1]}.go`
-    
+
     return 'main.go'
   }
-  
+
   if (ext === 'html') {
     const titleMatch = code.match(/<title>([^<]+)<\/title>/)
     if (titleMatch) return `${titleMatch[1].trim().replace(/[^\w\d]/g, '_')}.html`
-    
+
     return 'index.html'
   }
-  
+
   if (ext === 'css' || ext === 'scss') {
     return `styles.${ext}`
   }
-  
+
   if (ext === 'json') {
     return 'config.json'
   }
-  
+
   // 默认使用有意义的文件名而不是 code.xxx
   const meaningfulNames: Record<string, string> = {
     'txt': 'document.txt',
@@ -340,7 +339,7 @@ const getMeaningfulFileName = (code: string, language: string): string => {
     'bat': 'script.bat',
     'ps1': 'script.ps1'
   }
-  
+
   return meaningfulNames[ext] || `file.${ext}`
 }
 
@@ -349,13 +348,13 @@ const summaryData = computed((): SummaryData | null => {
   if (!props.showSummary) return null
 
   const codeBlocks = parsedBlocks.value.filter(block => block.type === 'code') as CodeBlock[]
-  
+
   if (codeBlocks.length === 0) return null
 
   // 统计信息
   const fileCount = codeBlocks.length
   const totalLines = codeBlocks.reduce((sum, block) => sum + block.content.split('\n').length, 0)
-  
+
   // 统计语言使用频率
   const languageCount: Record<string, number> = {}
   codeBlocks.forEach(block => {
@@ -363,15 +362,15 @@ const summaryData = computed((): SummaryData | null => {
       languageCount[block.language] = (languageCount[block.language] || 0) + 1
     }
   })
-  
-  const primaryLanguage = Object.keys(languageCount).reduce((a, b) => 
+
+  const primaryLanguage = Object.keys(languageCount).reduce((a, b) =>
     languageCount[a] > languageCount[b] ? a : b, 'Unknown'
   )
 
   // 推断技术栈
   const techStack: string[] = []
   const allCode = codeBlocks.map(b => b.content).join('\n')
-  
+
   if (allCode.includes('vue') || codeBlocks.some(b => b.language === 'vue')) techStack.push('Vue.js')
   if (allCode.includes('react') || allCode.includes('React')) techStack.push('React')
   if (allCode.includes('angular') || allCode.includes('Angular')) techStack.push('Angular')
@@ -423,7 +422,7 @@ const summaryData = computed((): SummaryData | null => {
 // 获取文件描述
 const getFileDescription = (code: string, language: string): string => {
   const lines = code.split('\n').slice(0, 10)
-  
+
   // 查找注释中的描述
   for (const line of lines) {
     const trimmed = line.trim()
@@ -457,7 +456,7 @@ const copySummary = async () => {
 
 ## 📊 项目概览
 - 文件数量：${summaryData.value.fileCount} 个
-- 代码行数：${summaryData.value.totalLines} 行  
+- 代码行数：${summaryData.value.totalLines} 行
 - 主要语言：${summaryData.value.primaryLanguage}
 
 ## 🛠️ 技术栈
@@ -640,23 +639,23 @@ ${summaryData.value.deploymentSteps.map((step, index) => `${index + 1}. ${step}`
   .generation-summary {
     padding: 1em;
   }
-  
+
   .summary-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 1em;
   }
-  
+
   .summary-stats {
     grid-template-columns: 1fr;
   }
-  
+
   .stat-item {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.5em;
   }
-  
+
   .file-item {
     flex-direction: column;
     align-items: flex-start;

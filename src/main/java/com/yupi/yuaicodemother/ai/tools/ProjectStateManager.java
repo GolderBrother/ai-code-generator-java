@@ -26,11 +26,11 @@ public class ProjectStateManager {
     // 最大文件生成数量限制
     private static final int MAX_FILES_PER_PROJECT = 30;
     
-    // 最大工具调用次数限制
-    private static final int MAX_TOOL_CALLS_PER_PROJECT = 50;
+    // 最大工具调用次数限制 - 降低到20次防止死循环
+    private static final int MAX_TOOL_CALLS_PER_PROJECT = 20;
     
-    // 项目生成超时时间（分钟）
-    private static final long PROJECT_TIMEOUT_MINUTES = 30;
+    // 项目生成超时时间（分钟） - 降低到10分钟防止长时间占用
+    private static final long PROJECT_TIMEOUT_MINUTES = 10;
     
     /**
      * 检查是否可以继续生成文件
@@ -53,6 +53,12 @@ public class ProjectStateManager {
         // 检查工具调用次数限制
         if (state.getToolCallCount().get() >= MAX_TOOL_CALLS_PER_PROJECT) {
             log.warn("项目 {} 已达到最大工具调用次数限制 {}", appId, MAX_TOOL_CALLS_PER_PROJECT);
+            return false;
+        }
+        
+        // 检查是否已完成
+        if (state.isCompleted()) {
+            log.warn("项目 {} 已完成，停止生成", appId);
             return false;
         }
         
