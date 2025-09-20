@@ -227,6 +227,34 @@
             <!-- 输入框工具栏 -->
             <div class="input-toolbar">
               <div class="toolbar-right">
+                <a-tooltip title="截图生成前端应用">
+                  <a-button
+                    type="text"
+                    size="small"
+                    class="toolbar-btn screenshot-btn"
+                    @click="handleScreenshot"
+                    :disabled="isGenerating || !isOwner"
+                  >
+                    <template #icon>
+                      <ScissorOutlined />
+                    </template>
+                  </a-button>
+                </a-tooltip>
+                <a-tooltip :title="isListening ? '停止语音输入' : '语音输入'">
+                  <a-button
+                    type="text"
+                    size="small"
+                    class="toolbar-btn voice-btn"
+                    @click="toggleListening"
+                    :disabled="isGenerating || !isOwner"
+                    :class="{ 'is-listening': isListening }"
+                  >
+                    <template #icon>
+                      <AudioOutlined v-if="!isListening" />
+                      <LoadingOutlined v-else />
+                    </template>
+                  </a-button>
+                </a-tooltip>
                 <a-tooltip title="添加附件">
                   <a-button
                     type="text"
@@ -371,7 +399,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick, onUnmounted, computed } from 'vue'
+import { ref, onMounted, nextTick, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
@@ -393,6 +421,7 @@ import aiAvatar from '@/assets/aiAvatar.png'
 import { API_BASE_URL, getStaticPreviewUrl, getDeployUrl } from '@/config/env'
 import { VisualEditor, type ElementInfo } from '@/utils/visualEditor'
 import { useImageStore, type ImageItem } from '@/stores/imageStore'
+import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
 
 import {
   CloudUploadOutlined,
@@ -407,6 +436,9 @@ import {
   PauseCircleOutlined,
   DownOutlined,
   PaperClipOutlined,
+  ScissorOutlined,
+  AudioOutlined,
+  LoadingOutlined,
 } from '@ant-design/icons-vue'
 
 const route = useRoute()
@@ -489,6 +521,16 @@ const versionsLoading = ref(false)
 
 // 图片上传相关
 const imageUploaderRef = ref<InstanceType<typeof ImageUploader>>()
+const { isListening, transcript, toggle: toggleListening } = useSpeechRecognition()
+watch(transcript, (val) => {
+  if (val) {
+    userInput.value += val
+  }
+})
+
+const handleScreenshot = () => {
+  message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可。')
+}
 
 const openVersionDrawer = async () => {
   versionDrawerVisible.value = true

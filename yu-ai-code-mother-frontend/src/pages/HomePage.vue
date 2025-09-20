@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { useChatInput } from '@/composables/useChatInput'
-import ImageUploader from '@/components/ImageUploader.vue'
+import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { ExclamationCircleOutlined, SettingOutlined } from '@ant-design/icons-vue'
+import { ExclamationCircleOutlined, SettingOutlined, AudioOutlined, PaperClipOutlined } from '@ant-design/icons-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
 import { addApp, listMyAppVoByPage, listGoodAppVoByPage, deleteApp } from '@/api/appController'
 import { getDeployUrl } from '@/config/env'
@@ -23,6 +23,17 @@ const { userInput, isSending, handleKeydown, onImagesChange, onImagesUpload, sen
     await createApp()
   }
 })
+
+const { isListening, transcript, toggle: toggleListening } = useSpeechRecognition()
+watch(transcript, (val) => {
+  if (val) {
+    userInput.value += val
+  }
+})
+
+const handleScreenshot = () => {
+  message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可。')
+}
 
 // 我的应用数据
 const myApps = ref<API.AppVO[]>([])
@@ -297,53 +308,75 @@ onMounted(() => {
             @keydown="handleKeydown"
           />
           <div class="input-bottom">
-            <a-dropdown
-              v-model:open="customDropdownVisible"
-              :trigger="['click']"
-              placement="bottomLeft"
-              :overlay-style="{ width: '320px' }"
-            >
-              <a-button type="text" class="custom-btn">
-                <template #icon>
-                  <SettingOutlined />
+            <div class="left-actions">
+              <a-tooltip title="语音输入">
+                <a-button
+                  type="text"
+                  shape="circle"
+                  class="action-btn"
+                  :class="{ 'glowing': isListening }"
+                  @click="toggleListening"
+                >
+                  <template #icon>
+                    <AudioOutlined />
+                  </template>
+                </a-button>
+              </a-tooltip>
+              <a-tooltip title="截图">
+                <a-button type="text" shape="circle" class="action-btn" @click="handleScreenshot">
+                  <template #icon>
+                    <PaperClipOutlined />
+                  </template>
+                </a-button>
+              </a-tooltip>
+              <a-dropdown
+                v-model:open="customDropdownVisible"
+                :trigger="['click']"
+                placement="bottomLeft"
+                :overlay-style="{ width: '320px' }"
+              >
+                <a-button type="text" class="custom-btn">
+                  <template #icon>
+                    <SettingOutlined />
+                  </template>
+                  自定义
+                </a-button>
+                <template #overlay>
+                  <div class="custom-dropdown-content">
+                    <div class="custom-form">
+                      <div class="form-item">
+                        <label class="form-label">应用名称</label>
+                        <a-input
+                          v-model:value="customAppForm.appName"
+                          placeholder="请输入应用名称"
+                          class="form-input"
+                        />
+                      </div>
+                      <div class="form-item">
+                        <label class="form-label">应用类型</label>
+                        <a-select
+                          v-model:value="customAppForm.appType"
+                          placeholder="请选择生成类型"
+                          class="form-select"
+                        >
+                          <a-select-option value="HTML">原生 HTML 模式</a-select-option>
+                          <a-select-option value="MULTI_FILE">原生 多文件 模式</a-select-option>
+                          <a-select-option value="VUE_PROJECT">Vue 项目模式</a-select-option>
+                        </a-select>
+                      </div>
+                    </div>
+                    <div class="dropdown-actions">
+                      <a-button @click="cancelCustomApp" class="reset-btn">
+                        重置
+                      </a-button>
+                      <a-button type="primary" @click="confirmCustomApp" class="confirm-btn">
+                        确定
+                      </a-button>
+                    </div>
+                  </div>
                 </template>
-                自定义
-              </a-button>
-              <template #overlay>
-                <div class="custom-dropdown-content">
-                  <div class="custom-form">
-                    <div class="form-item">
-                      <label class="form-label">应用名称</label>
-                      <a-input
-                        v-model:value="customAppForm.appName"
-                        placeholder="请输入应用名称"
-                        class="form-input"
-                      />
-                    </div>
-                    <div class="form-item">
-                      <label class="form-label">应用类型</label>
-                      <a-select
-                        v-model:value="customAppForm.appType"
-                        placeholder="请选择生成类型"
-                        class="form-select"
-                      >
-                        <a-select-option value="HTML">原生 HTML 模式</a-select-option>
-                        <a-select-option value="MULTI_FILE">原生 多文件 模式</a-select-option>
-                        <a-select-option value="VUE_PROJECT">Vue 项目模式</a-select-option>
-                      </a-select>
-                    </div>
-                  </div>
-                  <div class="dropdown-actions">
-                    <a-button @click="cancelCustomApp" class="reset-btn">
-                      重置
-                    </a-button>
-                    <a-button type="primary" @click="confirmCustomApp" class="confirm-btn">
-                      确定
-                    </a-button>
-                  </div>
-                </div>
-              </template>
-            </a-dropdown>
+              </a-dropdown>
+            </div>
           </div>
         </div>
         <div class="input-actions">
@@ -672,9 +705,35 @@ onMounted(() => {
 .input-bottom {
   position: absolute;
   bottom: 12px;
-  left: 20px;
+  left: 12px;
   display: flex;
   align-items: center;
+}
+
+.left-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-btn {
+  color: #6366f1;
+  font-size: 16px;
+  padding: 4px;
+  height: auto;
+  border: none;
+  background: transparent;
+  transition: all 0.3s;
+}
+
+.action-btn.glowing {
+  color: #ff4d4f;
+}
+
+.action-btn:hover {
+  color: #4f46e5;
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 50%;
 }
 
 .custom-btn {
