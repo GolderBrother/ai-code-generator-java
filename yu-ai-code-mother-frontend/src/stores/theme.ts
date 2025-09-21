@@ -3,8 +3,12 @@ import { ref, computed } from 'vue'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
+const THEME_STORAGE_KEY = 'theme-mode'
+
 export const useThemeStore = defineStore('theme', () => {
-  const mode = ref<ThemeMode>('light')
+  // 从本地存储读取主题设置，默认浅色
+  const savedMode = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode
+  const mode = ref<ThemeMode>(savedMode && ['light', 'dark', 'system'].includes(savedMode) ? savedMode : 'light')
 
   const isDark = computed(() => {
     if (mode.value === 'system') {
@@ -15,6 +19,7 @@ export const useThemeStore = defineStore('theme', () => {
 
   const setMode = (m: ThemeMode) => {
     mode.value = m
+    localStorage.setItem(THEME_STORAGE_KEY, m)
     applyTheme()
   }
 
@@ -23,18 +28,26 @@ export const useThemeStore = defineStore('theme', () => {
     if (isDark.value) {
       root.classList.add('theme-dark')
       root.classList.remove('theme-light')
+      root.setAttribute('data-theme', 'dark')
     } else {
       root.classList.add('theme-light')
       root.classList.remove('theme-dark')
+      root.setAttribute('data-theme', 'light')
     }
   }
 
   // 初始化
   const init = () => {
     applyTheme()
-    if (mode.value === 'system' && window.matchMedia) {
+    
+    // 监听系统主题变化
+    if (window.matchMedia) {
       const mql = window.matchMedia('(prefers-color-scheme: dark)')
-      mql.addEventListener('change', applyTheme)
+      mql.addEventListener('change', () => {
+        if (mode.value === 'system') {
+          applyTheme()
+        }
+      })
     }
   }
 

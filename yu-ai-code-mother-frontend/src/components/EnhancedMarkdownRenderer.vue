@@ -145,19 +145,19 @@ const enhanceToolCallMessages = (htmlContent: string): string => {
     /\[选择工具\]\s*([^\n<]+)/g,
     '<div class="tool-call-message"><span class="tool-call-icon">⚙️</span><span class="tool-call-text">正在使用工具：$1</span></div>'
   )
-  
+
   // 处理 [工具调用] 读取文件 格式
   enhancedContent = enhancedContent.replace(
     /\[工具调用\]\s*读取文件\s*([^\n<]+)/g,
     '<div class="file-read-message"><span class="file-read-icon">📄</span><span class="file-read-text">正在读取文件：<code class="file-path">$1</code></span></div>'
   )
-  
+
   // 处理其他 [工具调用] 格式
   enhancedContent = enhancedContent.replace(
     /\[工具调用\]\s*([^\n<]+)/g,
     '<div class="tool-call-message"><span class="tool-call-icon">⚙️</span><span class="tool-call-text">工具调用：$1</span></div>'
   )
-  
+
   return enhancedContent
 }
 

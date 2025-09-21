@@ -2,13 +2,25 @@
 import BasicLayout from '@/layouts/BasicLayout.vue'
 import { storeToRefs } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
+import { theme as antdTheme } from 'ant-design-vue'
 
 const themeStore = useThemeStore()
 const { isDark } = storeToRefs(themeStore)
 </script>
 
 <template>
-  <a-config-provider :theme="{ token: { colorBgBase: isDark ? '#1f1f1f' : '#ffffff', colorTextBase: isDark ? '#eaeaea' : '#1f2328' } }">
+  <a-config-provider :theme="{
+      algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+      token: {
+        colorBgBase: isDark ? '#0f172a' : '#ffffff',
+        colorTextBase: isDark ? '#e5e7eb' : '#1f2328',
+        colorText: isDark ? '#e5e7eb' : '#1f2328',
+        colorTextSecondary: isDark ? '#cbd5e1' : '#475569',
+        colorBorder: isDark ? '#334155' : '#e5e7eb',
+        colorBorderSecondary: isDark ? '#1f2937' : '#f1f5f9',
+        colorBgContainer: isDark ? '#0b1220' : '#ffffff'
+      }
+    }">
     <BasicLayout />
   </a-config-provider>
 </template>
@@ -37,8 +49,108 @@ body {
 }
 
 html.theme-dark body {
-  background-color: #1a1a1a;
-  color: #eaeaea;
+  background-color: #0b1220;
+  color: #e5e7eb;
+}
+
+
+html.theme-dark a {
+  color: #93c5fd;
+}
+
+html.theme-dark .ant-typography,
+html.theme-dark .ant-form,
+html.theme-dark .ant-input,
+html.theme-dark .ant-select,
+html.theme-dark .ant-pagination,
+html.theme-dark .ant-table,
+html.theme-dark .ant-card,
+html.theme-dark .ant-modal,
+html.theme-dark .ant-dropdown,
+html.theme-dark .ant-descriptions,
+html.theme-dark .ant-list,
+html.theme-dark .ant-statistic,
+html.theme-dark .ant-result,
+html.theme-dark .ant-btn,
+html.theme-dark .ant-menu,
+html.theme-dark .ant-dropdown-menu,
+html.theme-dark .ant-tabs,
+html.theme-dark .ant-collapse,
+html.theme-dark .ant-message {
+  color: #e5e7eb;
+}
+
+html.theme-dark .ant-input::placeholder,
+html.theme-dark .ant-select-selection-placeholder {
+  color: #64748b;
+}
+
+html.theme-dark .ant-form-item-label > label {
+  color: #f1f5f9;
+}
+
+html.theme-dark .ant-btn-default,
+html.theme-dark .ant-btn {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: #334155;
+  color: #e5e7eb;
+}
+
+html.theme-dark .ant-btn-default:hover,
+html.theme-dark .ant-btn:hover {
+  background: rgba(30, 41, 59, 1);
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+html.theme-dark .ant-btn-primary {
+  color: white;
+}
+
+html.theme-dark .ant-btn-primary:hover {
+  color: white;
+}
+
+html.theme-dark .ant-pagination-item {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: #334155;
+  color: #e5e7eb;
+}
+
+html.theme-dark .ant-pagination-item:hover {
+  border-color: #60a5fa;
+  color: #60a5fa;
+}
+
+html.theme-dark .ant-pagination-item-active {
+  background: #60a5fa;
+  border-color: #60a5fa;
+  color: white;
+}
+
+html.theme-dark .ant-pagination-item-link {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: #334155;
+  color: #e5e7eb;
+}
+
+html.theme-dark .ant-pagination-item-link:hover {
+  border-color: #60a5fa;
+  color: #60a5fa;
+}
+
+html.theme-dark .ant-pagination-options-quick-jumper input {
+  background: #334155;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+html.theme-dark .ant-divider {
+  border-color: #334155;
+}
+
+html.theme-dark .ant-empty-description {
+  color: #94a3b8;
 }
 
 html {
@@ -114,6 +226,17 @@ body {
   transform: translateY(-4px) scale(1.02);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   background: rgba(255, 255, 255, 0.95);
+}
+
+html.theme-dark :deep(.ant-card) {
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(96, 165, 250, 0.15);
+  box-shadow: 0 4px 12px rgba(96, 165, 250, 0.08);
+}
+
+html.theme-dark :deep(.ant-card:hover) {
+  background: rgba(30, 41, 59, 0.95);
+  box-shadow: 0 12px 32px rgba(96, 165, 250, 0.2);
 }
 
 /* 增强按钮效果 */

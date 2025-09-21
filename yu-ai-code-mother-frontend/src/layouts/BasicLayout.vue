@@ -30,18 +30,45 @@ import GlobalFooter from '@/components/GlobalFooter.vue'
   min-height: calc(100vh - 64px); /* 确保内容区域占满剩余高度 */
 }
 
-/* 移动端响应式 */
-@media (max-width: 768px) {
+/* 响应式设计 */
+
+/* 桌面端 - 大屏幕 */
+@media (min-width: 1200px) {
   .main-content {
-    margin-top: 56px; /* 移动端导航栏高度 */
-    min-height: calc(100vh - 56px);
+    margin-top: 64px;
+    min-height: calc(100vh - 64px);
   }
 }
 
+/* 平板端 - 横屏 */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .main-content {
+    margin-top: 64px;
+    min-height: calc(100vh - 64px);
+  }
+}
+
+/* 平板端 - 竖屏 */
+@media (max-width: 768px) and (min-width: 481px) {
+  .main-content {
+    margin-top: 58px;
+    min-height: calc(100vh - 58px);
+  }
+}
+
+/* 移动端 - 大屏手机 */
 @media (max-width: 480px) {
   .main-content {
-    margin-top: 52px; /* 小屏幕导航栏高度 */
-    min-height: calc(100vh - 52px);
+    margin-top: 54px;
+    min-height: calc(100vh - 54px);
+  }
+}
+
+/* 移动端 - 小屏手机 */
+@media (max-width: 360px) {
+  .main-content {
+    margin-top: 50px;
+    min-height: calc(100vh - 50px);
   }
 }
 </style>

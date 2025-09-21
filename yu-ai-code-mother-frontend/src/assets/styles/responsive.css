@@ -1,0 +1,249 @@
+/* 响应式工具类 */
+
+/* 显示/隐藏工具类 */
+.show-desktop {
+  display: block;
+}
+
+.show-tablet {
+  display: none;
+}
+
+.show-mobile {
+  display: none;
+}
+
+.hide-desktop {
+  display: none;
+}
+
+.hide-tablet {
+  display: block;
+}
+
+.hide-mobile {
+  display: block;
+}
+
+/* 桌面端 */
+@media (min-width: 1025px) {
+  .show-desktop {
+    display: block !important;
+  }
+  
+  .hide-desktop {
+    display: none !important;
+  }
+}
+
+/* 平板端 */
+@media (max-width: 1024px) and (min-width: 481px) {
+  .show-tablet {
+    display: block !important;
+  }
+  
+  .hide-tablet {
+    display: none !important;
+  }
+  
+  .show-desktop {
+    display: none !important;
+  }
+  
+  .show-mobile {
+    display: none !important;
+  }
+}
+
+/* 移动端 */
+@media (max-width: 480px) {
+  .show-mobile {
+    display: block !important;
+  }
+  
+  .hide-mobile {
+    display: none !important;
+  }
+  
+  .show-desktop {
+    display: none !important;
+  }
+  
+  .show-tablet {
+    display: none !important;
+  }
+}
+
+/* 文字大小响应式 */
+.text-responsive {
+  font-size: 16px;
+}
+
+@media (max-width: 768px) {
+  .text-responsive {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .text-responsive {
+    font-size: 13px;
+  }
+}
+
+/* 间距响应式 */
+.padding-responsive {
+  padding: 24px;
+}
+
+@media (max-width: 768px) {
+  .padding-responsive {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .padding-responsive {
+    padding: 12px;
+  }
+}
+
+.margin-responsive {
+  margin: 24px;
+}
+
+@media (max-width: 768px) {
+  .margin-responsive {
+    margin: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .margin-responsive {
+    margin: 12px;
+  }
+}
+
+/* 容器响应式 */
+.container-responsive {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+@media (max-width: 768px) {
+  .container-responsive {
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .container-responsive {
+    padding: 0 12px;
+  }
+}
+
+/* 弹性布局响应式 */
+.flex-responsive {
+  display: flex;
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .flex-responsive {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .flex-responsive {
+    gap: 8px;
+  }
+}
+
+/* 网格布局响应式 */
+.grid-responsive {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 768px) {
+  .grid-responsive {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid-responsive {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+/* 按钮响应式 */
+.btn-responsive {
+  padding: 12px 24px;
+  font-size: 16px;
+}
+
+@media (max-width: 768px) {
+  .btn-responsive {
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .btn-responsive {
+    padding: 8px 16px;
+    font-size: 13px;
+    width: 100%;
+  }
+}
+
+/* 表单响应式 */
+.form-responsive .ant-input,
+.form-responsive .ant-textarea,
+.form-responsive .ant-select {
+  font-size: 16px;
+}
+
+@media (max-width: 480px) {
+  .form-responsive .ant-input,
+  .form-responsive .ant-textarea,
+  .form-responsive .ant-select {
+    font-size: 16px !important; /* 防止iOS缩放 */
+  }
+}
+
+/* 触摸友好的按钮 */
+@media (max-width: 768px) {
+  .touch-friendly {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* 滚动条优化 */
+@media (max-width: 768px) {
+  .scroll-container {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  
+  .scroll-container::-webkit-scrollbar {
+    width: 4px;
+  }
+  
+  .scroll-container::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  .scroll-container::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 2px;
+  }
+}

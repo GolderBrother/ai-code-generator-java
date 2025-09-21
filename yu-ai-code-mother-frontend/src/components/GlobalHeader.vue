@@ -28,7 +28,7 @@
                 ✨
               </a-button>
               <template #overlay>
-                <a-menu @click="({ key }) => onThemeChange(key as ThemeMode)">
+                <a-menu @click="onThemeMenuClick">
                   <a-menu-item key="system">
                     <span>跟随系统</span>
                     <span v-if="themeStore.mode==='system'" class="dot"></span>
@@ -95,9 +95,11 @@ import {
 
 const loginUserStore = useLoginUserStore()
 const themeStore = useThemeStore()
-const themeMode = ref<ThemeMode>(themeStore.mode)
 const onThemeChange = (val: ThemeMode) => {
   themeStore.setMode(val)
+}
+const onThemeMenuClick: MenuProps['onClick'] = ({ key }) => {
+  onThemeChange(key as ThemeMode)
 }
 const router = useRouter()
 // 当前选中菜单
@@ -348,28 +350,118 @@ const doLogout = async () => {
 }
 
 /* 响应式设计 */
-@media (max-width: 768px) {
+
+/* 桌面端 - 大屏幕 */
+@media (min-width: 1200px) {
+  .header-container {
+    max-width: 1400px;
+    padding: 0 32px;
+  }
+  
+  .site-title {
+    font-size: 22px;
+  }
+  
+  .logo {
+    height: 52px;
+    width: 52px;
+  }
+}
+
+/* 平板端 - 横屏 */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .header-container {
+    padding: 0 24px;
+  }
+  
+  .site-title {
+    font-size: 19px;
+  }
+  
+  .logo {
+    height: 44px;
+    width: 44px;
+  }
+  
+  .ant-menu-horizontal {
+    font-size: 15px;
+  }
+  
+  .user-login-status {
+    gap: 10px;
+  }
+}
+
+/* 平板端 - 竖屏 */
+@media (max-width: 768px) and (min-width: 481px) {
   .header {
-    padding: 0 16px !important;
-    height: 56px !important;
-    line-height: 56px !important;
+    padding: 0 20px !important;
+    height: 58px !important;
+    line-height: 58px !important;
   }
 
   :deep(.ant-layout-header) {
-    height: 56px !important;
-    line-height: 56px !important;
+    height: 58px !important;
+    line-height: 58px !important;
   }
 
   :deep(.ant-menu-horizontal) {
-    line-height: 56px !important;
+    line-height: 58px !important;
   }
 
   .site-title {
-    font-size: 16px;
+    font-size: 17px;
   }
 
   .scroll .site-title {
+    font-size: 15px;
+  }
+
+  .logo {
+    height: 40px;
+    width: 40px;
+  }
+
+  .scroll .logo {
+    transform: scale(0.85);
+  }
+
+  .ant-menu-horizontal {
     font-size: 14px;
+  }
+
+  .user-login-status {
+    gap: 8px;
+  }
+  
+  .header-container {
+    padding: 0 20px;
+  }
+}
+
+/* 移动端 - 大屏手机 */
+@media (max-width: 480px) {
+  .header {
+    padding: 0 16px !important;
+    height: 54px !important;
+    line-height: 54px !important;
+  }
+
+  :deep(.ant-layout-header) {
+    height: 54px !important;
+    line-height: 54px !important;
+  }
+
+  :deep(.ant-menu-horizontal) {
+    line-height: 54px !important;
+  }
+
+  .site-title {
+    font-size: 15px;
+  }
+
+  .scroll .site-title {
+    font-size: 13px;
   }
 
   .logo {
@@ -382,28 +474,38 @@ const doLogout = async () => {
   }
 
   .ant-menu-horizontal {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .user-login-status {
-    gap: 8px;
+    gap: 6px;
+  }
+  
+  .header-container {
+    padding: 0 16px;
+  }
+  
+  /* 简化菜单项显示 */
+  :deep(.ant-menu-horizontal .ant-menu-item) {
+    padding: 0 8px;
   }
 }
 
-@media (max-width: 480px) {
+/* 移动端 - 小屏手机 */
+@media (max-width: 360px) {
   .header {
     padding: 0 12px !important;
-    height: 52px !important;
-    line-height: 52px !important;
+    height: 50px !important;
+    line-height: 50px !important;
   }
 
   :deep(.ant-layout-header) {
-    height: 52px !important;
-    line-height: 52px !important;
+    height: 50px !important;
+    line-height: 50px !important;
   }
 
   :deep(.ant-menu-horizontal) {
-    line-height: 52px !important;
+    line-height: 50px !important;
   }
 
   .site-title {
@@ -420,7 +522,70 @@ const doLogout = async () => {
   }
 
   .user-login-status {
-    gap: 6px;
+    gap: 4px;
   }
+  
+  .header-container {
+    padding: 0 12px;
+  }
+  
+  :deep(.ant-menu-horizontal .ant-menu-item) {
+    padding: 0 6px;
+  }
+  
+  .theme-btn {
+    font-size: 16px;
+  }
+}
+
+/* 暗色主题样式 */
+:global(.theme-dark) .header {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border-bottom: 1px solid #334155;
+}
+
+:global(.theme-dark) .scroll {
+  background: rgba(15, 23, 42, 0.98) !important;
+  border-bottom: 1px solid #475569 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+}
+
+:global(.theme-dark) .site-title {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .ant-menu-horizontal .ant-menu-item {
+  color: #94a3b8 !important;
+}
+
+:global(.theme-dark) .ant-menu-horizontal .ant-menu-item:hover {
+  color: #60a5fa !important;
+}
+
+:global(.theme-dark) .ant-menu-horizontal .ant-menu-item-selected {
+  color: #60a5fa !important;
+  border-bottom-color: #60a5fa !important;
+}
+
+:global(.theme-dark) .user-login-status,
+:global(.theme-dark) .user-login-status .ant-space,
+:global(.theme-dark) .user-login-status .ant-space span {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .user-login-status a {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .user-login-status .ant-btn-primary {
+  color: white;
+}
+
+:global(.theme-dark) .theme-btn {
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .theme-btn:hover {
+  color: #60a5fa;
 }
 </style>

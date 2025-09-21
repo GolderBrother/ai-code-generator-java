@@ -251,7 +251,8 @@
                   >
                     <template #icon>
                       <AudioOutlined v-if="!isListening" />
-                      <LoadingOutlined v-else />
+                      <!-- <LoadingOutlined v-else /> -->
+                      <span v-else class="loading-icon">⏹</span>
                     </template>
                   </a-button>
                 </a-tooltip>
@@ -528,8 +529,15 @@ watch(transcript, (val) => {
   }
 })
 
-const handleScreenshot = () => {
-  message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可。')
+import { useScreenCapture } from '@/composables/useScreenCapture'
+const { capture } = useScreenCapture()
+const handleScreenshot = async () => {
+  const res = await capture()
+  if ((res as any)?.url) {
+    message.success('已添加一张屏幕截图')
+  } else {
+    message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可')
+  }
 }
 
 const openVersionDrawer = async () => {
@@ -1673,6 +1681,33 @@ onUnmounted(() => {
   cursor: not-allowed !important;
 }
 
+.voice-btn.is-listening {
+  color: #ff4d4f !important;
+  background: rgba(255, 77, 79, 0.1) !important;
+  animation: voicePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes voicePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 8px rgba(255, 77, 79, 0);
+  }
+}
+
+.loading-icon {
+  font-size: 12px;
+  animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0.3; }
+}
+
 .send-btn {
   width: 36px;
   height: 36px;
@@ -1733,44 +1768,35 @@ onUnmounted(() => {
   }
 }
 
-/* 暗色主题适配 */
-@media (prefers-color-scheme: dark) {
-  .input-wrapper {
-    background: #2d2d2d;
-    border-color: #404040;
-  }
-
-  .input-wrapper:hover {
-    border-color: #525252;
-  }
-
-  .input-wrapper:focus-within {
-    border-color: #4285f4;
-    box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.2);
-  }
-
-  .message-input::placeholder {
-    color: #9aa0a6 !important;
-  }
-
-  .toolbar-btn {
-    color: #e8eaed !important;
-  }
-
-  .toolbar-btn:hover:not(:disabled) {
-    color: #4285f4 !important;
-    background: rgba(66, 133, 244, 0.15) !important;
-  }
-
-  .toolbar-btn:disabled {
-    color: #5f6368 !important;
-  }
-
-  .send-btn:disabled {
-    background: #3c4043 !important;
-    border-color: #3c4043 !important;
-    color: #5f6368 !important;
-  }
+/* 暗色主题适配（统一使用 .theme-dark 而非系统偏好） */
+:global(.theme-dark) .input-wrapper {
+  background: #334155;
+  border-color: #475569;
+}
+:global(.theme-dark) .input-wrapper:hover {
+  border-color: #64748b;
+}
+:global(.theme-dark) .input-wrapper:focus-within {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
+}
+:global(.theme-dark) .message-input::placeholder {
+  color: #94a3b8 !important;
+}
+:global(.theme-dark) .toolbar-btn {
+  color: #94a3b8 !important;
+}
+:global(.theme-dark) .toolbar-btn:hover:not(:disabled) {
+  color: #60a5fa !important;
+  background: rgba(96, 165, 250, 0.15) !important;
+}
+:global(.theme-dark) .toolbar-btn:disabled {
+  color: #64748b !important;
+}
+:global(.theme-dark) .send-btn:disabled {
+  background: #475569 !important;
+  border-color: #475569 !important;
+  color: #94a3b8 !important;
 }
 
 /* 右侧预览区域 */
@@ -1941,5 +1967,41 @@ onUnmounted(() => {
     background-color: #73d13d !important;
     border-color: #73d13d !important;
   }
+}
+
+/* 暗色主题样式 */
+:global(.theme-dark) #appChatPage {
+  background: #111827;
+}
+
+:global(.theme-dark) .chat-section {
+  background: #0f172a;
+}
+
+:global(.theme-dark) .preview-section {
+  background: #0f172a;
+}
+
+:global(.theme-dark) .app-name {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .input-wrapper {
+  background: #334155;
+  border-color: #475569;
+}
+
+:global(.theme-dark) .message-input {
+  background: transparent !important;
+  color: #f1f5f9 !important;
+}
+
+:global(.theme-dark) .toolbar-btn {
+  color: #94a3b8 !important;
+}
+
+:global(.theme-dark) .toolbar-btn:hover:not(:disabled) {
+  color: #60a5fa !important;
+  background: rgba(96, 165, 250, 0.15) !important;
 }
 </style>

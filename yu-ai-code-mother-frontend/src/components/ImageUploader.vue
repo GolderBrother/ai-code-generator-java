@@ -494,7 +494,34 @@ onUnmounted(() => {
 }
 
 /* 响应式设计 */
-@media (max-width: 768px) {
+
+/* 平板端 - 横屏 */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .image-thumbnails-container {
+    padding: 14px;
+  }
+  
+  .image-thumbnails {
+    gap: 10px;
+  }
+  
+  .image-thumbnail-card {
+    width: 70px;
+  }
+  
+  .image-wrapper {
+    width: 70px;
+    height: 70px;
+  }
+  
+  .analyze-btn {
+    font-size: 13px !important;
+    padding: 7px 11px !important;
+  }
+}
+
+/* 平板端 - 竖屏 */
+@media (max-width: 768px) and (min-width: 481px) {
   .image-thumbnails-container {
     padding: 12px;
   }
@@ -505,12 +532,12 @@ onUnmounted(() => {
   }
   
   .image-thumbnail-card {
-    width: 60px;
+    width: 65px;
   }
   
   .image-wrapper {
-    width: 60px;
-    height: 60px;
+    width: 65px;
+    height: 65px;
   }
   
   .image-name {
@@ -527,53 +554,124 @@ onUnmounted(() => {
   }
   
   .preview-content {
-    min-height: 300px;
+    min-height: 350px;
   }
   
   .preview-image {
-    max-height: 400px;
+    max-height: 450px;
+  }
+}
+
+/* 移动端 */
+@media (max-width: 480px) {
+  .image-thumbnails-container {
+    padding: 10px;
+  }
+  
+  .image-thumbnails {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  
+  .image-thumbnail-card {
+    width: 55px;
+  }
+  
+  .image-wrapper {
+    width: 55px;
+    height: 55px;
+  }
+  
+  .image-name {
+    font-size: 9px;
+  }
+  
+  .image-size {
+    font-size: 8px;
+  }
+  
+  .analyze-btn {
+    font-size: 12px !important;
+    padding: 5px 8px !important;
+  }
+  
+  .preview-content {
+    min-height: 280px;
+  }
+  
+  .preview-image {
+    max-height: 350px;
+  }
+  
+  .delete-btn {
+    width: 20px !important;
+    height: 20px !important;
+  }
+}
+
+/* 小屏手机 */
+@media (max-width: 360px) {
+  .image-thumbnails-container {
+    padding: 8px;
+  }
+  
+  .image-thumbnails {
+    gap: 4px;
+  }
+  
+  .image-thumbnail-card {
+    width: 50px;
+  }
+  
+  .image-wrapper {
+    width: 50px;
+    height: 50px;
+  }
+  
+  .analyze-btn {
+    font-size: 11px !important;
+    padding: 4px 6px !important;
+  }
+  
+  .preview-content {
+    min-height: 250px;
+  }
+  
+  .preview-image {
+    max-height: 300px;
   }
 }
 
 /* 暗色主题适配 */
-@media (prefers-color-scheme: dark) {
-  .image-thumbnails-container {
-    background: #2d2d2d;
-    border-color: #404040;
-  }
-  
-  .image-wrapper {
-    background: #3d3d3d;
-    border-color: #404040;
-  }
-  
-  .image-thumbnail-card:hover .image-wrapper {
-    border-color: #4285f4;
-  }
-  
-  .image-name {
-    color: #e8eaed;
-  }
-  
-  .image-size {
-    color: #9aa0a6;
-  }
-  
-  .analyze-section {
-    border-color: #404040;
-  }
-  
-  .analyze-btn {
-    color: #e8eaed !important;
-  }
-  
-  .analyze-btn:hover:not(:disabled) {
-    color: #4285f4 !important;
-    background: rgba(66, 133, 244, 0.15) !important;
-  }
-  
-  .preview-content {
-    background: #2d2d2d;
-  }
+:global(.theme-dark) .image-thumbnails-container {
+  background: #2d2d2d;
+  border-color: #404040;
 }
+:global(.theme-dark) .image-wrapper {
+  background: #3d3d3d;
+  border-color: #404040;
+}
+:global(.theme-dark) .image-thumbnail-card:hover .image-wrapper {
+  border-color: #4285f4;
+}
+:global(.theme-dark) .image-name {
+  color: #e8eaed;
+}
+:global(.theme-dark) .image-size {
+  color: #9aa0a6;
+}
+:global(.theme-dark) .analyze-section {
+  border-color: #404040;
+}
+:global(.theme-dark) .analyze-btn {
+  color: #e8eaed !important;
+}
+:global(.theme-dark) .analyze-btn:hover:not(:disabled) {
+  color: #4285f4 !important;
+  background: rgba(66, 133, 244, 0.15) !important;
+}
+:global(.theme-dark) .preview-content {
+  background: #2d2d2d;
+}
+
 </style>

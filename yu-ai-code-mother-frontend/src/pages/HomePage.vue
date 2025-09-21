@@ -31,8 +31,18 @@ watch(transcript, (val) => {
   }
 })
 
-const handleScreenshot = () => {
-  message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可。')
+import { useScreenCapture } from '@/composables/useScreenCapture'
+const { capture } = useScreenCapture()
+const handleScreenshot = async () => {
+  const res = await capture()
+  if (res.success) {
+    message.success('已添加一张屏幕截图')
+  } else if (res.manual) {
+    // Show detailed error information
+    message.info(res.instruction || '请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可')
+  } else {
+    message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可')
+  }
 }
 
 // 我的应用数据
@@ -309,23 +319,24 @@ onMounted(() => {
           />
           <div class="input-bottom">
             <div class="left-actions">
-              <a-tooltip title="语音输入">
-                <a-button
-                  type="text"
-                  shape="circle"
-                  class="action-btn"
-                  :class="{ 'glowing': isListening }"
-                  @click="toggleListening"
-                >
-                  <template #icon>
-                    <AudioOutlined />
-                  </template>
-                </a-button>
-              </a-tooltip>
               <a-tooltip title="截图">
                 <a-button type="text" shape="circle" class="action-btn" @click="handleScreenshot">
                   <template #icon>
                     <PaperClipOutlined />
+                  </template>
+                </a-button>
+              </a-tooltip>
+              <a-tooltip :title="isListening ? '停止语音输入' : '语音输入'">
+                <a-button
+                  type="text"
+                  shape="circle"
+                  class="action-btn voice-btn"
+                  :class="{ 'listening': isListening }"
+                  @click="toggleListening"
+                >
+                  <template #icon>
+                    <AudioOutlined v-if="!isListening" />
+                    <span v-else class="loading-icon">⏹</span>
                   </template>
                 </a-button>
               </a-tooltip>
@@ -726,8 +737,31 @@ onMounted(() => {
   transition: all 0.3s;
 }
 
-.action-btn.glowing {
+.action-btn.voice-btn.listening {
   color: #ff4d4f;
+  background: rgba(255, 77, 79, 0.1);
+  animation: voicePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes voicePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 8px rgba(255, 77, 79, 0);
+  }
+}
+
+.loading-icon {
+  font-size: 14px;
+  animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0.3; }
 }
 
 .action-btn:hover {
@@ -842,54 +876,208 @@ onMounted(() => {
 }
 
 /* 响应式设计 */
-@media (max-width: 768px) {
 
+/* 桌面端 - 大屏幕 */
+@media (min-width: 1200px) {
+  .container {
+    max-width: 1400px;
+    padding: 24px;
+  }
+  
+  .hero-title {
+    font-size: 64px;
+  }
+  
+  .hero-description {
+    font-size: 22px;
+  }
+  
+  .app-grid,
+  .featured-grid {
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  }
+}
+
+/* 平板端 - 横屏 */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .container {
+    max-width: 100%;
+    padding: 20px;
+  }
+  
+  .hero-title {
+    font-size: 48px;
+  }
+  
+  .hero-description {
+    font-size: 18px;
+  }
+  
+  .app-grid,
+  .featured-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  
+  .quick-actions {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  
+  .quick-actions .ant-btn {
+    font-size: 14px;
+    padding: 6px 16px;
+  }
+}
+
+/* 平板端 - 竖屏 */
+@media (max-width: 768px) and (min-width: 481px) {
   .container {
     padding: 16px;
   }
 
   .hero-title {
-    font-size: 32px;
+    font-size: 40px;
   }
 
   .hero-description {
-    font-size: 16px;
+    font-size: 17px;
   }
 
   .app-grid,
   .featured-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
   }
 
   .quick-actions {
     justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .quick-actions .ant-btn {
+    font-size: 13px;
+    padding: 6px 14px;
   }
 
   .input-section {
     margin: 0 auto 20px;
+    max-width: 90%;
+  }
+  
+  .prompt-input {
+    font-size: 16px;
+    padding: 16px 50px 16px 16px;
   }
 
   .hero-section {
-    padding: 40px 0 40px;
+    padding: 50px 0 45px;
+  }
+  
+  .section-title {
+    font-size: 28px;
   }
 }
 
+/* 移动端 - 大屏手机 */
 @media (max-width: 480px) {
-
   .container {
     padding: 12px;
   }
 
   .hero-title {
-    font-size: 28px;
+    font-size: 32px;
+    line-height: 1.1;
   }
 
   .hero-description {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .hero-section {
-    padding: 30px 0 30px;
+    padding: 40px 0 35px;
+  }
+  
+  .app-grid,
+  .featured-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  
+  .quick-actions {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .quick-actions .ant-btn {
+    width: 100%;
+    max-width: 280px;
+    font-size: 14px;
+    padding: 10px 16px;
+  }
+  
+  .input-section {
+    max-width: 100%;
+  }
+  
+  .prompt-input {
+    font-size: 16px;
+    padding: 14px 45px 14px 14px;
+    rows: 3;
+  }
+  
+  .section-title {
+    font-size: 24px;
+  }
+  
+  .input-bottom {
+    bottom: 8px;
+    left: 8px;
+  }
+  
+  .input-actions {
+    bottom: 8px;
+    right: 8px;
+  }
+  
+  .action-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+}
+
+/* 移动端 - 小屏手机 */
+@media (max-width: 360px) {
+  .container {
+    padding: 8px;
+  }
+  
+  .hero-title {
+    font-size: 28px;
+  }
+  
+  .hero-description {
+    font-size: 14px;
+  }
+  
+  .hero-section {
+    padding: 30px 0 25px;
+  }
+  
+  .section-title {
+    font-size: 20px;
+  }
+  
+  .quick-actions .ant-btn {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  
+  .prompt-input {
+    padding: 12px 40px 12px 12px;
   }
 }
 
@@ -1021,5 +1209,161 @@ onMounted(() => {
 .delete-warning {
   color: #718096 !important;
   font-size: 13px !important;
+}
+
+/* 暗色主题样式 */
+:global(.theme-dark) #homePage {
+  background:
+    linear-gradient(180deg, #111827 0%, #0f172a 8%, #0b1220 100%);
+}
+
+:global(.theme-dark) #homePage::before {
+  background-image:
+    linear-gradient(rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(139, 92, 246, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.06) 1px, transparent 1px);
+}
+
+:global(.theme-dark) #homePage::after {
+  background:
+    radial-gradient(
+      600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(59, 130, 246, 0.12) 0%,
+      rgba(139, 92, 246, 0.08) 40%,
+      transparent 80%
+    ),
+    linear-gradient(45deg, transparent 30%, rgba(59, 130, 246, 0.06) 50%, transparent 70%),
+    linear-gradient(-45deg, transparent 30%, rgba(139, 92, 246, 0.06) 50%, transparent 70%);
+}
+
+:global(.theme-dark) .hero-title {
+  background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #c084fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+:global(.theme-dark) .hero-description {
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .section-title {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .prompt-input {
+  background: rgba(30, 41, 59, 0.95);
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+
+:global(.theme-dark) .prompt-input:focus {
+  background: rgba(30, 41, 59, 1);
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
+}
+
+:global(.theme-dark) .prompt-input::placeholder {
+  color: #64748b;
+}
+
+:global(.theme-dark) .action-btn {
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .action-btn:hover {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.1);
+}
+
+:global(.theme-dark) .custom-btn {
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .custom-btn:hover {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.1);
+}
+
+:global(.theme-dark) .quick-actions .ant-btn {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .quick-actions .ant-btn:hover {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: rgba(96, 165, 250, 0.4);
+  color: #60a5fa;
+  box-shadow: 0 8px 25px rgba(96, 165, 250, 0.2);
+}
+
+:global(.theme-dark) .custom-dropdown-content {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+:global(.theme-dark) .form-label {
+  color: #e2e8f0;
+}
+
+:global(.theme-dark) .form-input,
+:global(.theme-dark) .form-select {
+  background: #334155;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .form-input:focus,
+:global(.theme-dark) .form-select:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.1);
+}
+
+:global(.theme-dark) .custom-dropdown-content :deep(.ant-select .ant-select-selector) {
+  background: #334155 !important;
+  border-color: #475569 !important;
+  color: #f1f5f9 !important;
+}
+
+:global(.theme-dark) .custom-dropdown-content :deep(.ant-select-focused .ant-select-selector) {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.1) !important;
+}
+
+:global(.theme-dark) .dropdown-actions {
+  border-color: #334155;
+}
+
+:global(.theme-dark) .reset-btn {
+  background: #334155;
+  border-color: #475569;
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .reset-btn:hover {
+  border-color: #64748b;
+  color: #e2e8f0;
+}
+
+:global(.theme-dark) .confirm-btn {
+  background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+}
+
+:global(.theme-dark) .confirm-btn:hover {
+  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+}
+
+:global(.theme-dark) .delete-modal-content {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .delete-message p {
+  color: #e2e8f0;
+}
+
+:global(.theme-dark) .delete-warning {
+  color: #94a3b8 !important;
 }
 </style>
