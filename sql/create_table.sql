@@ -24,6 +24,9 @@ create table if not exists user
     editTime     datetime     default CURRENT_TIMESTAMP not null comment '编辑时间',
     createTime   datetime     default CURRENT_TIMESTAMP not null comment '创建时间',
     updateTime   datetime     default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '更新时间',
+    points       int           default 0                not null comment '用户积分',
+    inviteCode   varchar(32)                            null comment '邀请码',
+    email        varchar(128)                           null comment '邮箱',
     isDelete     tinyint      default 0                 not null comment '是否删除',
     UNIQUE KEY uk_userAccount (userAccount),
     INDEX idx_userName (userName)
@@ -65,3 +68,20 @@ create table chat_history
     INDEX idx_createTime (createTime),             -- 提升基于时间的查询性能
     INDEX idx_appId_createTime (appId, createTime) -- 游标查询核心索引
 ) comment '对话历史' collate = utf8mb4_unicode_ci;
+
+-- 积分记录表
+create table if not exists points_record
+(
+    id            bigint auto_increment comment 'id' primary key,
+    userId        bigint                             not null comment '用户id',
+    description   varchar(512)                       not null comment '积分变更描述',
+    pointsChange  int                                not null comment '积分变更数量（正数为增加，负数为减少）',
+    changeType    varchar(32)                        not null comment '变更类型：SIGN_IN(签到), CREATE_APP(创建应用), APP_CHAT(应用对话), INVITE(邀请), REGISTER(注册), CONSUME(消费)',
+    relatedId     bigint                             null comment '关联对象id（如应用id、对话id等）',
+    createTime    datetime     default CURRENT_TIMESTAMP not null comment '创建时间',
+    updateTime    datetime     default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '更新时间',
+    isDelete      tinyint      default 0                 not null comment '是否删除',
+    INDEX idx_userId (userId),
+    INDEX idx_changeType (changeType),
+    INDEX idx_createTime (createTime)
+) comment '积分记录表' collate = utf8mb4_unicode_ci;
