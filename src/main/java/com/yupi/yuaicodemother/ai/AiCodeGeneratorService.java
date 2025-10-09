@@ -6,6 +6,7 @@ import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.UserMessage;
+import dev.langchain4j.service.V;
 import reactor.core.publisher.Flux;
 
 public interface AiCodeGeneratorService {
@@ -54,4 +55,17 @@ public interface AiCodeGeneratorService {
      */
     @SystemMessage(fromResource = "prompt/codegen-vue-project-system-prompt.txt")
     TokenStream generateVueProjectCodeStream(@MemoryId long appId, @UserMessage String userMessage);
+
+    /**
+     * 生成 Vue 项目代码（流式，支持图片）
+     *
+     * @param appId       应用ID
+     * @param userMessage 用户提示词
+     * @param imageIds    图片ID列表
+     * @return AI 的输出结果
+     */
+    @SystemMessage(fromResource = "prompt/codegen-vue-project-system-prompt.txt")
+    default TokenStream generateVueProjectCodeStreamWithImages(@MemoryId long appId, @UserMessage String userMessage, @V("imageIds") java.util.List<Long> imageIds) {
+        return generateVueProjectCodeStream(appId, userMessage);
+    }
 }

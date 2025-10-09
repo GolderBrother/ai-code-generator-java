@@ -109,11 +109,12 @@ public class AiCodeGeneratorServiceFactory {
                         .chatMemoryProvider(memoryId -> chatMemory)
                         .tools(toolManager.getAllTools())
                         // 处理工具调用幻觉问题
-                        .hallucinatedToolNameStrategy(toolExecutionRequest ->
-                                ToolExecutionResultMessage.from(toolExecutionRequest,
-                                        "Error: there is no tool called " + toolExecutionRequest.name())
-                        )
-                        .maxSequentialToolsInvocations(20)  // 最多连续调用 20 次工具
+                        .hallucinatedToolNameStrategy(toolExecutionRequest -> {
+                            log.warn("检测到幻觉工具调用: {}", toolExecutionRequest.name());
+                            return ToolExecutionResultMessage.from(toolExecutionRequest,
+                                    "Error: there is no tool called " + toolExecutionRequest.name());
+                        })
+                        .maxSequentialToolsInvocations(15)  // 减少最大工具调用次数，避免过长的调用链
                         .inputGuardrails(new PromptSafetyInputGuardrail()) // 添加输入护轨
 //                        .outputGuardrails(new RetryOutputGuardrail()) // 添加输出护轨，为了流式输出，这里不使用
                         .build();

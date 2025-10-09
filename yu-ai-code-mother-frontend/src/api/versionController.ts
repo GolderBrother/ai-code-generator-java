@@ -1,5 +1,5 @@
 // @ts-ignore
-/* eslint-disable */
+ 
 import request from '@/request'
 
 export async function listVersions(params: { appId: string }) {

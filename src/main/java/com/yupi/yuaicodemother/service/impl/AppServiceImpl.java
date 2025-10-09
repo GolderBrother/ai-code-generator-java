@@ -121,6 +121,62 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     }
 
     @Override
+    public Flux<String> chatToGenCodeWithImages(Long appId, String message, List<Long> imageIds, User loginUser) {
+        // 1. 参数校验
+        ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR, "应用 ID 错误");
+        ThrowUtils.throwIf(StrUtil.isBlank(message), ErrorCode.PARAMS_ERROR, "提示词不能为空");
+        
+        // 2. 查询应用信息
+        App app = this.getById(appId);
+        ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR, "应用不存在");
+        
+        // 3. 权限校验，仅本人可以和自己的应用对话
+        if (!app.getUserId().equals(loginUser.getId())) {
+            throw new BusinessException(ErrorCode.NO_AUTH_ERROR, "无权限访问该应用");
+        }
+        
+        // 4. 获取应用的代码生成类型
+        String codeGenType = app.getCodeGenType();
+        CodeGenTypeEnum codeGenTypeEnum = CodeGenTypeEnum.getEnumByValue(codeGenType);
+        if (codeGenTypeEnum == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "应用代码生成类型错误");
+        }
+        
+        // 5. 处理图片信息
+        String enhancedMessage = message;
+        if (imageIds != null && !imageIds.isEmpty()) {
+            StringBuilder imageInfo = new StringBuilder();
+            imageInfo.append("\n\n[图片信息]\n");
+            for (Long id : imageIds) {
+                imageInfo.append("- 图片ID: ").append(id).append("\n");
+            }
+            imageInfo.append("请结合这些图片（服务端自行读取内容）与用户需求生成相应的网站代码。");
+            enhancedMessage = message + imageInfo.toString();
+        }
+        
+        // 6. 在调用 AI 前，先保存用户消息到数据库中（保存原始消息，不包含图片路径）
+        chatHistoryService.addChatMessage(appId, message, ChatHistoryMessageTypeEnum.USER.getValue(), loginUser.getId());
+        
+        // 7. 设置监控上下文（用户 ID 和应用 ID）
+        MonitorContextHolder.setContext(
+                MonitorContext.builder()
+                        .userId(loginUser.getId().toString())
+                        .appId(appId.toString())
+                        .build()
+        );
+        
+        // 8. 调用 AI 生成代码（流式），使用增强后的消息
+        Flux<String> codeStream = aiCodeGeneratorFacade.generateAndSaveCodeStreamWithImages(enhancedMessage, codeGenTypeEnum, appId, imageIds);
+        
+        // 9. 收集 AI 响应的内容，并且在完成后保存记录到对话历史
+        return streamHandlerExecutor.doExecute(codeStream, chatHistoryService, appId, loginUser, codeGenTypeEnum)
+                .doFinally(signalType -> {
+                    // 流结束时清理（无论成功/失败/取消）
+                    MonitorContextHolder.clearContext();
+                });
+    }
+
+    @Override
     public Long createApp(AppAddRequest appAddRequest, User loginUser) {
         // 参数校验
         String initPrompt = appAddRequest.getInitPrompt();

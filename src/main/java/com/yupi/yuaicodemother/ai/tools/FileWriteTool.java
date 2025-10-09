@@ -26,6 +26,9 @@ public class FileWriteTool extends BaseTool {
 
     @Autowired
     private ProjectStateManager projectStateManager;
+    
+    @Autowired
+    private CodeValidationTool codeValidationTool;
 
     @Tool("写入文件到指定路径")
     public String writeFile(
@@ -67,13 +70,19 @@ public class FileWriteTool extends BaseTool {
                     path = cliProjectRoot.resolve(relativeFilePath);
                 }
             }
+            // 代码验证和修复
+            String validatedContent = codeValidationTool.validateAndFixCode(relativeFilePath, content);
+            if (!validatedContent.equals(content)) {
+                log.info("已自动修复文件 {} 的代码语法错误", relativeFilePath);
+            }
+            
             // 创建父目录（如果不存在）
             Path parentDir = path.getParent();
             if (parentDir != null) {
                 Files.createDirectories(parentDir);
             }
-            // 写入文件内容
-            Files.write(path, content.getBytes(),
+            // 写入修复后的文件内容
+            Files.write(path, validatedContent.getBytes(),
                     StandardOpenOption.CREATE,
                     StandardOpenOption.TRUNCATE_EXISTING);
             log.info("成功写入文件: {}", path.toAbsolutePath());

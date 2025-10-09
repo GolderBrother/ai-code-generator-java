@@ -108,12 +108,21 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
             // 先清理历史缓存，防止重复加载
             chatMemory.clear();
             for (ChatHistory history : historyList) {
-                if (ChatHistoryMessageTypeEnum.USER.getValue().equals(history.getMessageType())) {
-                    chatMemory.add(UserMessage.from(history.getMessage()));
-                } else if (ChatHistoryMessageTypeEnum.AI.getValue().equals(history.getMessageType())) {
-                    chatMemory.add(AiMessage.from(history.getMessage()));
+                try {
+                    if (ChatHistoryMessageTypeEnum.USER.getValue().equals(history.getMessageType())) {
+                        chatMemory.add(UserMessage.from(history.getMessage()));
+                        loadedCount++;
+                    } else if (ChatHistoryMessageTypeEnum.AI.getValue().equals(history.getMessageType())) {
+                        // 确保AI消息不包含未完成的工具调用
+                        String message = history.getMessage();
+                        if (StrUtil.isNotBlank(message)) {
+                            chatMemory.add(AiMessage.from(message));
+                            loadedCount++;
+                        }
+                    }
+                } catch (Exception e) {
+                    log.warn("跳过无效的历史消息，id: {}, error: {}", history.getId(), e.getMessage());
                 }
-                loadedCount++;
             }
             log.info("成功为 appId: {} 加载 {} 条历史消息", appId, loadedCount);
             return loadedCount;

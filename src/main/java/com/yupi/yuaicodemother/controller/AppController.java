@@ -17,6 +17,8 @@ import com.yupi.yuaicodemother.exception.ThrowUtils;
 import com.yupi.yuaicodemother.model.dto.app.*;
 import com.yupi.yuaicodemother.model.entity.User;
 import com.yupi.yuaicodemother.model.vo.AppVO;
+import com.yupi.yuaicodemother.model.vo.ImageUploadVO;
+import com.yupi.yuaicodemother.service.AppImageService;
 import com.yupi.yuaicodemother.ratelimter.annotation.RateLimit;
 import com.yupi.yuaicodemother.ratelimter.enums.RateLimitType;
 import com.yupi.yuaicodemother.service.ProjectDownloadService;
@@ -29,6 +31,9 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.ResponseEntity;
 import com.yupi.yuaicodemother.model.entity.App;
 import com.yupi.yuaicodemother.service.AppService;
 import reactor.core.publisher.Flux;
@@ -37,6 +42,7 @@ import reactor.core.publisher.Mono;
 import java.io.File;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 
 /**
@@ -60,18 +66,47 @@ public class AppController {
     @Resource
     private CacheManager cacheManager;
 
+    @Resource
+    private AppImageService appImageService;
+
     @GetMapping(value = "/chat/gen/code", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @RateLimit(limitType = RateLimitType.USER, rate = 5, rateInterval = 60, message = "AI 对话请求过于频繁，请稍后再试")
     public Flux<ServerSentEvent<String>> chatToGenCode(@RequestParam Long appId,
                                                        @RequestParam String message,
+                                                       @RequestParam(required = false) String imageIds,
                                                        HttpServletRequest request) {
         // 参数校验
         ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR, "应用 id 错误");
         ThrowUtils.throwIf(StrUtil.isBlank(message), ErrorCode.PARAMS_ERROR, "提示词不能为空");
+        
         // 获取当前登录用户
         User loginUser = userService.getLoginUser(request);
+        
+        // 解析图片ID列表
+        List<Long> imageIdList = new ArrayList<>();
+        if (StrUtil.isNotBlank(imageIds)) {
+            try {
+                String[] idArray = imageIds.split(",");
+                for (String idStr : idArray) {
+                    if (StrUtil.isNotBlank(idStr.trim())) {
+                        imageIdList.add(Long.parseLong(idStr.trim()));
+                    }
+                }
+            } catch (NumberFormatException e) {
+                throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片ID格式错误");
+            }
+        }
+        
         // 调用服务生成代码（SSE 流式返回）
-        Flux<String> contentFlux = appService.chatToGenCode(appId, message, loginUser);
+        Flux<String> contentFlux;
+        if (imageIdList.isEmpty()) {
+            // 没有图片，使用原始方法
+            contentFlux = appService.chatToGenCode(appId, message, loginUser);
+        } else {
+            // 有图片，使用支持图片的方法
+            contentFlux = appService.chatToGenCodeWithImages(appId, message, imageIdList, loginUser);
+        }
+        
         return contentFlux
                 .map(chunk -> {
                     // 保持向后兼容性，继续使用简单的包装格式
@@ -433,5 +468,132 @@ public class AppController {
         ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR);
         // 获取封装类
         return ResultUtils.success(appService.getAppVO(app));
+    }
+
+    /**
+     * 上传图片
+     *
+     * @param file        图片文件
+     * @param appId       应用ID
+     * @param description 图片描述
+     * @param request     请求
+     * @return 图片信息
+     */
+    @PostMapping("/upload/image")
+    @RateLimit(limitType = RateLimitType.USER, rate = 10, rateInterval = 60, message = "图片上传过于频繁，请稍后再试")
+    public BaseResponse<ImageUploadVO> uploadImage(@RequestParam("file") MultipartFile file,
+                                                   @RequestParam("appId") Long appId,
+                                                   @RequestParam(value = "description", required = false) String description,
+                                                   HttpServletRequest request) {
+        // 获取当前登录用户
+        User loginUser = userService.getLoginUser(request);
+        // 上传图片
+        ImageUploadVO result = appImageService.uploadImage(file, appId, description, loginUser);
+        return ResultUtils.success(result);
+    }
+
+    /**
+     * 删除图片
+     *
+     * @param imageId 图片ID
+     * @param request 请求
+     * @return 删除结果
+     */
+    @PostMapping("/delete/image")
+    public BaseResponse<Boolean> deleteImage(@RequestParam("imageId") Long imageId,
+                                             HttpServletRequest request) {
+        // 获取当前登录用户
+        User loginUser = userService.getLoginUser(request);
+        // 删除图片
+        boolean result = appImageService.deleteImage(imageId, loginUser);
+        return ResultUtils.success(result);
+    }
+
+    /**
+     * 获取应用的图片列表
+     *
+     * @param appId   应用ID
+     * @param request 请求
+     * @return 图片列表
+     */
+    @GetMapping("/images/{appId}")
+    public BaseResponse<List<ImageUploadVO>> getAppImages(@PathVariable Long appId,
+                                                          HttpServletRequest request) {
+        // 获取当前登录用户
+        User loginUser = userService.getLoginUser(request);
+        
+        // 验证应用权限
+        App app = appService.getById(appId);
+        ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR, "应用不存在");
+        ThrowUtils.throwIf(!app.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限查看该应用图片");
+
+        // 获取图片列表
+        List<com.yupi.yuaicodemother.model.entity.AppImage> images = appImageService.getImagesByAppId(appId);
+        
+        // 转换为VO
+        List<ImageUploadVO> result = images.stream().map(image -> {
+            ImageUploadVO vo = new ImageUploadVO();
+            vo.setId(String.valueOf(image.getId()));
+            vo.setUrl(image.getImageUrl());
+            vo.setName(image.getImageName());
+            vo.setSize(image.getImageSize());
+            vo.setType(image.getImageType());
+            return vo;
+        }).toList();
+
+        return ResultUtils.success(result);
+    }
+
+    /**
+     * 访问应用图片
+     *
+     * @param appId    应用ID
+     * @param fileName 文件名
+     * @return 图片资源
+     */
+    @GetMapping("/image/{appId}/{fileName}")
+    public ResponseEntity<org.springframework.core.io.Resource> getAppImage(@PathVariable Long appId,
+                                                @PathVariable String fileName) {
+        try {
+            // 构建图片路径
+            String imagePath = AppConstant.CODE_OUTPUT_ROOT_DIR + File.separator + "images" + 
+                              File.separator + appId + File.separator + fileName;
+            
+            File imageFile = new File(imagePath);
+            if (!imageFile.exists()) {
+                return ResponseEntity.notFound().build();
+            }
+
+            org.springframework.core.io.Resource resource = new FileSystemResource(imageFile);
+            
+            // 根据文件扩展名设置Content-Type
+            String contentType = getImageContentType(fileName);
+            
+            return ResponseEntity.ok()
+                    .header("Content-Type", contentType)
+                    .body(resource);
+                    
+        } catch (Exception e) {
+            return ResponseEntity.status(500).build();
+        }
+    }
+
+    /**
+     * 根据文件名获取图片Content-Type
+     */
+    private String getImageContentType(String fileName) {
+        String lowerFileName = fileName.toLowerCase();
+        if (lowerFileName.endsWith(".jpg") || lowerFileName.endsWith(".jpeg")) {
+            return "image/jpeg";
+        } else if (lowerFileName.endsWith(".png")) {
+            return "image/png";
+        } else if (lowerFileName.endsWith(".gif")) {
+            return "image/gif";
+        } else if (lowerFileName.endsWith(".webp")) {
+            return "image/webp";
+        } else if (lowerFileName.endsWith(".bmp")) {
+            return "image/bmp";
+        }
+        return "application/octet-stream";
     }
 }
