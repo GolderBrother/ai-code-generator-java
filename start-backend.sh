@@ -90,10 +90,10 @@ prompt_install_compose_and_exit() {
     if command -v brew >/dev/null 2>&1; then
       echo "1) 安装 Docker Desktop: brew install --cask docker"
       echo "2) 启动 Docker Desktop: open -a Docker"
-      echo "3) 等待 Docker 就绪后重试: ./start-dev.sh"
+      echo "3) 等待 Docker 就绪后重试: ./start-backend.sh"
     else
       echo "1) 前往下载 Docker Desktop 并安装: https://www.docker.com/products/docker-desktop/"
-      echo "2) 启动 Docker Desktop，待其就绪后重试: ./start-dev.sh"
+      echo "2) 启动 Docker Desktop，待其就绪后重试: ./start-backend.sh"
     fi
   fi
   exit 1

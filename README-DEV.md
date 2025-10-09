@@ -3,7 +3,7 @@
 ## 🚀 启动开发服务器
 
 ```bash
-./start-dev.sh
+./start-backend.sh
 ```
 
 就这么简单！一个命令启动整个开发环境。
@@ -31,10 +31,10 @@
 
 ## 📝 开发流程
 
-1. **启动服务**: `./start-dev.sh`
+1. **启动服务**: `./start-backend.sh`
 2. **启动前端**: `./start-frontend.sh`
 2. **修改代码**: 编辑Java文件
-3. **重启服务**: 按 `Ctrl+C` 停止，然后重新运行 `./start-dev.sh`
+3. **重启服务**: 按 `Ctrl+C` 停止，然后重新运行 `./start-backend.sh`
 4. **测试功能**: 使用 `./test-dev.sh` 或直接访问API
 
 ## ⚠️ 注意事项
