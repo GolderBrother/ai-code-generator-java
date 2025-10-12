@@ -269,7 +269,7 @@
                     </template>
                   </a-button>
                 </a-tooltip>
-                <a-tooltip v-if="!isGenerating" title="发送 (Ctrl+Enter)">
+                <a-tooltip v-if="!isGenerating" title="发送 (Enter)">
                   <a-button
                     type="primary"
                     shape="circle"
@@ -751,13 +751,11 @@ const sendInitialMessage = async (prompt: string) => {
 // 处理键盘事件
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Enter') {
-    if (event.ctrlKey || event.metaKey) {
-      event.preventDefault()
-      sendMessage()
-    } else {
-      // Enter 默认换行
+    if (event.shiftKey) {
       return
     }
+    event.preventDefault()
+    sendMessage()
   }
 }
 
