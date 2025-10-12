@@ -95,6 +95,17 @@ public class ProjectStateManager {
         state.setLastActivityTime(LocalDateTime.now());
     }
     
+    public boolean isTemplateInitialized(Long appId) {
+        ProjectState state = getOrCreateProjectState(appId);
+        return state.isTemplateInitialized();
+    }
+    
+    public void setTemplateInitialized(Long appId, boolean initialized) {
+        ProjectState state = getOrCreateProjectState(appId);
+        state.setTemplateInitialized(initialized);
+        state.setLastActivityTime(LocalDateTime.now());
+    }
+    
     /**
      * 标记项目完成
      */
@@ -123,10 +134,11 @@ public class ProjectStateManager {
             return "项目状态未找到";
         }
         
-        return String.format("项目 %d 统计: 文件数 %d/%d, 工具调用 %d/%d, 状态: %s", 
+        return String.format("项目 %d 统计: 文件数 %d/%d, 工具调用 %d/%d, 模板初始化: %s, 状态: %s", 
                            appId, 
                            state.getGeneratedFiles().size(), MAX_FILES_PER_PROJECT,
                            state.getToolCallCount().get(), MAX_TOOL_CALLS_PER_PROJECT,
+                           state.isTemplateInitialized() ? "是" : "否",
                            state.isCompleted() ? "已完成" : "进行中");
     }
     
@@ -173,6 +185,7 @@ public class ProjectStateManager {
         private final LocalDateTime startTime = LocalDateTime.now();
         private volatile LocalDateTime lastActivityTime = LocalDateTime.now();
         private volatile boolean completed = false;
+        private volatile boolean templateInitialized = false;
         private volatile LocalDateTime completionTime;
         
         public Set<String> getGeneratedFiles() {
@@ -209,6 +222,14 @@ public class ProjectStateManager {
         
         public void setCompletionTime(LocalDateTime completionTime) {
             this.completionTime = completionTime;
+        }
+        
+        public boolean isTemplateInitialized() {
+            return templateInitialized;
+        }
+        
+        public void setTemplateInitialized(boolean templateInitialized) {
+            this.templateInitialized = templateInitialized;
         }
     }
 }

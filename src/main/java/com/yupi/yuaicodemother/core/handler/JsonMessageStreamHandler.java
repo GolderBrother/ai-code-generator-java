@@ -149,6 +149,9 @@ public class JsonMessageStreamHandler {
                             
                             String fallbackResult = tool.generateToolExecutedResult(jsonObject);
                             String output = String.format("\n\n%s\n\n", fallbackResult);
+                            // 目的：保证 SSE 完成后历史重播仍能按组件渲染工具消息
+                            // 背景：仅保存纯文本会导致工具消息在重播时退化为文本
+                            chatHistoryStringBuilder.append(structuredMessage).append("\n");
                             chatHistoryStringBuilder.append(output);
                             return "\n\n" + structuredMessage + "\n\n";
                         } else {

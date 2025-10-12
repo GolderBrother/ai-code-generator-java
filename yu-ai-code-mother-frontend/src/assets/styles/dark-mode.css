@@ -21,11 +21,11 @@ html.theme-dark .ant-btn.ant-btn-default:hover {
 }
 
 html.theme-dark .ant-btn.ant-btn-text {
-  color: #cbd5e1;
+  color: var(--text);
 }
 
 html.theme-dark .ant-btn.ant-btn-text:hover {
-  color: #e5e7eb;
+  color: var(--text);
   background-color: rgba(51, 65, 85, 0.5);
 }
 
@@ -286,9 +286,13 @@ html.theme-dark .ant-typography.ant-typography-secondary {
 }
 
 /* Tooltip */
+/* 目的：避免 tooltip 文案在亮/暗主题下变为不可见（白色） */
 html.theme-dark .ant-tooltip .ant-tooltip-inner {
   background-color: #1e293b;
-  color: #e5e7eb;
+  color: var(--text);
+}
+:root .ant-tooltip .ant-tooltip-inner {
+  color: var(--text);
 }
 
 html.theme-dark .ant-tooltip .ant-tooltip-arrow-content {

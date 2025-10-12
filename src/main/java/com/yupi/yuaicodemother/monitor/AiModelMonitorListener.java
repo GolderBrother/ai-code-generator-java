@@ -34,12 +34,14 @@ public class AiModelMonitorListener implements ChatModelListener {
         requestContext.attributes().put(REQUEST_START_TIME_KEY, Instant.now());
         // 从监控上下文中获取信息
         MonitorContext monitorContext = MonitorContextHolder.getContext();
+        if (monitorContext == null) {
+            log.warn("监控上下文为空，跳过请求指标记录");
+            return;
+        }
         String userId = monitorContext.getUserId();
         String appId = monitorContext.getAppId();
         requestContext.attributes().put(MONITOR_CONTEXT_KEY, monitorContext);
-        // 获取模型名称
         String modelName = requestContext.chatRequest().modelName();
-        // 记录请求指标
         aiModelMetricsCollector.recordRequest(userId, appId, modelName, "started");
     }
 
@@ -47,17 +49,16 @@ public class AiModelMonitorListener implements ChatModelListener {
     public void onResponse(ChatModelResponseContext responseContext) {
         // 从属性中获取监控信息（由 onRequest 方法存储）
         Map<Object, Object> attributes = responseContext.attributes();
-        // 从监控上下文中获取信息
         MonitorContext context = (MonitorContext) attributes.get(MONITOR_CONTEXT_KEY);
+        if (context == null) {
+            log.warn("监控上下文为空，无法记录成功指标");
+            return;
+        }
         String userId = context.getUserId();
         String appId = context.getAppId();
-        // 获取模型名称
         String modelName = responseContext.chatResponse().modelName();
-        // 记录成功请求
         aiModelMetricsCollector.recordRequest(userId, appId, modelName, "success");
-        // 记录响应时间
         recordResponseTime(attributes, userId, appId, modelName);
-        // 记录 Token 使用情况
         recordTokenUsage(responseContext, userId, appId, modelName);
     }
 
@@ -93,6 +94,9 @@ public class AiModelMonitorListener implements ChatModelListener {
      */
     private void recordResponseTime(Map<Object, Object> attributes, String userId, String appId, String modelName) {
         Instant startTime = (Instant) attributes.get(REQUEST_START_TIME_KEY);
+        if (startTime == null) {
+            return;
+        }
         Duration responseTime = Duration.between(startTime, Instant.now());
         aiModelMetricsCollector.recordResponseTime(userId, appId, modelName, responseTime);
     }

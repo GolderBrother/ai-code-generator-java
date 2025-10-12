@@ -1657,13 +1657,13 @@ onUnmounted(() => {
 .input-toolbar :deep(.ant-btn),
 .input-toolbar :deep(.anticon),
 .input-toolbar .loading-icon {
-  color: #374151;
+  color: var(--text-secondary);
 }
 :global(.theme-dark) .input-toolbar,
 :global(.theme-dark) .input-toolbar :deep(.ant-btn),
 :global(.theme-dark) .input-toolbar :deep(.anticon),
 :global(.theme-dark) .input-toolbar .loading-icon {
-  color: #e5e7eb;
+  color: var(--text);
 }
 
 .toolbar-left {
@@ -1679,7 +1679,7 @@ onUnmounted(() => {
 }
 
 .toolbar-btn {
-  color: #5f6368;
+  color: var(--text-secondary);
   border: none;
   background: transparent;
   padding: 6px;
@@ -1691,21 +1691,27 @@ onUnmounted(() => {
   justify-content: center;
   transition: all 0.2s ease;
 }
+:global(.theme-dark) .toolbar-btn {
+  color: var(--text);
+}
 
 .toolbar-btn:hover {
-  color: #4285f4;
-  background: rgba(66, 133, 244, 0.08);
+  color: var(--primary);
+  background: rgba(99, 102, 241, 0.08);
 }
 
 
 .toolbar-btn:hover:not(:disabled) {
-  color: #4285f4 !important;
-  background: rgba(66, 133, 244, 0.08) !important;
+  color: var(--primary) !important;
+  background: rgba(99, 102, 241, 0.08) !important;
 }
 
 .toolbar-btn:disabled {
-  color: #dadce0 !important;
+  color: #cbd5e1 !important;
   cursor: not-allowed !important;
+}
+:global(.theme-dark) .toolbar-btn:disabled {
+  color: #475569 !important;
 }
 
 .voice-btn.is-listening {
@@ -1747,7 +1753,7 @@ onUnmounted(() => {
 
 .send-btn:enabled:hover {
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(66, 133, 244, 0.3);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
 }
 
 .stop-btn {

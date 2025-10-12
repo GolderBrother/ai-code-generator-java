@@ -162,6 +162,15 @@ public class VueTemplateServiceImpl implements VueTemplateService {
      * 获取npm命令
      */
     private String getNpmCommand() {
+        // 为避免 Node 版本不满足导致 Vite 构建失败，允许通过环境变量 NODE_BIN 指定符合要求的 Node/npm 可执行路径
+        String nodeBin = System.getenv("NODE_BIN");
+        if (nodeBin != null && !nodeBin.isBlank()) {
+            File npmPath = new File(nodeBin, isWindows() ? "npm.cmd" : "npm");
+            if (npmPath.exists() && npmPath.canExecute()) {
+                return npmPath.getAbsolutePath();
+            }
+        }
+        // 未指定时走系统默认 npm
         if (isWindows()) {
             return "npm.cmd";
         }

@@ -36,23 +36,24 @@ public class VueTemplateInitTool extends BaseTool {
         }
 
         try {
-            // 检查是否已经初始化过模板
+            if (projectStateManager.isTemplateInitialized(appId)) {
+                log.info("项目 {} 模板已标记初始化，跳过", appId);
+                return "Vue项目模板已存在或已初始化标记，跳过初始化。";
+            }
             if (vueTemplateService.isTemplateExists(appId)) {
-                log.info("项目 {} 模板已存在，跳过初始化", appId);
+                projectStateManager.setTemplateInitialized(appId, true);
+                log.info("项目 {} 模板已存在，设置初始化标记并跳过", appId);
                 return "Vue项目模板已存在，跳过初始化。可以直接开始生成业务代码。";
             }
 
-            // 使用官方最新模板
             VueTemplateTypeEnum template = VueTemplateTypeEnum.getDefault();
             log.info("开始为项目 {} 初始化官方最新Vue模板", appId);
 
-            // 使用官方CLI创建项目
             boolean success = vueTemplateService.createVueProjectFromCli(appId, template);
             
             if (success) {
-                // 记录工具调用
                 projectStateManager.recordToolCall(appId);
-                
+                projectStateManager.setTemplateInitialized(appId, true);
                 String projectPath = vueTemplateService.getProjectPath(appId);
                 log.info("Vue项目模板初始化成功: {}", projectPath);
                 

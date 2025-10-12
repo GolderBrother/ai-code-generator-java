@@ -64,6 +64,9 @@ public class GlobalExceptionHandler {
                 uri.contains("/chat/gen/code")) {
             try {
                 // 设置SSE响应头
+                if (response.isCommitted()) {
+                    return true;
+                }
                 response.setContentType("text/event-stream");
                 response.setCharacterEncoding("UTF-8");
                 response.setHeader("Cache-Control", "no-cache");

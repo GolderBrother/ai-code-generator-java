@@ -196,6 +196,8 @@ const parsedBlocks = computed((): (CodeBlock | TextBlock | ToolBlock)[] => {
     const trimmedLine = line.trim()
     
     if (trimmedLine.startsWith('{"') && trimmedLine.includes('"type":"tool_')) {
+      // 目的：保证 SSE 完成后工具消息仍按组件渲染，而不是退化为纯文本
+      // 背景：模型在流式结束时可能输出轻微不规范的 JSON（尾逗号/多余空白），导致解析失败
       flushTextBuffer()
       try {
         const messageObj = JSON.parse(trimmedLine)
@@ -210,8 +212,19 @@ const parsedBlocks = computed((): (CodeBlock | TextBlock | ToolBlock)[] => {
           textBuffer.push(line)
         }
       } catch (e) {
-        console.warn('[EnhancedMarkdownRenderer] JSON解析失败:', e, trimmedLine.substring(0, 100))
-        textBuffer.push(line)
+        // 容错修复：去掉尾逗号与尾空白再重试
+        const safe = trimmedLine.replace(/,\s*}$/,'}').replace(/\s+$/, '')
+        try {
+          const messageObj2 = JSON.parse(safe)
+          if (messageObj2.type && messageObj2.type.startsWith('tool_') && messageObj2.data) {
+            blocks.push({ type: 'tool', messageType: messageObj2.type, data: messageObj2.data })
+          } else {
+            textBuffer.push(line)
+          }
+        } catch (e2) {
+          console.warn('[EnhancedMarkdownRenderer] JSON解析失败:', e2, safe.substring(0, 100))
+          textBuffer.push(line)
+        }
       }
       continue
     }

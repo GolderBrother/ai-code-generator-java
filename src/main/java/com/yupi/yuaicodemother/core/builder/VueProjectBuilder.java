@@ -52,6 +52,10 @@ public class VueProjectBuilder {
             return false;
         }
         log.info("开始构建 Vue 项目：{}", projectPath);
+        // 记录 Node 可执行路径，便于排查版本问题（非阻断）
+        String nodePath = System.getenv("NODE_BIN");
+        String nodeCmd = (nodePath != null && !nodePath.isBlank()) ? new File(nodePath, isWindows()?"node.exe":"node").getAbsolutePath() : (isWindows()?"node.exe":"node");
+        log.info("使用 Node 可执行路径: {}", nodeCmd);
         // 执行 npm install
         if (!executeNpmInstall(projectDir)) {
             log.error("npm install 执行失败：{}", projectPath);
@@ -77,8 +81,8 @@ public class VueProjectBuilder {
      */
     private boolean executeNpmInstall(File projectDir) {
         log.info("执行 npm install...");
-        String command = String.format("%s install", buildCommand("npm"));
-        return executeCommand(projectDir, command, 300); // 5分钟超时
+        String command = String.format("%s install", buildPackageManagerCommand("npm"));
+        return executeCommand(projectDir, command, 300);
     }
 
     /**
@@ -86,8 +90,8 @@ public class VueProjectBuilder {
      */
     private boolean executeNpmBuild(File projectDir) {
         log.info("执行 npm run build...");
-        String command = String.format("%s run build", buildCommand("npm"));
-        return executeCommand(projectDir, command, 180); // 3分钟超时
+        String command = String.format("%s run build", buildPackageManagerCommand("npm"));
+        return executeCommand(projectDir, command, 180);
     }
 
     /**
@@ -101,6 +105,20 @@ public class VueProjectBuilder {
             return baseCommand + ".cmd";
         }
         return baseCommand;
+    }
+
+    private String buildPackageManagerCommand(String baseCommand) {
+        // 允许通过环境变量 NODE_BIN 指定 Node/npm 路径，确保使用满足 Vite 要求的 Node 版本进行构建
+        // 解决错误：Vite requires Node.js version 20.19+ or 22.12+
+        String nodeBin = System.getenv("NODE_BIN");
+        if (nodeBin != null && !nodeBin.isBlank()) {
+            File npmPath = new File(nodeBin, isWindows() ? baseCommand + ".cmd" : baseCommand);
+            if (npmPath.exists() && npmPath.canExecute()) {
+                return npmPath.getAbsolutePath();
+            }
+        }
+        // 未指定时回退系统默认 npm
+        return buildCommand(baseCommand);
     }
 
     /**
