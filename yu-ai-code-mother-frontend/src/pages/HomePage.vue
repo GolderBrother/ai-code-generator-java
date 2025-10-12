@@ -653,18 +653,20 @@ onMounted(() => {
 }
 
 .hero-title {
-  font-size: 56px;
-  font-weight: 700;
-  margin: 0 0 20px;
-  line-height: 1.2;
+  font-size: 64px;
+  font-weight: 800;
+  margin: 0 0 24px;
+  line-height: 1.1;
   background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+  background-size: 200% 200%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  letter-spacing: -1px;
+  letter-spacing: -2px;
   position: relative;
   z-index: 2;
-  animation: titleShimmer 3s ease-in-out infinite;
+  animation: titleShimmer 4s ease-in-out infinite;
+  text-shadow: 0 8px 32px rgba(99, 102, 241, 0.3);
 }
 
 @keyframes titleShimmer {
@@ -678,12 +680,17 @@ onMounted(() => {
 }
 
 .hero-description {
-  font-size: 20px;
-  margin: 0;
-  opacity: 0.8;
+  font-size: 22px;
+  margin: 0 0 40px;
+  opacity: 0.85;
   color: var(--text-muted);
   position: relative;
   z-index: 2;
+  font-weight: 500;
+  line-height: 1.6;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* 输入区域 */
@@ -694,19 +701,22 @@ onMounted(() => {
 }
 
 .prompt-input {
-  border-radius: 16px;
-  border: none;
+  border-radius: 20px;
+  border: 2px solid rgba(99, 102, 241, 0.1);
   font-size: 16px;
-  padding: 20px 60px 20px 20px;
+  padding: 24px 70px 24px 24px;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 12px 48px rgba(99, 102, 241, 0.15);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  line-height: 1.5;
 }
 
 .prompt-input:focus {
   background: rgba(255, 255, 255, 1);
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
-  transform: translateY(-2px);
+  box-shadow: 0 20px 60px rgba(99, 102, 241, 0.25);
+  border-color: rgba(99, 102, 241, 0.3);
+  transform: translateY(-4px) scale(1.01);
 }
 
 .input-wrapper {
@@ -1286,22 +1296,9 @@ onMounted(() => {
   background: rgba(96, 165, 250, 0.1);
 }
 
-:global(.theme-dark) .quick-actions .ant-btn {
-  background: rgba(30, 41, 59, 0.85);
-  border: 1px solid rgba(96, 165, 250, 0.25);
-  color: #94a3b8 !important;
-}
 
-:global(.theme-dark) .quick-actions .ant-btn:hover {
-  background: rgba(30, 41, 59, 0.95);
-  border-color: rgba(96, 165, 250, 0.4);
-  color: #60a5fa !important;
-  box-shadow: 0 8px 25px rgba(96, 165, 250, 0.2);
-}
 
-:global(.theme-dark) .quick-actions .ant-btn span {
-  color: inherit !important;
-}
+
 
 :global(.theme-dark) .custom-dropdown-content {
   background: #1e293b;
@@ -1371,17 +1368,7 @@ onMounted(() => {
   color: #94a3b8 !important;
 }
 
-:global(.theme-dark) .input-actions .ant-btn {
-  background: #334155;
-  color: #f1f5f9;
-  border-color: #475569;
-}
 
-:global(.theme-dark) .input-actions .ant-btn:hover {
-  background: #475569;
-  color: #60a5fa;
-  border-color: #60a5fa;
-}
 
 :global(.theme-dark) .app-grid,
 :global(.theme-dark) .featured-grid {

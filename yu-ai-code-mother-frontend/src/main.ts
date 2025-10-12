@@ -13,6 +13,7 @@ import 'highlight.js/styles/github.css'
 // 导入响应式样式
 import '@/assets/styles/responsive.css'
 import '@/assets/styles/theme.css'
+import '@/assets/styles/dark-mode.css'
 
 import '@/access'
 import { useThemeStore } from './stores/theme'

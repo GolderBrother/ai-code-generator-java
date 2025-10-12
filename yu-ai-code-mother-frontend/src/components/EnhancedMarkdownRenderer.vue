@@ -144,7 +144,6 @@ const props = withDefaults(defineProps<Props>(), {
   showSummary: false
 })
 
-
 // 配置 markdown-it 实例
 const md: MarkdownIt = new MarkdownIt({
   html: true,

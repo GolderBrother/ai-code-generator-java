@@ -279,19 +279,7 @@ const doLogout = async () => {
   border-bottom: none !important;
 }
 
-.ant-menu-horizontal .ant-menu-item {
-  color: var(--text) !important;
-  font-weight: 500;
-}
 
-.ant-menu-horizontal .ant-menu-item:hover {
-  color: var(--text) !important;
-}
-
-.ant-menu-horizontal .ant-menu-item-selected {
-  color: var(--text) !important;
-  border-bottom-color: var(--text) !important;
-}
 
 .user-login-status {
   display: flex;

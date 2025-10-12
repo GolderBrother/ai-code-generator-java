@@ -25,6 +25,7 @@
   --header-border: #e2e8f0;
 }
 
+html.theme-dark,
 [data-theme="dark"] {
   /* 语义色板（暗色） */
   --bg: #0b1220;                 /* 页面背景 */
@@ -55,7 +56,6 @@
 /* 应用基础 */
 html, body {
   background: var(--bg);
-  color: var(--text);
 }
 
 /* 供组件使用的通用类（可逐步替换硬编码颜色） */

@@ -1434,7 +1434,7 @@ onUnmounted(() => {
 }
 
 .messages-container {
-  flex: 0.9;
+  flex: 1;
   padding: 16px;
   overflow-y: auto;
   scroll-behavior: smooth;
@@ -1653,6 +1653,18 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
 }
+.input-toolbar,
+.input-toolbar :deep(.ant-btn),
+.input-toolbar :deep(.anticon),
+.input-toolbar .loading-icon {
+  color: #374151;
+}
+:global(.theme-dark) .input-toolbar,
+:global(.theme-dark) .input-toolbar :deep(.ant-btn),
+:global(.theme-dark) .input-toolbar :deep(.anticon),
+:global(.theme-dark) .input-toolbar .loading-icon {
+  color: #e5e7eb;
+}
 
 .toolbar-left {
   display: flex;
@@ -1798,16 +1810,9 @@ onUnmounted(() => {
 :global(.theme-dark) .message-input::placeholder {
   color: #94a3b8 !important;
 }
-:global(.theme-dark) .toolbar-btn {
-  color: #94a3b8 !important;
-}
-:global(.theme-dark) .toolbar-btn:hover:not(:disabled) {
-  color: #60a5fa !important;
-  background: rgba(96, 165, 250, 0.15) !important;
-}
-:global(.theme-dark) .toolbar-btn:disabled {
-  color: #64748b !important;
-}
+
+
+
 :global(.theme-dark) .send-btn:disabled {
   background: #475569 !important;
   border-color: #475569 !important;
