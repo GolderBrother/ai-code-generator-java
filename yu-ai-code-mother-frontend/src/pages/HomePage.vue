@@ -75,7 +75,7 @@ const deleteLoading = ref(false)
 
 // 设置提示词
 const setPrompt = (prompt: string) => {
-  userPrompt.value = prompt
+  userInput.value = prompt
 }
 
 // 优化提示词功能已移除
