@@ -383,7 +383,7 @@
               </div>
               <div style="font-size: 12px; color: #666">{{ v.createdTime }}</div>
               <div style="font-size: 12px; color: #666" v-if="v.deployUrl">
-                部署：<a :href="v.deployUrl" target="_blank">打开</a>
+                部署：<a :href="normalizeDeployUrl(v.deployUrl)" target="_blank">打开</a>
               </div>
             </div>
             <div>
@@ -1134,6 +1134,24 @@ const deployApp = async () => {
 const openInNewTab = () => {
   if (previewUrl.value) {
     window.open(previewUrl.value, '_blank')
+  }
+}
+
+// 标准化部署URL，确保使用当前origin
+const normalizeDeployUrl = (url: string) => {
+  if (!url) return url
+  
+  if (url.startsWith('http')) {
+    // 完整URL，提取路径并使用当前origin
+    try {
+      const urlObj = new URL(url)
+      return `${window.location.origin}${urlObj.pathname}`
+    } catch {
+      return url
+    }
+  } else {
+    // 相对路径，直接拼接
+    return `${window.location.origin}${url}`
   }
 }
 
