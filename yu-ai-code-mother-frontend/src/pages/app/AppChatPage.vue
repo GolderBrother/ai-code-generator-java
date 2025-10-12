@@ -1107,7 +1107,16 @@ const deployApp = async () => {
 
     if (res.data.code === 0 && res.data.data) {
       // 后端返回的是完整的部署URL，直接使用
-      deployUrl.value = res.data.data
+      // 如果后端返回的是完整URL，直接使用；如果是相对路径，则拼接当前origin
+      const backendUrl = res.data.data
+      if (backendUrl.startsWith('http')) {
+        // 后端返回完整URL，但需要替换为当前前端的origin
+        const url = new URL(backendUrl)
+        deployUrl.value = `${window.location.origin}${url.pathname}`
+      } else {
+        // 后端返回相对路径，直接拼接
+        deployUrl.value = `${window.location.origin}${backendUrl}`
+      }
       deployModalVisible.value = true
       message.success('部署成功')
     } else {
@@ -1131,7 +1140,8 @@ const openInNewTab = () => {
 // 打开部署的网站
 const openDeployedSite = () => {
   if (deployUrl.value) {
-    window.open(deployUrl.value, '_blank')
+    const relative = deployUrl.value.replace(/^https?:\/\/[^/]+/, '')
+    window.open(relative, '_blank')
   }
 }
 
