@@ -219,11 +219,11 @@ const doLogout = async () => {
   left: 0;
   right: 0;
   z-index: 1000;
-  background: rgba(255, 255, 255, 0.95) !important;
+  background: var(--header-bg) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--header-border);
   padding: 0 !important;
   height: 64px !important;
   line-height: 64px !important;
@@ -238,11 +238,11 @@ const doLogout = async () => {
 }
 
 .scroll {
-  background: rgba(255, 255, 255, 0.98) !important;
+  background: var(--header-bg) !important;
   backdrop-filter: blur(25px) !important;
   -webkit-backdrop-filter: blur(25px) !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
-  border-bottom: 1px solid #cbd5e1 !important;
+  border-bottom: 1px solid var(--header-border) !important;
   transform: translateY(0) !important;
 }
 
@@ -266,7 +266,7 @@ const doLogout = async () => {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--text);
   letter-spacing: -0.5px;
   transition: font-size 0.3s ease;
 }
@@ -280,24 +280,24 @@ const doLogout = async () => {
 }
 
 .ant-menu-horizontal .ant-menu-item {
-  color: #1e293b !important;
+  color: var(--text) !important;
   font-weight: 500;
 }
 
 .ant-menu-horizontal .ant-menu-item:hover {
-  color: #1e293b !important;
+  color: var(--text) !important;
 }
 
 .ant-menu-horizontal .ant-menu-item-selected {
-  color: #1e293b !important;
-  border-bottom-color: #1e293b !important;
+  color: var(--text) !important;
+  border-bottom-color: var(--text) !important;
 }
 
 .user-login-status {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #1e293b;
+  color: var(--text);
   font-weight: 500;
 }
 
@@ -354,14 +354,14 @@ const doLogout = async () => {
 /* 桌面端 - 大屏幕 */
 @media (min-width: 1200px) {
   .header-container {
-    max-width: 1400px;
+    max-width: 1800px;
     padding: 0 32px;
   }
-  
+
   .site-title {
     font-size: 22px;
   }
-  
+
   .logo {
     height: 52px;
     width: 52px;
@@ -373,20 +373,20 @@ const doLogout = async () => {
   .header-container {
     padding: 0 24px;
   }
-  
+
   .site-title {
     font-size: 19px;
   }
-  
+
   .logo {
     height: 44px;
     width: 44px;
   }
-  
+
   .ant-menu-horizontal {
     font-size: 15px;
   }
-  
+
   .user-login-status {
     gap: 10px;
   }
@@ -433,7 +433,7 @@ const doLogout = async () => {
   .user-login-status {
     gap: 8px;
   }
-  
+
   .header-container {
     padding: 0 20px;
   }
@@ -480,11 +480,11 @@ const doLogout = async () => {
   .user-login-status {
     gap: 6px;
   }
-  
+
   .header-container {
     padding: 0 16px;
   }
-  
+
   /* 简化菜单项显示 */
   :deep(.ant-menu-horizontal .ant-menu-item) {
     padding: 0 8px;
@@ -524,15 +524,15 @@ const doLogout = async () => {
   .user-login-status {
     gap: 4px;
   }
-  
+
   .header-container {
     padding: 0 12px;
   }
-  
+
   :deep(.ant-menu-horizontal .ant-menu-item) {
     padding: 0 6px;
   }
-  
+
   .theme-btn {
     font-size: 16px;
   }
@@ -554,38 +554,19 @@ const doLogout = async () => {
   color: #f1f5f9;
 }
 
-:global(.theme-dark) .ant-menu-horizontal .ant-menu-item {
-  color: #94a3b8 !important;
-}
 
-:global(.theme-dark) .ant-menu-horizontal .ant-menu-item:hover {
-  color: #60a5fa !important;
-}
 
-:global(.theme-dark) .ant-menu-horizontal .ant-menu-item-selected {
-  color: #60a5fa !important;
-  border-bottom-color: #60a5fa !important;
-}
 
-:global(.theme-dark) .user-login-status,
-:global(.theme-dark) .user-login-status .ant-space,
-:global(.theme-dark) .user-login-status .ant-space span {
-  color: #f1f5f9;
-}
 
-:global(.theme-dark) .user-login-status a {
-  color: #f1f5f9;
-}
 
-:global(.theme-dark) .user-login-status .ant-btn-primary {
-  color: white;
-}
 
-:global(.theme-dark) .theme-btn {
-  color: #94a3b8;
-}
 
-:global(.theme-dark) .theme-btn:hover {
-  color: #60a5fa;
-}
+
+
+
+
+
+
+
+
 </style>

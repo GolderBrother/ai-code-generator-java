@@ -1,6 +1,8 @@
 package com.yupi.yuaicodemother.ai.tools;
 
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import com.yupi.yuaicodemother.constant.AppConstant;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
@@ -78,8 +80,20 @@ public class FileReadTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_FILE_READ;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         String relativeFilePath = arguments.getStr("relativeFilePath");
         return String.format("[工具调用] %s %s", getDisplayName(), relativeFilePath);
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        String relativeFilePath = arguments.getStr("relativeFilePath");
+        data.setFilePath(relativeFilePath);
+        data.setStatus("success");
     }
 } 

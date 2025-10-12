@@ -1,6 +1,8 @@
 package com.yupi.yuaicodemother.ai.tools;
 
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
@@ -45,8 +47,20 @@ public class ProjectCompleteTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_PROJECT_COMPLETE;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         String completionMessage = arguments.getStr("completionMessage");
         return String.format("[工具调用] %s: %s", getDisplayName(), completionMessage);
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        String completionMessage = arguments.getStr("completionMessage");
+        data.setStatus("success");
+        data.setExtraData(completionMessage);
     }
 }

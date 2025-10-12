@@ -3,6 +3,8 @@ package com.yupi.yuaicodemother.ai.tools;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import com.yupi.yuaicodemother.constant.AppConstant;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
@@ -140,11 +142,26 @@ public class FileDirReadTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_FILE_DIR_READ;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         String relativeDirPath = arguments.getStr("relativeDirPath");
         if (StrUtil.isEmpty(relativeDirPath)) {
             relativeDirPath = "根目录";
         }
         return String.format("[工具调用] %s %s", getDisplayName(), relativeDirPath);
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        String relativeDirPath = arguments.getStr("relativeDirPath");
+        if (StrUtil.isEmpty(relativeDirPath)) {
+            relativeDirPath = "根目录";
+        }
+        data.setFilePath(relativeDirPath);
+        data.setStatus("success");
     }
 } 

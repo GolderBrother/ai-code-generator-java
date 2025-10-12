@@ -9,10 +9,11 @@ export function useChatInput(opts: { onSend: (text: string, images: ImageItem[])
 
   const handleKeydown = (event: KeyboardEvent) => {
     if (event.key === 'Enter') {
-      if (event.ctrlKey || event.metaKey) {
-        event.preventDefault()
-        send()
+      if (event.shiftKey) {
+        return
       }
+      event.preventDefault()
+      send()
     }
   }
 

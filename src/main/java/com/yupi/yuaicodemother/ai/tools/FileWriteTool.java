@@ -2,6 +2,8 @@ package com.yupi.yuaicodemother.ai.tools;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import com.yupi.yuaicodemother.constant.AppConstant;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
@@ -110,6 +112,11 @@ public class FileWriteTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_FILE_WRITE;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         String relativeFilePath = arguments.getStr("relativeFilePath");
         String suffix = FileUtil.getSuffix(relativeFilePath);
@@ -120,5 +127,14 @@ public class FileWriteTool extends BaseTool {
                         %s
                         ```
                         """, getDisplayName(), relativeFilePath, suffix, content);
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        String relativeFilePath = arguments.getStr("relativeFilePath");
+        String content = arguments.getStr("content");
+        data.setFilePath(relativeFilePath);
+        data.setStatus("success");
+        data.setExtraData(content);
     }
 }

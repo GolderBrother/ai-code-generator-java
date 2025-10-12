@@ -1,6 +1,8 @@
 package com.yupi.yuaicodemother.ai.tools;
 
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import com.yupi.yuaicodemother.model.enums.VueTemplateTypeEnum;
 import com.yupi.yuaicodemother.service.VueTemplateService;
 import dev.langchain4j.agent.tool.P;
@@ -84,7 +86,18 @@ public class VueTemplateInitTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_VUE_TEMPLATE_INIT;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         return String.format("[工具调用] %s - 使用官方最新模板", getDisplayName());
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        data.setStatus("success");
+        data.setExtraData("使用官方最新模板");
     }
 }

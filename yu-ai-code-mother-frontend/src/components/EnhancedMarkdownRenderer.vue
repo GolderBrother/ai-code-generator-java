@@ -1,6 +1,6 @@
 <template>
   <div class="enhanced-markdown-content">
-    <!-- 渲染普通内容和代码块 -->
+    <!-- 渲染普通内容、代码块和工具消息 -->
     <template v-for="(block, index) in parsedBlocks" :key="index">
       <!-- 代码块 -->
       <EnhancedCodeBlock
@@ -10,6 +10,13 @@
         :filename="block.filename"
         :show-line-numbers="true"
         class="markdown-code-block"
+      />
+      <!-- 工具消息 -->
+      <MessageRenderer
+        v-else-if="block.type === 'tool'"
+        :type="block.messageType"
+        :data="block.data"
+        class="markdown-tool-message"
       />
       <!-- 普通内容 -->
       <div
@@ -97,6 +104,7 @@ import { message } from 'ant-design-vue'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import EnhancedCodeBlock from './EnhancedCodeBlock.vue'
+import MessageRenderer from './message/MessageRenderer.vue'
 import { FileTextOutlined, CopyOutlined } from '@ant-design/icons-vue'
 
 interface Props {
@@ -114,6 +122,12 @@ interface CodeBlock {
 interface TextBlock {
   type: 'text'
   content: string
+}
+
+interface ToolBlock {
+  type: 'tool'
+  messageType: string
+  data: any
 }
 
 interface SummaryData {
@@ -138,83 +152,98 @@ const md: MarkdownIt = new MarkdownIt({
   typographer: true,
 })
 
-// 检测并样式化工具调用消息
-const enhanceToolCallMessages = (htmlContent: string): string => {
-  // 处理 [选择工具] 格式
-  let enhancedContent = htmlContent.replace(
-    /\[选择工具\]\s*([^\n<]+)/g,
-    '<div class="tool-call-message"><span class="tool-call-icon">⚙️</span><span class="tool-call-text">正在使用工具：$1</span></div>'
-  )
-
-  // 处理 [工具调用] 读取文件 格式
-  enhancedContent = enhancedContent.replace(
-    /\[工具调用\]\s*读取文件\s*([^\n<]+)/g,
-    '<div class="file-read-message"><span class="file-read-icon">📄</span><span class="file-read-text">正在读取文件：<code class="file-path">$1</code></span></div>'
-  )
-
-  // 处理其他 [工具调用] 格式
-  enhancedContent = enhancedContent.replace(
-    /\[工具调用\]\s*([^\n<]+)/g,
-    '<div class="tool-call-message"><span class="tool-call-icon">⚙️</span><span class="tool-call-text">工具调用：$1</span></div>'
-  )
-
-  return enhancedContent
-}
-
 // 解析内容块
-const parsedBlocks = computed((): (CodeBlock | TextBlock)[] => {
-  const blocks: (CodeBlock | TextBlock)[] = []
+const parsedBlocks = computed((): (CodeBlock | TextBlock | ToolBlock)[] => {
+  const blocks: (CodeBlock | TextBlock | ToolBlock)[] = []
   const content = props.content
-
-  // 使用正则表达式匹配代码块
-  const codeBlockRegex = /```(\w+)?\s*(?:\n([^\n]*))?\n([\s\S]*?)```/g
-  let lastIndex = 0
-  let match
-
-  while ((match = codeBlockRegex.exec(content)) !== null) {
-    // 添加代码块前的文本
-    if (match.index > lastIndex) {
-      const textContent = content.slice(lastIndex, match.index).trim()
-      if (textContent) {
+  
+  const lines = content.split('\n')
+  let textBuffer: string[] = []
+  let inCodeBlock = false
+  let codeBuffer: string[] = []
+  let codeLanguage = ''
+  let codeFilename = ''
+  
+  const flushTextBuffer = () => {
+    if (textBuffer.length > 0) {
+      const text = textBuffer.join('\n').trim()
+      if (text) {
         blocks.push({
           type: 'text',
-          content: enhanceToolCallMessages(md.render(textContent))
+          content: md.render(text)
         })
       }
+      textBuffer = []
     }
-
-    // 解析代码块
-    const language = match[1] || ''
-    const firstLine = match[2] || ''
-    const codeContent = match[3] || ''
-
-    // 尝试从第一行提取文件名
-    let filename = ''
-    if (firstLine && (firstLine.includes('.') || firstLine.startsWith('//'))) {
-      filename = firstLine.replace(/^\/\/\s*/, '').trim()
-    }
-
-    blocks.push({
-      type: 'code',
-      content: codeContent,
-      language: language,
-      filename: filename || detectFilename(codeContent, language)
-    })
-
-    lastIndex = codeBlockRegex.lastIndex
   }
-
-  // 添加最后的文本内容
-  if (lastIndex < content.length) {
-    const textContent = content.slice(lastIndex).trim()
-    if (textContent) {
+  
+  const flushCodeBlock = () => {
+    if (codeBuffer.length > 0) {
+      const code = codeBuffer.join('\n')
       blocks.push({
-        type: 'text',
-        content: enhanceToolCallMessages(md.render(textContent))
+        type: 'code',
+        content: code,
+        language: codeLanguage,
+        filename: codeFilename || detectFilename(code, codeLanguage)
       })
+      codeBuffer = []
+      codeLanguage = ''
+      codeFilename = ''
     }
   }
-
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const trimmedLine = line.trim()
+    
+    if (trimmedLine.startsWith('{"') && trimmedLine.includes('"type":"tool_')) {
+      flushTextBuffer()
+      try {
+        const messageObj = JSON.parse(trimmedLine)
+        if (messageObj.type && messageObj.type.startsWith('tool_') && messageObj.data) {
+          blocks.push({
+            type: 'tool',
+            messageType: messageObj.type,
+            data: messageObj.data
+          })
+          console.log('[EnhancedMarkdownRenderer] 解析到工具消息:', messageObj.type, messageObj.data)
+        } else {
+          textBuffer.push(line)
+        }
+      } catch (e) {
+        console.warn('[EnhancedMarkdownRenderer] JSON解析失败:', e, trimmedLine.substring(0, 100))
+        textBuffer.push(line)
+      }
+      continue
+    }
+    
+    if (line.startsWith('```')) {
+      if (!inCodeBlock) {
+        flushTextBuffer()
+        inCodeBlock = true
+        const match = line.match(/```(\w+)?\s*(.*)/)
+        codeLanguage = match?.[1] || ''
+        const firstLineContent = match?.[2]?.trim() || ''
+        if (firstLineContent && (firstLineContent.includes('.') || firstLineContent.startsWith('//'))) {
+          codeFilename = firstLineContent.replace(/^\/\/\s*/, '').trim()
+        }
+      } else {
+        inCodeBlock = false
+        flushCodeBlock()
+      }
+      continue
+    }
+    
+    if (inCodeBlock) {
+      codeBuffer.push(line)
+    } else {
+      textBuffer.push(line)
+    }
+  }
+  
+  flushTextBuffer()
+  flushCodeBlock()
+  
   return blocks
 })
 
@@ -537,6 +566,10 @@ ${summaryData.value.deploymentSteps.map((step, index) => `${index + 1}. ${step}`
   margin: 1.2em 0;
 }
 
+.markdown-tool-message {
+  margin: 1em 0;
+}
+
 /* 生成总结报告样式 */
 .generation-summary {
   margin-top: 2em;
@@ -774,61 +807,6 @@ ${summaryData.value.deploymentSteps.map((step, index) => `${index + 1}. ${step}`
   height: auto;
   border-radius: 4px;
   margin: 0.5em 0;
-}
-
-/* 工具调用消息样式 */
-.markdown-text-block :deep(.tool-call-message) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-radius: 8px;
-  margin: 1em 0;
-  font-weight: 500;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-}
-
-.markdown-text-block :deep(.tool-call-icon) {
-  font-size: 16px;
-}
-
-.markdown-text-block :deep(.tool-call-text) {
-  font-size: 14px;
-}
-
-/* 文件读取消息样式 */
-.markdown-text-block :deep(.file-read-message) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  color: white;
-  border-radius: 8px;
-  margin: 1em 0;
-  font-weight: 500;
-  box-shadow: 0 2px 8px rgba(79, 172, 254, 0.3);
-}
-
-.markdown-text-block :deep(.file-read-icon) {
-  font-size: 16px;
-}
-
-.markdown-text-block :deep(.file-read-text) {
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.markdown-text-block :deep(.file-path) {
-  background: rgba(255, 255, 255, 0.2);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 12px;
 }
 
 .markdown-text-block :deep(hr) {

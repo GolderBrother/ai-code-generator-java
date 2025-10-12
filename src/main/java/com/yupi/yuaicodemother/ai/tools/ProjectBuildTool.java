@@ -1,6 +1,8 @@
 package com.yupi.yuaicodemother.ai.tools;
 
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import com.yupi.yuaicodemother.service.VueTemplateService;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
@@ -79,7 +81,18 @@ public class ProjectBuildTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_PROJECT_BUILD;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         return String.format("[工具调用] %s - 生成dist目录", getDisplayName());
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        data.setStatus("success");
+        data.setExtraData("生成dist目录");
     }
 }

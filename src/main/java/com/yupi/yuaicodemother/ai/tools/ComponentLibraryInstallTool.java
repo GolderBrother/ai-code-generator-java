@@ -1,6 +1,8 @@
 package com.yupi.yuaicodemother.ai.tools;
 
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import com.yupi.yuaicodemother.constant.AppConstant;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
@@ -156,8 +158,20 @@ public class ComponentLibraryInstallTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_COMPONENT_LIBRARY_INSTALL;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         String libraryName = arguments.getStr("libraryName", "未知组件库");
         return String.format("[工具调用] %s - 安装 %s", getDisplayName(), libraryName);
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        String libraryName = arguments.getStr("libraryName", "未知组件库");
+        data.setStatus("success");
+        data.setExtraData("安装 " + libraryName);
     }
 }

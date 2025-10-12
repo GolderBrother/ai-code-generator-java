@@ -379,17 +379,9 @@ const deleteApp = async (id: number | undefined) => {
   border-color: #d97706;
 }
 
-:deep(.ant-table-thead > tr > th) {
-  background-color: #f9fafb;
-  font-weight: 600;
-  color: #374151;
-}
 
 :deep(.ant-table-tbody > tr > td) {
   vertical-align: middle;
 }
 
-:deep(.ant-table-tbody > tr:hover > td) {
-  background-color: #f3f4f6 !important;
-}
 </style>

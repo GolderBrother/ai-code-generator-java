@@ -491,34 +491,10 @@ onMounted(() => {
   overflow: hidden;
 }
 
-:deep(.ant-table-thead > tr > th) {
-  background: #f9fafb !important;
-  font-weight: 600;
-  color: #374151;
-  padding: 16px;
-  border-bottom: 1px solid #e5e7eb;
-}
 
-:deep(.ant-table-tbody > tr > td) {
-  padding: 16px;
-  border-bottom: 1px solid #f3f4f6;
-  vertical-align: middle;
-}
 
-:deep(.ant-table-tbody > tr:last-child > td) {
-  border-bottom: none;
-}
 
-:deep(.ant-table-tbody > tr:hover > td) {
-  background: #f8fafc !important;
-}
 
-:deep(.ant-table-pagination) {
-  padding: 20px 24px;
-  margin: 0;
-  background: #f9fafb;
-  border-top: 1px solid #e5e7eb;
-}
 
 /* 响应式设计 */
 @media (max-width: 768px) {

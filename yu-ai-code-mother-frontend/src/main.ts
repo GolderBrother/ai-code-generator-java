@@ -12,16 +12,33 @@ import 'highlight.js/styles/github.css'
 
 // 导入响应式样式
 import '@/assets/styles/responsive.css'
+import '@/assets/styles/theme.css'
 
 import '@/access'
 import { useThemeStore } from './stores/theme'
 
-const app = createApp(App)
+const applyInitialTheme = () => {
+  try {
+    const saved = localStorage.getItem('theme-mode') as 'light' | 'dark' | 'system' | null
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    const dark = saved === 'dark' || (saved === 'system' ? prefersDark : false)
+    const root = document.documentElement
+    root.classList.toggle('theme-dark', !!dark)
+    root.classList.toggle('theme-light', !dark)
+    root.setAttribute('data-theme', dark ? 'dark' : 'light')
+  } catch {
+    const root = document.documentElement
+    root.setAttribute('data-theme', 'light')
+  }
+}
 
-app.use(createPinia())
+applyInitialTheme()
+
+const app = createApp(App)
+const pinia = createPinia()
+app.use(pinia)
 app.use(router)
 app.use(Antd)
-
 app.mount('#app')
 
 const themeStore = useThemeStore()

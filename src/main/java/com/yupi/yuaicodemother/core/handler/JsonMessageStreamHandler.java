@@ -112,32 +112,22 @@ public class JsonMessageStreamHandler {
                     String toolId = toolRequestMessage.getId();
                     String toolName = toolRequestMessage.getName();
                     
-                    // 验证工具调用参数
                     if (StrUtil.isBlank(toolId) || StrUtil.isBlank(toolName)) {
                         log.warn("工具调用参数不完整: toolId={}, toolName={}", toolId, toolName);
                         return "";
                     }
                     
-                    // 检查是否是第一次看到这个工具 ID
                     if (!seenToolIds.contains(toolId)) {
-                        // 第一次调用这个工具，记录 ID 并完整返回工具信息
                         seenToolIds.add(toolId);
-                        // 根据工具名称获取工具实例
                         BaseTool tool = toolManager.getTool(toolName);
                         if (tool != null) {
-                            // 返回格式化的工具调用信息
-                            String formattedResponse = tool.generateToolRequestResponse();
-                            // 同时保存格式化后的内容到聊天历史
-                            chatHistoryStringBuilder.append(formattedResponse);
-                            return formattedResponse;
+                            String fallbackResponse = tool.generateToolRequestResponse();
+                            chatHistoryStringBuilder.append(fallbackResponse);
                         } else {
                             log.warn("未找到工具: {}", toolName);
-                            return "";
                         }
-                    } else {
-                        // 不是第一次调用这个工具，直接返回空
-                        return "";
                     }
+                    return "";
                 }
                 case TOOL_EXECUTED -> {
                     ToolExecutedMessage toolExecutedMessage = JSONUtil.toBean(chunk, ToolExecutedMessage.class);
@@ -151,14 +141,16 @@ public class JsonMessageStreamHandler {
                     
                     try {
                         JSONObject jsonObject = JSONUtil.parseObj(arguments);
-                        // 根据工具名称获取工具实例
                         BaseTool tool = toolManager.getTool(toolName);
                         if (tool != null) {
-                            String result = tool.generateToolExecutedResult(jsonObject);
-                            // 输出前端和要持久化的内容
-                            String output = String.format("\n\n%s\n\n", result);
+                            String structuredMessage = tool.generateStructuredMessage(jsonObject);
+                            
+                            log.info("[TOOL_EXECUTED] 返回结构化消息: {}", structuredMessage);
+                            
+                            String fallbackResult = tool.generateToolExecutedResult(jsonObject);
+                            String output = String.format("\n\n%s\n\n", fallbackResult);
                             chatHistoryStringBuilder.append(output);
-                            return output;
+                            return "\n\n" + structuredMessage + "\n\n";
                         } else {
                             log.warn("未找到工具: {}", toolName);
                             return "";

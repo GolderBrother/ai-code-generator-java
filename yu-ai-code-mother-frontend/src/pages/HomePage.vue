@@ -65,7 +65,7 @@ const featuredAppsPage = reactive({
 const customDropdownVisible = ref(false)
 const customAppForm = reactive({
   appName: '',
-  appType: ''
+  appType: 'HTML'
 })
 
 // 删除确认弹窗
@@ -96,7 +96,7 @@ const confirmCustomApp = () => {
 const cancelCustomApp = () => {
   customDropdownVisible.value = false
   customAppForm.appName = ''
-  customAppForm.appType = ''
+  customAppForm.appType = 'HTML'
 }
 
 
@@ -681,7 +681,7 @@ onMounted(() => {
   font-size: 20px;
   margin: 0;
   opacity: 0.8;
-  color: #64748b;
+  color: var(--text-muted);
   position: relative;
   z-index: 2;
 }
@@ -849,7 +849,7 @@ onMounted(() => {
   font-size: 32px;
   font-weight: 600;
   margin-bottom: 32px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 /* 我的作品网格 */
@@ -880,18 +880,18 @@ onMounted(() => {
 /* 桌面端 - 大屏幕 */
 @media (min-width: 1200px) {
   .container {
-    max-width: 1400px;
+    max-width: 1800px;
     padding: 24px;
   }
-  
+
   .hero-title {
     font-size: 64px;
   }
-  
+
   .hero-description {
     font-size: 22px;
   }
-  
+
   .app-grid,
   .featured-grid {
     grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
@@ -904,26 +904,26 @@ onMounted(() => {
     max-width: 100%;
     padding: 20px;
   }
-  
+
   .hero-title {
     font-size: 48px;
   }
-  
+
   .hero-description {
     font-size: 18px;
   }
-  
+
   .app-grid,
   .featured-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 20px;
   }
-  
+
   .quick-actions {
     flex-wrap: wrap;
     gap: 10px;
   }
-  
+
   .quick-actions .ant-btn {
     font-size: 14px;
     padding: 6px 16px;
@@ -955,7 +955,7 @@ onMounted(() => {
     flex-wrap: wrap;
     gap: 8px;
   }
-  
+
   .quick-actions .ant-btn {
     font-size: 13px;
     padding: 6px 14px;
@@ -965,7 +965,7 @@ onMounted(() => {
     margin: 0 auto 20px;
     max-width: 90%;
   }
-  
+
   .prompt-input {
     font-size: 16px;
     padding: 16px 50px 16px 16px;
@@ -974,7 +974,7 @@ onMounted(() => {
   .hero-section {
     padding: 50px 0 45px;
   }
-  
+
   .section-title {
     font-size: 28px;
   }
@@ -998,50 +998,50 @@ onMounted(() => {
   .hero-section {
     padding: 40px 0 35px;
   }
-  
+
   .app-grid,
   .featured-grid {
     grid-template-columns: 1fr;
     gap: 12px;
   }
-  
+
   .quick-actions {
     flex-direction: column;
     align-items: center;
     gap: 8px;
   }
-  
+
   .quick-actions .ant-btn {
     width: 100%;
     max-width: 280px;
     font-size: 14px;
     padding: 10px 16px;
   }
-  
+
   .input-section {
     max-width: 100%;
   }
-  
+
   .prompt-input {
     font-size: 16px;
     padding: 14px 45px 14px 14px;
     rows: 3;
   }
-  
+
   .section-title {
     font-size: 24px;
   }
-  
+
   .input-bottom {
     bottom: 8px;
     left: 8px;
   }
-  
+
   .input-actions {
     bottom: 8px;
     right: 8px;
   }
-  
+
   .action-btn {
     width: 28px;
     height: 28px;
@@ -1054,28 +1054,28 @@ onMounted(() => {
   .container {
     padding: 8px;
   }
-  
+
   .hero-title {
     font-size: 28px;
   }
-  
+
   .hero-description {
     font-size: 14px;
   }
-  
+
   .hero-section {
     padding: 30px 0 25px;
   }
-  
+
   .section-title {
     font-size: 20px;
   }
-  
+
   .quick-actions .ant-btn {
     font-size: 13px;
     padding: 8px 12px;
   }
-  
+
   .prompt-input {
     padding: 12px 40px 12px 12px;
   }
@@ -1203,7 +1203,7 @@ onMounted(() => {
 .delete-message p {
   margin: 0 0 8px 0;
   font-size: 14px;
-  color: #1a202c;
+  color: var(--text);
 }
 
 .delete-warning {
@@ -1289,14 +1289,18 @@ onMounted(() => {
 :global(.theme-dark) .quick-actions .ant-btn {
   background: rgba(30, 41, 59, 0.85);
   border: 1px solid rgba(96, 165, 250, 0.25);
-  color: #94a3b8;
+  color: #94a3b8 !important;
 }
 
 :global(.theme-dark) .quick-actions .ant-btn:hover {
   background: rgba(30, 41, 59, 0.95);
   border-color: rgba(96, 165, 250, 0.4);
-  color: #60a5fa;
+  color: #60a5fa !important;
   box-shadow: 0 8px 25px rgba(96, 165, 250, 0.2);
+}
+
+:global(.theme-dark) .quick-actions .ant-btn span {
+  color: inherit !important;
 }
 
 :global(.theme-dark) .custom-dropdown-content {
@@ -1365,5 +1369,22 @@ onMounted(() => {
 
 :global(.theme-dark) .delete-warning {
   color: #94a3b8 !important;
+}
+
+:global(.theme-dark) .input-actions .ant-btn {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+:global(.theme-dark) .input-actions .ant-btn:hover {
+  background: #475569;
+  color: #60a5fa;
+  border-color: #60a5fa;
+}
+
+:global(.theme-dark) .app-grid,
+:global(.theme-dark) .featured-grid {
+  /* 确保卡片在暗色模式下也正常显示 */
 }
 </style>

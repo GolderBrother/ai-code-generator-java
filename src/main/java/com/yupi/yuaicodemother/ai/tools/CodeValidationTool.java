@@ -2,6 +2,8 @@ package com.yupi.yuaicodemother.ai.tools;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -133,7 +135,18 @@ public class CodeValidationTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_CODE_VALIDATION;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         return String.format("[工具调用] %s 验证代码语法", getDisplayName());
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        data.setStatus("success");
+        data.setExtraData("验证代码语法");
     }
 }

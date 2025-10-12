@@ -1,0 +1,69 @@
+:root {
+  /* 语义色板（亮色） */
+  --bg: #ffffff;
+  --bg-muted: #f7f8fa;
+  --bg-container: #ffffff;
+
+  --text: #1f2328;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --border: #e5e7eb;
+  --border-secondary: #f1f5f9;
+
+  --primary: #6366f1;           /* 品牌主色（紫蓝） */
+  --primary-contrast-text: #ffffff;
+
+  --accent: #8b5cf6;
+  --focus-ring: rgba(99, 102, 241, 0.25);
+
+  --card-shadow: rgba(99, 102, 241, 0.08);
+  --overlay: rgba(255,255,255,0.95);
+
+  /* 头部/侧栏 */
+  --header-bg: rgba(255, 255, 255, 0.95);
+  --header-border: #e2e8f0;
+}
+
+[data-theme="dark"] {
+  /* 语义色板（暗色） */
+  --bg: #0b1220;                 /* 页面背景 */
+  --bg-muted: #0f172a;
+  --bg-container: #0b1220;
+
+  --text: #e5e7eb;               /* 主文本 */
+  --text-secondary: #cbd5e1;     /* 次文本 */
+  --text-muted: #94a3b8;
+
+  --border: #334155;
+  --border-secondary: #1f2937;
+
+  --primary: #60a5fa;            /* 暗色下提升亮度 */
+  --primary-contrast-text: #0b1220;
+
+  --accent: #a78bfa;
+  --focus-ring: rgba(96, 165, 250, 0.25);
+
+  --card-shadow: rgba(96, 165, 250, 0.12);
+  --overlay: rgba(15, 23, 42, 0.85);
+
+  /* 头部/侧栏 */
+  --header-bg: rgba(15, 23, 42, 0.85);
+  --header-border: #334155;
+}
+
+/* 应用基础 */
+html, body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* 供组件使用的通用类（可逐步替换硬编码颜色） */
+.token-text { color: var(--text); }
+.token-text-secondary { color: var(--text-secondary); }
+.token-border { border-color: var(--border); }
+.token-bg { background: var(--bg); }
+.token-bg-muted { background: var(--bg-muted); }
+.token-container { background: var(--bg-container); }
+.token-primary { color: var(--primary); }
+.token-header-bg { background: var(--header-bg); }

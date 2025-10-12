@@ -12,13 +12,8 @@ const { isDark } = storeToRefs(themeStore)
   <a-config-provider :theme="{
       algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
       token: {
-        colorBgBase: isDark ? '#0f172a' : '#ffffff',
-        colorTextBase: isDark ? '#e5e7eb' : '#1f2328',
-        colorText: isDark ? '#e5e7eb' : '#1f2328',
-        colorTextSecondary: isDark ? '#cbd5e1' : '#475569',
-        colorBorder: isDark ? '#334155' : '#e5e7eb',
-        colorBorderSecondary: isDark ? '#1f2937' : '#f1f5f9',
-        colorBgContainer: isDark ? '#0b1220' : '#ffffff'
+        colorPrimary: '#6366f1',
+        borderRadius: 8
       }
     }">
     <BasicLayout />
@@ -44,13 +39,13 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  color: #1e293b;
-  transition: background-color 0.5s ease, color 0.5s ease;
+  color: var(--text);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 html.theme-dark body {
-  background-color: #0b1220;
-  color: #e5e7eb;
+  background-color: var(--bg);
+  color: var(--text);
 }
 
 
@@ -58,100 +53,42 @@ html.theme-dark a {
   color: #93c5fd;
 }
 
-html.theme-dark .ant-typography,
-html.theme-dark .ant-form,
-html.theme-dark .ant-input,
-html.theme-dark .ant-select,
-html.theme-dark .ant-pagination,
-html.theme-dark .ant-table,
-html.theme-dark .ant-card,
-html.theme-dark .ant-modal,
-html.theme-dark .ant-dropdown,
-html.theme-dark .ant-descriptions,
-html.theme-dark .ant-list,
-html.theme-dark .ant-statistic,
-html.theme-dark .ant-result,
-html.theme-dark .ant-btn,
-html.theme-dark .ant-menu,
-html.theme-dark .ant-dropdown-menu,
-html.theme-dark .ant-tabs,
-html.theme-dark .ant-collapse,
-html.theme-dark .ant-message {
+html.theme-dark,
+html.theme-dark body {
   color: #e5e7eb;
 }
 
-html.theme-dark .ant-input::placeholder,
-html.theme-dark .ant-select-selection-placeholder {
-  color: #64748b;
-}
 
-html.theme-dark .ant-form-item-label > label {
-  color: #f1f5f9;
-}
 
-html.theme-dark .ant-btn-default,
-html.theme-dark .ant-btn {
-  background: rgba(30, 41, 59, 0.8);
-  border-color: #334155;
-  color: #e5e7eb;
-}
 
-html.theme-dark .ant-btn-default:hover,
-html.theme-dark .ant-btn:hover {
-  background: rgba(30, 41, 59, 1);
-  border-color: #475569;
-  color: #f1f5f9;
-}
 
-html.theme-dark .ant-btn-primary {
-  color: white;
-}
 
-html.theme-dark .ant-btn-primary:hover {
-  color: white;
-}
 
-html.theme-dark .ant-pagination-item {
-  background: rgba(30, 41, 59, 0.8);
-  border-color: #334155;
-  color: #e5e7eb;
-}
 
-html.theme-dark .ant-pagination-item:hover {
-  border-color: #60a5fa;
-  color: #60a5fa;
-}
 
-html.theme-dark .ant-pagination-item-active {
-  background: #60a5fa;
-  border-color: #60a5fa;
-  color: white;
-}
 
-html.theme-dark .ant-pagination-item-link {
-  background: rgba(30, 41, 59, 0.8);
-  border-color: #334155;
-  color: #e5e7eb;
-}
 
-html.theme-dark .ant-pagination-item-link:hover {
-  border-color: #60a5fa;
-  color: #60a5fa;
-}
 
-html.theme-dark .ant-pagination-options-quick-jumper input {
-  background: #334155;
-  border-color: #475569;
-  color: #f1f5f9;
-}
 
-html.theme-dark .ant-divider {
-  border-color: #334155;
-}
 
-html.theme-dark .ant-empty-description {
-  color: #94a3b8;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 html {
   overflow-x: hidden;
