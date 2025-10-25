@@ -48,3 +48,6 @@ yu-ai-code-mother-backend/package.json
 yu-ai-code-mother-backend/yarn.lock
 yu-ai-code-mother-backend/pnpm-lock.yaml
 yu-ai-code-mother-backend/pnpm-workspace.yaml
+
+example
+*.md

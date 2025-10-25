@@ -26,4 +26,14 @@ public class UserRegisterRequest implements Serializable {
      * 确认密码
      */
     private String checkPassword;
+
+    /**
+     * 邮箱（可选）
+     */
+    private String email;
+
+    /**
+     * 邮箱验证码（当使用邮箱注册时必填）
+     */
+    private String emailCode;
 }

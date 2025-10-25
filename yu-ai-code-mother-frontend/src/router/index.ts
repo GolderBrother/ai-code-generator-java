@@ -13,8 +13,19 @@ import UserAddPage from '@/pages/admin/UserAddPage.vue'
 import UserEditPage from '@/pages/admin/UserEditPage.vue'
 import AppManagePage from '@/pages/admin/AppManagePage.vue'
 import AppChatPage from '@/pages/app/AppChatPage.vue'
+// import AppChatPage from '@/pages/app/AppChatPage_old.vue'
 import AppEditPage from '@/pages/app/AppEditPage.vue'
 import ChatManagePage from "@/pages/admin/ChatManagePage.vue";
+// 文档页面
+import QuickStartDoc from '@/pages/docs/QuickStartDoc.vue'
+import APIDoc from '@/pages/docs/APIDoc.vue'
+import FAQDoc from '@/pages/docs/FAQDoc.vue'
+// 用户相关页面
+import UserResetPasswordPage from '@/pages/user/UserResetPasswordPage.vue'
+// 积分相关页面
+import SignInPage from '@/pages/points/SignInPage.vue'
+import InvitePage from '@/pages/points/InvitePage.vue'
+import PointsDetailPage from '@/pages/points/PointsDetailPage.vue'
 // 版本管理页面按需加载
 const AppVersionsPage = () => import('@/pages/app/AppVersionsPage.vue')
 
@@ -105,6 +116,41 @@ const router = createRouter({
       path: '/app/:id/versions',
       name: '版本管理',
       component: AppVersionsPage,
+    },
+    {
+      path: '/docs/quick-start',
+      name: '快速开始文档',
+      component: QuickStartDoc,
+    },
+    {
+      path: '/docs/api',
+      name: 'API文档',
+      component: APIDoc,
+    },
+    {
+      path: '/docs/faq',
+      name: '常见问题',
+      component: FAQDoc,
+    },
+    {
+      path: '/user/reset-password',
+      name: '重置密码',
+      component: UserResetPasswordPage,
+    },
+    {
+      path: '/points/sign-in',
+      name: '每日签到',
+      component: SignInPage,
+    },
+    {
+      path: '/points/invite',
+      name: '邀请好友',
+      component: InvitePage,
+    },
+    {
+      path: '/points/detail',
+      name: '积分明细',
+      component: PointsDetailPage,
     },
   ],
 })

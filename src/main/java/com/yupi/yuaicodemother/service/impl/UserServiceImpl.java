@@ -16,6 +16,7 @@ import com.yupi.yuaicodemother.model.vo.LoginUserVO;
 import com.yupi.yuaicodemother.model.vo.UserVO;
 import com.yupi.yuaicodemother.service.UserService;
 import com.yupi.yuaicodemother.service.PointsService;
+import com.yupi.yuaicodemother.service.VerificationCodeService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
@@ -39,6 +40,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Resource
     private PointsService pointsService;
+
+    @Resource
+    private VerificationCodeService verificationCodeService;
 
     @Override
     public long userRegister(String userAccount, String userPassword, String checkPassword) {
@@ -266,6 +270,125 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setUserPassword(encryptPassword);
         
         return this.updateById(user);
+    }
+
+    @Override
+    public long emailRegister(String email, String emailCode, String userPassword, String checkPassword) {
+        // 1. 校验参数
+        if (StrUtil.hasBlank(email, emailCode, userPassword, checkPassword)) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "参数为空");
+        }
+        
+        // 2. 验证邮箱格式
+        if (!email.matches("^[a-zA-Z0-9_-]+@[a-zA-Z0-9_-]+(\\.[a-zA-Z0-9_-]+)+$")) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "邮箱格式不正确");
+        }
+        
+        // 3. 验证密码
+        if (userPassword.length() < 8 || checkPassword.length() < 8) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "密码长度过短");
+        }
+        if (!userPassword.equals(checkPassword)) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "两次输入的密码不一致");
+        }
+        
+        // 4. 先查询邮箱是否已被注册(避免验证码被提前消费)
+        QueryWrapper queryWrapper = new QueryWrapper();
+        queryWrapper.eq("email", email);
+        long count = this.mapper.selectCountByQuery(queryWrapper);
+        if (count > 0) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "该邮箱已被注册");
+        }
+        
+        // 5. 验证邮箱验证码(放在最后验证,避免验证码被提前删除)
+        boolean isValid = verificationCodeService.verifyCode(email, emailCode);
+        if (!isValid) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "验证码错误或已过期");
+        }
+        
+        // 6. 加密密码
+        String encryptPassword = getEncryptPassword(userPassword);
+        
+        // 7. 创建用户，插入数据库
+        User user = new User();
+        // 使用邮箱前缀作为账号
+        String userAccount = email.substring(0, email.indexOf("@"));
+        // 如果账号已存在，添加随机后缀
+        QueryWrapper accountQueryWrapper = new QueryWrapper();
+        accountQueryWrapper.eq("userAccount", userAccount);
+        if (this.mapper.selectCountByQuery(accountQueryWrapper) > 0) {
+            userAccount = userAccount + "_" + System.currentTimeMillis() % 10000;
+        }
+        
+        user.setUserAccount(userAccount);
+        user.setEmail(email);
+        user.setUserPassword(encryptPassword);
+        user.setUserName(userAccount);
+        user.setUserRole(UserRoleEnum.USER.getValue());
+        user.setPoints(30); // 注册送30积分
+        user.setInviteCode(generateInviteCode()); // 生成邀请码
+        
+        boolean saveResult = this.save(user);
+        if (!saveResult) {
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "注册失败，数据库错误");
+        }
+        
+        // 8. 添加注册积分记录
+        pointsService.addPointsRecord(user.getId(), "用户注册", 30, "REGISTER", null);
+        
+        // 9. 删除已使用的验证码
+        verificationCodeService.deleteCode(email);
+        
+        return user.getId();
+    }
+
+    @Override
+    public boolean resetPassword(String userEmail, String emailCode, String newPassword, String checkPassword) {
+        // 1. 校验参数
+        if (StrUtil.hasBlank(userEmail, emailCode, newPassword, checkPassword)) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "参数错误");
+        }
+
+        // 2. 校验邮箱格式
+        if (!userEmail.matches("^[a-zA-Z0-9_-]+@[a-zA-Z0-9_-]+(\\.[a-zA-Z0-9_-]+)+$")) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "邮箱格式不正确");
+        }
+
+        // 3. 验证邮箱验证码
+        boolean codeValid = verificationCodeService.verifyCode(userEmail, emailCode);
+        if (!codeValid) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "验证码错误或已过期");
+        }
+
+        // 4. 验证两次密码是否一致
+        if (!newPassword.equals(checkPassword)) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "两次输入的密码不一致");
+        }
+
+        // 5. 验证密码长度
+        if (newPassword.length() < 8 || newPassword.length() > 20) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "密码长度必须在8-20位之间");
+        }
+
+        // 6. 查询用户是否存在
+        QueryWrapper queryWrapper = QueryWrapper.create();
+        queryWrapper.eq("email", userEmail);
+        User user = this.mapper.selectOneByQuery(queryWrapper);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "该邮箱未注册");
+        }
+
+        // 7. 加密新密码
+        String encryptPassword = getEncryptPassword(newPassword);
+
+        // 8. 更新用户密码
+        user.setUserPassword(encryptPassword);
+        boolean result = this.updateById(user);
+        if (!result) {
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "密码重置失败");
+        }
+
+        return true;
     }
 
     /**

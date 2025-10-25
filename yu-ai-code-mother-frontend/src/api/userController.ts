@@ -173,3 +173,23 @@ export async function changeUserPassword(body: { newPassword: string }, options?
     ...(options || {}),
   })
 }
+
+/** 重置密码 POST /user/reset-password */
+export async function resetPassword(
+  body: {
+    userEmail: string
+    emailCode: string
+    newPassword: string
+    checkPassword: string
+  },
+  options?: { [key: string]: any }
+) {
+  return request<API.BaseResponseBoolean>('/user/reset-password', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    data: body,
+    ...(options || {}),
+  })
+}

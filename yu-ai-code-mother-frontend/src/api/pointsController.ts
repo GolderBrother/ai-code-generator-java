@@ -39,3 +39,24 @@ export const pointsApi = {
     return request.get('/points/rules')
   }
 }
+
+/**
+ * 获取积分概览
+ */
+export const getPointsOverview = () => {
+  return request.get('/points/overview')
+}
+
+/**
+ * 获取积分记录
+ */
+export const getPointsRecords = (params?: { type?: string }) => {
+  return request.get('/points/records', { params })
+}
+
+/**
+ * 获取当前积分
+ */
+export const getCurrentPoints = () => {
+  return request.get('/points/current')
+}

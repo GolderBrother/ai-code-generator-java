@@ -58,6 +58,19 @@ public class UserController {
     @PostMapping("/register")
     public BaseResponse<Long> userRegister(@RequestBody UserRegisterRequest userRegisterRequest) {
         ThrowUtils.throwIf(userRegisterRequest == null, ErrorCode.PARAMS_ERROR);
+        
+        String email = userRegisterRequest.getEmail();
+        String emailCode = userRegisterRequest.getEmailCode();
+        
+        // 如果提供了邮箱和验证码，使用邮箱注册
+        if (email != null && !email.trim().isEmpty() && emailCode != null && !emailCode.trim().isEmpty()) {
+            String userPassword = userRegisterRequest.getUserPassword();
+            String checkPassword = userRegisterRequest.getCheckPassword();
+            long result = userService.emailRegister(email, emailCode, userPassword, checkPassword);
+            return ResultUtils.success(result);
+        }
+        
+        // 否则使用账号密码注册
         String userAccount = userRegisterRequest.getUserAccount();
         String userPassword = userRegisterRequest.getUserPassword();
         String checkPassword = userRegisterRequest.getCheckPassword();
@@ -282,6 +295,21 @@ public class UserController {
         
         // 修改密码
         boolean result = userService.changeUserPassword(loginUser.getId(), newPassword);
+        return ResultUtils.success(result);
+    }
+
+    /**
+     * 重置密码（通过邮箱验证码）
+     */
+    @PostMapping("/reset-password")
+    public BaseResponse<Boolean> resetPassword(@RequestBody UserResetPasswordRequest resetPasswordRequest) {
+        ThrowUtils.throwIf(resetPasswordRequest == null, ErrorCode.PARAMS_ERROR);
+        String userEmail = resetPasswordRequest.getUserEmail();
+        String emailCode = resetPasswordRequest.getEmailCode();
+        String newPassword = resetPasswordRequest.getNewPassword();
+        String checkPassword = resetPasswordRequest.getCheckPassword();
+
+        boolean result = userService.resetPassword(userEmail, emailCode, newPassword, checkPassword);
         return ResultUtils.success(result);
     }
 }

@@ -437,6 +437,15 @@ onMounted(() => {
           "
           >作品展示网站</a-button
         >
+        <a-button
+          type="default"
+          @click="
+            setPrompt(
+              '创建一个功能完整的待办事项列表单文件应用，包含添加任务、标记完成、删除任务和本地存储功能。',
+            )
+          "
+          >待办事项列表</a-button
+        >
       </div>
 
       <!-- 我的作品 -->

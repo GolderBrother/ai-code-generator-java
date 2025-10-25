@@ -58,6 +58,17 @@
                       <UserOutlined />
                       个人中心
                     </a-menu-item>
+                    <a-menu-divider />
+                    <a-menu-item @click="router.push('/points/detail')">
+                      💰 积分明细
+                    </a-menu-item>
+                    <a-menu-item @click="router.push('/points/sign-in')">
+                      ✍️ 每日签到
+                    </a-menu-item>
+                    <a-menu-item @click="router.push('/points/invite')">
+                      👥 邀请好友
+                    </a-menu-item>
+                    <a-menu-divider />
                     <a-menu-item @click="doLogout">
                       <LogoutOutlined />
                       退出登录
@@ -91,6 +102,7 @@ import {
   UserOutlined,
   AppstoreOutlined,
   TeamOutlined,
+  FileTextOutlined,
 } from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
@@ -143,6 +155,52 @@ const originItems = [
     icon: () => h(RocketOutlined),
     label: '快速上手',
     title: '快速上手',
+  },
+  {
+    key: 'docs',
+    icon: () => h(FileTextOutlined),
+    label: '使用文档',
+    title: '使用文档',
+    children: [
+      {
+        key: '/docs/quick-start',
+        label: '快速开始',
+        title: '快速开始',
+      },
+      {
+        key: '/docs/api',
+        label: 'API文档',
+        title: 'API文档',
+      },
+      {
+        key: '/docs/faq',
+        label: '常见问题',
+        title: '常见问题',
+      },
+    ],
+  },
+  {
+    key: 'points',
+    icon: () => h('span', '💰'),
+    label: '积分中心',
+    title: '积分中心',
+    children: [
+      {
+        key: '/points/sign-in',
+        label: '每日签到',
+        title: '每日签到',
+      },
+      {
+        key: '/points/invite',
+        label: '邀请好友',
+        title: '邀请好友',
+      },
+      {
+        key: '/points/detail',
+        label: '积分明细',
+        title: '积分明细',
+      },
+    ],
   },
   // 管理员菜单
   {

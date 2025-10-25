@@ -101,8 +101,13 @@
             </a-form-item>
 
             <div class="form-footer">
-              <span>还没有账号？</span>
-              <RouterLink to="/user/register" class="register-link">立即注册</RouterLink>
+              <div class="footer-links">
+                <RouterLink to="/user/reset-password" class="forgot-link">忘记密码？</RouterLink>
+              </div>
+              <div class="footer-register">
+                <span>还没有账号？</span>
+                <RouterLink to="/user/register" class="register-link">立即注册</RouterLink>
+              </div>
             </div>
           </a-form>
         </div>
@@ -296,8 +301,27 @@ const handleSubmit = async (values: any) => {
 }
 
 .form-footer {
-  text-align: center;
   margin-top: 24px;
+}
+
+.footer-links {
+  text-align: right;
+  margin-bottom: 16px;
+}
+
+.forgot-link {
+  color: #6366f1;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
+.footer-register {
+  text-align: center;
   color: #6b7280;
   font-size: 14px;
 }

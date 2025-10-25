@@ -46,6 +46,22 @@
           <h2 class="form-title">创建账号</h2>
           <p class="form-subtitle">注册新的管理账号</p>
 
+          <!-- 注册方式切换 -->
+          <div class="register-type-tabs">
+            <div
+              :class="['tab-item', { active: registerType === 'account' }]"
+              @click="registerType = 'account'"
+            >
+              账号注册
+            </div>
+            <div
+              :class="['tab-item', { active: registerType === 'email' }]"
+              @click="registerType = 'email'"
+            >
+              邮箱注册
+            </div>
+          </div>
+
           <a-form
             :model="formState"
             name="register"
@@ -53,21 +69,73 @@
             @finish="handleSubmit"
             class="register-form"
           >
-            <a-form-item
-              name="userAccount"
-              :rules="[{ required: true, message: '请输入账号' }]"
-            >
-              <a-input
-                v-model:value="formState.userAccount"
-                placeholder="请输入账号"
-                size="large"
-                class="form-input"
+            <!-- 账号注册 -->
+            <template v-if="registerType === 'account'">
+              <a-form-item
+                name="userAccount"
+                :rules="[{ required: true, message: '请输入账号' }]"
               >
-                <template #prefix>
-                  <UserOutlined class="input-icon" />
-                </template>
-              </a-input>
-            </a-form-item>
+                <a-input
+                  v-model:value="formState.userAccount"
+                  placeholder="请输入账号"
+                  size="large"
+                  class="form-input"
+                >
+                  <template #prefix>
+                    <UserOutlined class="input-icon" />
+                  </template>
+                </a-input>
+              </a-form-item>
+            </template>
+
+            <!-- 邮箱注册 -->
+            <template v-else>
+              <a-form-item
+                name="email"
+                :rules="[
+                  { required: true, message: '请输入邮箱' },
+                  { type: 'email', message: '请输入正确的邮箱格式' },
+                ]"
+              >
+                <a-input
+                  v-model:value="formState.email"
+                  placeholder="请输入邮箱"
+                  size="large"
+                  class="form-input"
+                >
+                  <template #prefix>
+                    <MailOutlined class="input-icon" />
+                  </template>
+                </a-input>
+              </a-form-item>
+
+              <a-form-item
+                name="emailCode"
+                :rules="[{ required: true, message: '请输入验证码' }]"
+              >
+                <div class="code-input-wrapper">
+                  <a-input
+                    v-model:value="formState.emailCode"
+                    placeholder="请输入验证码"
+                    size="large"
+                    class="form-input code-input"
+                  >
+                    <template #prefix>
+                      <SafetyOutlined class="input-icon" />
+                    </template>
+                  </a-input>
+                  <a-button
+                    size="large"
+                    :disabled="countdown > 0"
+                    :loading="sendingCode"
+                    @click="handleSendCode"
+                    class="send-code-btn"
+                  >
+                    {{ countdown > 0 ? `${countdown}秒后重试` : '发送验证码' }}
+                  </a-button>
+                </div>
+              </a-form-item>
+            </template>
 
             <a-form-item
               name="userPassword"
@@ -133,18 +201,23 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { UserOutlined, LockOutlined, SafetyOutlined } from '@ant-design/icons-vue'
-import { userRegister } from '@/api/userController.ts'
+import { UserOutlined, LockOutlined, SafetyOutlined, MailOutlined } from '@ant-design/icons-vue'
+import { userRegister, sendEmailCode } from '@/api/userController.ts'
 import { message } from 'ant-design-vue'
 import { reactive, ref } from 'vue'
 
 const router = useRouter()
 const loading = ref(false)
+const sendingCode = ref(false)
+const countdown = ref(0)
+const registerType = ref<'account' | 'email'>('account')
 
 const formState = reactive<API.UserRegisterRequest>({
   userAccount: '',
   userPassword: '',
   checkPassword: '',
+  email: '',
+  emailCode: '',
 })
 
 /**
@@ -158,6 +231,45 @@ const validateCheckPassword = (rule: unknown, value: string, callback: (error?: 
     callback(new Error('两次输入密码不一致'))
   } else {
     callback()
+  }
+}
+
+/**
+ * 发送验证码
+ */
+const handleSendCode = async () => {
+  if (!formState.email) {
+    message.error('请先输入邮箱')
+    return
+  }
+
+  // 验证邮箱格式
+  const emailRegex = /^[a-zA-Z0-9_-]+@[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)+$/
+  if (!emailRegex.test(formState.email)) {
+    message.error('请输入正确的邮箱格式')
+    return
+  }
+
+  sendingCode.value = true
+  try {
+    const res = await sendEmailCode({ email: formState.email })
+    if (res.data.code === 0) {
+      message.success('验证码已发送，请查收邮件')
+      // 开始倒计时
+      countdown.value = 60
+      const timer = setInterval(() => {
+        countdown.value--
+        if (countdown.value <= 0) {
+          clearInterval(timer)
+        }
+      }, 1000)
+    } else {
+      message.error('发送失败，' + res.data.message)
+    }
+  } catch (error) {
+    message.error('网络错误，请稍后重试')
+  } finally {
+    sendingCode.value = false
   }
 }
 
@@ -346,6 +458,64 @@ const handleSubmit = async (values: API.UserRegisterRequest) => {
   text-decoration: underline;
 }
 
+.register-type-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 32px;
+  background: #f3f4f6;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  transition: all 0.3s;
+}
+
+.tab-item:hover {
+  color: #1f2937;
+}
+
+.tab-item.active {
+  background: white;
+  color: #6366f1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.code-input-wrapper {
+  display: flex;
+  gap: 8px;
+}
+
+.code-input {
+  flex: 1;
+}
+
+.send-code-btn {
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  color: #6366f1;
+  font-weight: 500;
+}
+
+.send-code-btn:hover:not(:disabled) {
+  border-color: #6366f1;
+  color: #6366f1;
+}
+
+.send-code-btn:disabled {
+  color: #9ca3af;
+  border-color: #d1d5db;
+}
+
 @media (max-width: 768px) {
   .register-content {
     flex-direction: column;
@@ -357,6 +527,14 @@ const handleSubmit = async (values: API.UserRegisterRequest) => {
 
   .register-right {
     padding: 40px 24px;
+  }
+
+  .code-input-wrapper {
+    flex-direction: column;
+  }
+
+  .send-code-btn {
+    width: 100%;
   }
 }
 </style>

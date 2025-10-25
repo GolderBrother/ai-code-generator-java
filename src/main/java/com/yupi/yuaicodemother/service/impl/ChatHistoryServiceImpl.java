@@ -133,6 +133,24 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
         }
     }
 
+    @Override
+    public boolean deleteChatHistory(Long id, User loginUser) {
+        ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR, "聊天历史ID不能为空");
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.NOT_LOGIN_ERROR);
+        
+        // 查询聊天历史记录
+        ChatHistory chatHistory = this.getById(id);
+        ThrowUtils.throwIf(chatHistory == null, ErrorCode.NOT_FOUND_ERROR, "聊天历史不存在");
+        
+        // 验证权限：只有创建者和管理员可以删除
+        boolean isAdmin = UserConstant.ADMIN_ROLE.equals(loginUser.getUserRole());
+        boolean isCreator = chatHistory.getUserId().equals(loginUser.getId());
+        ThrowUtils.throwIf(!isAdmin && !isCreator, ErrorCode.NO_AUTH_ERROR, "无权删除该聊天记录");
+        
+        // 执行删除
+        return this.removeById(id);
+    }
+
     /**
      * 获取查询包装类
      *
