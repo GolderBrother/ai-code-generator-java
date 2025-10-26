@@ -297,28 +297,30 @@ public class VueTemplateServiceImpl implements VueTemplateService {
             File appFile = new File(projectDir, "src/App.vue");
             if (appFile.exists()) {
                 // 创建支持路由的App.vue内容 - 简洁的布局模板
+                // 注意：不使用id="app"，避免与index.html中的#app嵌套
+                // 不使用Tailwind类名，使用原生CSS确保样式正常显示
                 String appContent = """
                     <template>
-                      <div id="app" class="min-h-screen flex flex-col">
+                      <div class="app-container">
                         <!-- 导航栏 -->
-                        <header class="bg-white shadow-md py-4 px-6">
-                          <div class="container mx-auto flex justify-between items-center">
-                            <h1 class="text-2xl font-bold text-gray-800">网站标题</h1>
-                            <nav class="space-x-4">
-                              <router-link to="/" class="text-gray-700 hover:text-blue-600">首页</router-link>
-                              <router-link to="/about" class="text-gray-700 hover:text-blue-600">关于我们</router-link>
+                        <header class="app-header">
+                          <div class="header-content">
+                            <h1 class="site-title">网站标题</h1>
+                            <nav class="nav-menu">
+                              <router-link to="/" class="nav-link">首页</router-link>
+                              <router-link to="/about" class="nav-link">关于我们</router-link>
                             </nav>
                           </div>
                         </header>
                     
                         <!-- 主内容区域 - 显示路由页面 -->
-                        <main class="flex-grow container mx-auto px-6 py-12">
+                        <main class="main-content">
                           <router-view />
                         </main>
                     
                         <!-- 页脚 -->
-                        <footer class="bg-gray-100 py-6 px-6">
-                          <div class="container mx-auto text-center text-gray-600">
+                        <footer class="app-footer">
+                          <div class="footer-content">
                             <p>&copy; {{ currentYear }} 网站标题. 保留所有权利.</p>
                           </div>
                         </footer>
@@ -326,16 +328,105 @@ public class VueTemplateServiceImpl implements VueTemplateService {
                     </template>
                     
                     <script setup lang="ts">
-                    import { ref, onMounted } from 'vue'
+                    import { ref } from 'vue'
                     
                     const currentYear = ref(new Date().getFullYear())
                     </script>
                     
-                    <style>
-                    #app {
+                    <style scoped>
+                    .app-container {
+                      min-height: 100vh;
+                      display: flex;
+                      flex-direction: column;
                       font-family: Avenir, Helvetica, Arial, sans-serif;
                       -webkit-font-smoothing: antialiased;
                       -moz-osx-font-smoothing: grayscale;
+                    }
+                    
+                    .app-header {
+                      background-color: #ffffff;
+                      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+                      padding: 1rem 1.5rem;
+                    }
+                    
+                    .header-content {
+                      max-width: 1200px;
+                      margin: 0 auto;
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                    }
+                    
+                    .site-title {
+                      font-size: 1.5rem;
+                      font-weight: bold;
+                      color: #1f2937;
+                      margin: 0;
+                    }
+                    
+                    .nav-menu {
+                      display: flex;
+                      gap: 1rem;
+                    }
+                    
+                    .nav-link {
+                      color: #374151;
+                      text-decoration: none;
+                      padding: 0.5rem 1rem;
+                      border-radius: 4px;
+                      transition: all 0.3s;
+                    }
+                    
+                    .nav-link:hover {
+                      color: #2563eb;
+                      background-color: #f3f4f6;
+                    }
+                    
+                    .nav-link.router-link-active {
+                      color: #2563eb;
+                      font-weight: 600;
+                    }
+                    
+                    .main-content {
+                      flex: 1;
+                      max-width: 1200px;
+                      width: 100%;
+                      margin: 0 auto;
+                      padding: 3rem 1.5rem;
+                    }
+                    
+                    .app-footer {
+                      background-color: #f9fafb;
+                      padding: 1.5rem;
+                      margin-top: auto;
+                    }
+                    
+                    .footer-content {
+                      max-width: 1200px;
+                      margin: 0 auto;
+                      text-align: center;
+                      color: #6b7280;
+                    }
+                    
+                    /* 响应式设计 */
+                    @media (max-width: 768px) {
+                      .header-content {
+                        flex-direction: column;
+                        gap: 1rem;
+                      }
+                      
+                      .nav-menu {
+                        flex-direction: column;
+                        width: 100%;
+                      }
+                      
+                      .nav-link {
+                        text-align: center;
+                      }
+                      
+                      .main-content {
+                        padding: 2rem 1rem;
+                      }
                     }
                     </style>
                     """;

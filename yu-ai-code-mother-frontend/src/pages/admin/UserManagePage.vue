@@ -326,7 +326,6 @@ const doSearch = () => {
 
 // 处理角色变化
 const handleRoleChange = (value: string) => {
-  console.log('角色变化:', value)
   doSearch()
 }
 

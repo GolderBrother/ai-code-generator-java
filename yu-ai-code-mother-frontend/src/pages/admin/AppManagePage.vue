@@ -238,7 +238,6 @@ const doSearch = () => {
 
 // 处理生成类型变化
 const handleTypeChange = (value: string) => {
-  console.log('生成类型变化:', value)
   doSearch()
 }
 

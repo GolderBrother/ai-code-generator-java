@@ -596,4 +596,24 @@ public class AppController {
         }
         return "application/octet-stream";
     }
+
+    /**
+     * 获取项目文件列表（用于代码预览）
+     */
+    @GetMapping("/files/{appId}")
+    public BaseResponse<List<Map<String, Object>>> getProjectFiles(@PathVariable Long appId, HttpServletRequest request) {
+        ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR, "应用 id 错误");
+        
+        // 获取当前登录用户
+        User loginUser = userService.getLoginUser(request);
+        
+        // 验证应用权限
+        App app = appService.getById(appId);
+        ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR, "应用不存在");
+        ThrowUtils.throwIf(!app.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权访问该应用");
+        
+        // 获取项目文件列表
+        List<Map<String, Object>> files = appService.getProjectFiles(appId);
+        return ResultUtils.success(files);
+    }
 }

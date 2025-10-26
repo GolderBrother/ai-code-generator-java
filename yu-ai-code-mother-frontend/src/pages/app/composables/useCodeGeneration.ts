@@ -69,12 +69,10 @@ export function useCodeGeneration() {
 
           // 拼接内容
           if (content !== undefined && content !== null) {
-            console.log('[SSE] 收到chunk:', JSON.stringify(content).substring(0, 150))
 
             // 确保JSON消息能被正确识别(检查是否是工具消息JSON)
             const trimmedContent = content.trim()
             if (trimmedContent.startsWith('{"') && trimmedContent.includes('"type":"tool_')) {
-              console.log('[SSE] 检测到工具消息JSON')
               // 工具消息JSON - 确保前后有换行
               if (fullContent && !fullContent.endsWith('\n')) {
                 fullContent += '\n'

@@ -46,7 +46,7 @@
             <span class="root-name">{{ projectName }}</span>
           </div>
 
-          <!-- 文件列表 -->
+          <!-- 文件树 -->
           <div class="file-list">
             <!-- HTML 单文件 -->
             <div
@@ -57,17 +57,13 @@
               <span class="file-name">{{ simpleCodeFile.name || 'index.html' }}</span>
             </div>
 
-            <!-- 多文件项目 -->
-            <div
-              v-for="file in displayFiles"
-              :key="file.id"
-              class="file-item"
-              :class="{ active: activeFileKey === file.id }"
-              @click="handleFileClick(file.id)"
-            >
-              <component :is="getFileIcon(file.name)" class="file-icon" />
-              <span class="file-name">{{ file.name }}</span>
-            </div>
+            <!-- 多文件项目 - 使用文件树组件 -->
+            <FileTree
+              v-else-if="displayFiles.length > 0"
+              :files="displayFiles"
+              :active-file-key="activeFileKey"
+              @file-click="handleFileClick"
+            />
 
             <!-- 空状态 -->
             <div v-if="!hasFiles" class="explorer-empty">
@@ -197,7 +193,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {
   FileTextOutlined,
@@ -210,6 +206,7 @@ import {
   BranchesOutlined,
 } from '@ant-design/icons-vue'
 import CodeHighlight from '@/components/CodeHighlight.vue'
+import FileTree from './FileTree.vue'
 
 interface GeneratedFile {
   id: string
@@ -237,6 +234,15 @@ const emit = defineEmits<{
   'preview-loaded': []
   'update:activeFileKey': [key: string]
 }>()
+
+// 监控 props 变化
+watch(() => props.multiFiles, () => {
+  // 文件列表变化时的处理
+}, { immediate: true, deep: true })
+
+watch(() => props.codeGenType, () => {
+  // 代码类型变化时的处理
+}, { immediate: true })
 
 // ========== Mock 数据：Vue 项目文件列表 ==========
 const mockFiles: any = ref([
@@ -371,25 +377,60 @@ const startX = ref(0)
 const startWidth = ref(0)
 
 const startResize = (e: MouseEvent) => {
+  e.preventDefault()
   isResizing.value = true
   startX.value = e.clientX
   startWidth.value = explorerWidth.value
+  
+  // 设置拖拽样式
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+  
+  // 创建遮罩层防止iframe捕获鼠标事件
+  const overlay = document.createElement('div')
+  overlay.id = 'code-resize-overlay'
+  overlay.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9999;
+    cursor: col-resize;
+  `
+  document.body.appendChild(overlay)
 
   const onMouseMove = (e: MouseEvent) => {
     if (!isResizing.value) return
+    e.preventDefault()
+    e.stopPropagation()
     const delta = e.clientX - startX.value
     const newWidth = Math.max(180, Math.min(500, startWidth.value + delta))
     explorerWidth.value = newWidth
   }
 
-  const onMouseUp = () => {
+  const onMouseUp = (e?: MouseEvent) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    
     isResizing.value = false
-    document.removeEventListener('mousemove', onMouseMove)
-    document.removeEventListener('mouseup', onMouseUp)
+    document.body.style.cursor = ''
+    document.body.style.userSelect = ''
+    
+    // 移除遮罩层
+    const overlay = document.getElementById('code-resize-overlay')
+    if (overlay) {
+      overlay.remove()
+    }
+    
+    document.removeEventListener('mousemove', onMouseMove, true)
+    document.removeEventListener('mouseup', onMouseUp, true)
   }
 
-  document.addEventListener('mousemove', onMouseMove)
-  document.addEventListener('mouseup', onMouseUp)
+  document.addEventListener('mousemove', onMouseMove, true)
+  document.addEventListener('mouseup', onMouseUp, true)
 }
 
 const resetSize = () => {
@@ -402,31 +443,33 @@ const activeFileId = ref('1')
 
 // 项目名称
 const projectName = computed(() => {
-  if (props.codeGenType === 'HTML') return 'html-project'
-  if (props.codeGenType === 'MULTI_FILE') return 'multi-file-project'
-  if (props.codeGenType === 'VUE_PROJECT') return 'vue-project'
+  if (props.codeGenType === 'html') return 'html-project'
+  if (props.codeGenType === 'multi_file') return 'multi-file-project'
+  if (props.codeGenType === 'vue_project') return 'vue-project'
   return 'project'
 })
 
 // 实际使用的文件列表(优先使用真实数据,否则使用mock)
 const displayFiles = computed(() => {
   // HTML 单文件
-  if (props.codeGenType === 'HTML' && props.simpleCodeFile) {
+  if (props.codeGenType === 'html' && props.simpleCodeFile) {
     return []
   }
+  
   // 多文件项目
-  if ((props.codeGenType === 'MULTI_FILE' || props.codeGenType === 'VUE_PROJECT') && props.multiFiles && props.multiFiles.length > 0) {
+  if ((props.codeGenType === 'multi_file' || props.codeGenType === 'vue_project') && props.multiFiles && props.multiFiles.length > 0) {
     return props.multiFiles
   }
+  
   // 如果没有真实数据,使用 mock 数据
   return mockFiles.value
 })
 
 // 是否有文件
 const hasFiles = computed(() => {
-  return (props.codeGenType === 'HTML' && props.simpleCodeFile) ||
-         (props.codeGenType === 'MULTI_FILE' && displayFiles.value.length > 0) ||
-         (props.codeGenType === 'VUE_PROJECT' && displayFiles.value.length > 0) ||
+  return (props.codeGenType === 'html' && props.simpleCodeFile) ||
+         (props.codeGenType === 'multi_file' && displayFiles.value.length > 0) ||
+         (props.codeGenType === 'vue_project' && displayFiles.value.length > 0) ||
          displayFiles.value.length > 0
 })
 
@@ -607,6 +650,7 @@ const copyCode = async (code: string) => {
   flex-direction: column;
 }
 
+/* HTML单文件样式 */
 .file-item {
   display: flex;
   align-items: center;
@@ -649,6 +693,28 @@ const copyCode = async (code: string) => {
 
 .file-item.active .file-name {
   color: #ffffff;
+}
+
+/* 空状态样式 */
+.explorer-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  color: #6a6a6a;
+}
+
+.empty-icon-small {
+  font-size: 32px;
+  margin-bottom: 8px;
+  opacity: 0.5;
+}
+
+.empty-text-small {
+  font-size: 12px;
+  color: #858585;
+  margin: 0;
 }
 
 /* ========== 竖向分隔条 ========== */

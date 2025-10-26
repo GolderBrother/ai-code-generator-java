@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import CodePanelLovable from './lovable/CodePanelLovable.vue'
 
 interface GeneratedFile {
@@ -42,6 +42,15 @@ const emit = defineEmits<{
   'preview-loaded': []
   'update:activeFileKey': [key: string]
 }>()
+
+// 监听文件变化
+watch(() => props.multiFiles, () => {
+  // 文件列表变化时的处理
+}, { immediate: true, deep: true })
+
+watch(() => props.simpleCodeFile, () => {
+  // 单文件变化时的处理
+}, { immediate: true })
 
 const onPreviewLoaded = () => {
   emit('preview-loaded')

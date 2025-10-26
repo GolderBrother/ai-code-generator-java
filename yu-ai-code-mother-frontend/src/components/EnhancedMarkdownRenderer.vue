@@ -2,9 +2,17 @@
   <div class="enhanced-markdown-content">
     <!-- 渲染普通内容、代码块和工具消息 -->
     <template v-for="(block, index) in parsedBlocks" :key="index">
-      <!-- 代码块 -->
+      <!-- 多文件代码块 -->
+      <MultiFileCodeBlock
+        v-if="block.type === 'multifile'"
+        :files="block.files"
+        :project-name="block.projectName"
+        :default-collapsed="true"
+        class="markdown-multifile-block"
+      />
+      <!-- 单文件代码块 -->
       <EnhancedCodeBlock
-        v-if="block.type === 'code'"
+        v-else-if="block.type === 'code'"
         :code="block.content"
         :language="block.language"
         :filename="block.filename"
@@ -104,6 +112,7 @@ import { message } from 'ant-design-vue'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import EnhancedCodeBlock from './EnhancedCodeBlock.vue'
+import MultiFileCodeBlock from './MultiFileCodeBlock.vue'
 import MessageRenderer from './message/MessageRenderer.vue'
 import { FileTextOutlined, CopyOutlined } from '@ant-design/icons-vue'
 
@@ -117,6 +126,17 @@ interface CodeBlock {
   content: string
   language?: string
   filename?: string
+}
+
+interface MultiFileBlock {
+  type: 'multifile'
+  files: Array<{
+    id: string
+    name: string
+    content: string
+    language: string
+  }>
+  projectName?: string
 }
 
 interface TextBlock {
@@ -152,8 +172,8 @@ const md: MarkdownIt = new MarkdownIt({
 })
 
 // 解析内容块
-const parsedBlocks = computed((): (CodeBlock | TextBlock | ToolBlock)[] => {
-  const blocks: (CodeBlock | TextBlock | ToolBlock)[] = []
+const parsedBlocks = computed((): (CodeBlock | MultiFileBlock | TextBlock | ToolBlock)[] => {
+  const blocks: (CodeBlock | MultiFileBlock | TextBlock | ToolBlock)[] = []
   const content = props.content
   
   const lines = content.split('\n')
@@ -179,12 +199,26 @@ const parsedBlocks = computed((): (CodeBlock | TextBlock | ToolBlock)[] => {
   const flushCodeBlock = () => {
     if (codeBuffer.length > 0) {
       const code = codeBuffer.join('\n')
-      blocks.push({
-        type: 'code',
-        content: code,
-        language: codeLanguage,
-        filename: codeFilename || detectFilename(code, codeLanguage)
-      })
+      
+      // 检查是否为多文件格式（Vue项目）
+      const multiFiles = parseMultiFileContent(code, codeLanguage)
+      if (multiFiles.length > 1) {
+        // 多文件代码块
+        blocks.push({
+          type: 'multifile',
+          files: multiFiles,
+          projectName: detectProjectName(code, codeLanguage)
+        })
+      } else {
+        // 单文件代码块
+        blocks.push({
+          type: 'code',
+          content: code,
+          language: codeLanguage,
+          filename: codeFilename || detectFilename(code, codeLanguage)
+        })
+      }
+      
       codeBuffer = []
       codeLanguage = ''
       codeFilename = ''
@@ -207,7 +241,6 @@ const parsedBlocks = computed((): (CodeBlock | TextBlock | ToolBlock)[] => {
             messageType: messageObj.type,
             data: messageObj.data
           })
-          console.log('[EnhancedMarkdownRenderer] 解析到工具消息:', messageObj.type, messageObj.data)
         } else {
           textBuffer.push(line)
         }
@@ -559,6 +592,71 @@ ${summaryData.value.deploymentSteps.map((step, index) => `${index + 1}. ${step}`
   } catch (error) {
     message.error('复制失败')
   }
+}
+
+
+// 解析多文件内容
+const parseMultiFileContent = (code: string, language: string): Array<{id: string, name: string, content: string, language: string}> => {
+  const files: Array<{id: string, name: string, content: string, language: string}> = []
+  
+  // 匹配代码块格式：```语言:文件路径 或 ```文件路径
+  const codeBlockRegex = /```(?:(\w+):)?([^\n]+)\n([\s\S]*?)```/g
+  let match
+  let fileIndex = 0
+
+  while ((match = codeBlockRegex.exec(code)) !== null) {
+    const fileLang = match[1] || language || ''
+    const filePath = match[2].trim()
+    const fileContent = match[3].trim()
+
+    // 过滤掉纯语言标识的代码块（如 ```javascript）
+    if (!filePath || filePath === fileLang) {
+      continue
+    }
+
+    files.push({
+      id: `file-${fileIndex++}`,
+      name: filePath,
+      content: fileContent,
+      language: fileLang || getFileLanguageFromExt(filePath)
+    })
+  }
+
+  return files
+}
+
+// 根据文件扩展名获取语言
+const getFileLanguageFromExt = (filename: string): string => {
+  const ext = filename.split('.').pop()?.toLowerCase()
+  const langMap: Record<string, string> = {
+    vue: 'vue',
+    js: 'javascript',
+    ts: 'typescript',
+    jsx: 'javascript',
+    tsx: 'typescript',
+    css: 'css',
+    scss: 'scss',
+    less: 'less',
+    html: 'html',
+    json: 'json',
+  }
+  return langMap[ext || ''] || 'plaintext'
+}
+
+// 检测项目名称
+const detectProjectName = (code: string, language: string): string => {
+  // 尝试从package.json中提取项目名
+  const packageJsonMatch = code.match(/```(?:json:)?package\.json\n[\s\S]*?"name":\s*"([^"]+)"/i)
+  if (packageJsonMatch) {
+    return packageJsonMatch[1]
+  }
+
+  // 根据语言推断
+  if (language === 'vue' || code.includes('.vue')) {
+    return 'Vue 项目'
+  }
+
+  return '项目文件'
 }
 
 </script>

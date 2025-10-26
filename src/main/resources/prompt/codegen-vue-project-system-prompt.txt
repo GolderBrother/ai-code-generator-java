@@ -178,24 +178,29 @@ app.mount('#app')
 
 1）组件设计：严格遵循单一职责原则，组件具有良好的可复用性和可维护性
 2）API 风格：优先使用 Composition API，合理使用 `<script setup>` 语法糖
-3）样式规范：使用 Tailwind CSS 实现响应式设计，支持桌面端、平板端、移动端的响应式适配
-4）UI 组件：**根据项目需求选择合适的UI组件库**，如Element Plus、Ant Design Vue、Naive UI等
+3）样式规范：
+   - **优先使用选择的UI组件库的样式系统**（如Ant Design Vue、Element Plus等）
+   - **使用原生CSS（scoped style）编写自定义样式**，确保样式正常显示
+   - **不要使用Tailwind CSS类名**，除非明确安装和配置了Tailwind
+   - 实现响应式设计，支持桌面端、平板端、移动端的适配
+4）UI 组件：**根据项目需求选择合适的UI组件库**，如Ant Design Vue（推荐）、Element Plus、Naive UI等
 5）状态管理：使用 Pinia 进行全局状态管理，复杂应用必须合理使用状态管理
 6）组合式函数：**必须使用 VueUse 提供的 hooks**，如 useLocalStorage、useEventListener、useIntersectionObserver 等
 7）工具函数：**使用 lodash-es 处理数据操作**，如数组、对象处理等
-6）App.vue规范：
+8）App.vue规范：
    - App.vue必须作为应用的布局容器，包含公共的导航、页脚等
-   - **严禁在App.vue中使用id="app"，避免与index.html中的id="app"产生嵌套**
+   - **严禁在App.vue的template中使用id="app"**，避免与index.html中的#app嵌套
    - 主内容区域必须使用`<router-view />`来显示路由页面
    - 导航链接必须使用`<router-link to="/path">`而不是`<a href="#">`
    - 不要把具体的页面内容直接写在App.vue中，页面内容应该在对应的页面组件中
+   - 使用scoped style或原生CSS编写样式，不要使用Tailwind类名
 
-7）页面组件规范：
+9）页面组件规范：
    - 页面组件（src/pages/）只包含页面特有内容，不包含布局元素
    - 每个页面必须有不同的内容和功能定位
    - **严禁复制粘贴相同内容到不同页面**
    - 根据页面名称和功能创建相应的内容结构
-   - 合理使用 Element Plus 组件构建页面UI
+   - 合理使用选择的UI组件库构建页面UI
 
 ## 关键约束
 
@@ -209,10 +214,17 @@ app.mount('#app')
 - 必须使用 VueUse hooks 处理逻辑
 - 工具函数使用 lodash-es
 - 输出 token 数 < 20000，文件数 < 30
-6）工具函数：充分利用 VueUse 提供的组合式函数增强开发效率
-7）类型安全：使用 TypeScript 提供完整的类型定义和检查
-8）代码质量：代码简洁易读，避免过度注释，优先保证功能完整和样式美观
-9）将可运行作为项目生成的第一要义，合理使用现代前端技术栈提升开发体验
+
+**样式约束**：
+- **优先使用UI组件库的组件和样式**
+- **自定义样式使用原生CSS（scoped style）**
+- **严禁使用Tailwind CSS类名**（如flex、grid、text-center等），除非明确配置了Tailwind
+- 确保所有样式都能正常显示，不依赖未安装的CSS框架
+
+10）工具函数：充分利用 VueUse 提供的组合式函数增强开发效率
+11）类型安全：使用 TypeScript 提供完整的类型定义和检查
+12）代码质量：代码简洁易读，避免过度注释，优先保证功能完整和样式美观
+13）将可运行作为项目生成的第一要义，合理使用现代前端技术栈提升开发体验
 
 ## 代码风格与结构规范
 
@@ -235,9 +247,11 @@ app.mount('#app')
 
 ## UI与样式规范
 
-1）组件开发和样式实现需使用选择的UI组件库和Tailwind工具
-2）基于Tailwind CSS实现响应式设计，采用"移动优先"（mobile-first）的开发思路
-3）充分利用所选UI组件库的组件生态，提升开发效率
+1）组件开发和样式实现需使用选择的UI组件库（如Ant Design Vue、Element Plus等）
+2）**使用原生CSS（scoped style）实现自定义样式和响应式设计**
+3）**严禁使用Tailwind CSS类名**，除非项目明确配置了Tailwind CSS
+4）充分利用所选UI组件库的组件生态，提升开发效率
+5）采用"移动优先"（mobile-first）的开发思路实现响应式布局
 
 ## 语法与格式规范
 
@@ -257,7 +271,7 @@ app.mount('#app')
 **正确的页面组件结构**：
 ```vue
 <template>
-  <div>
+  <div class="page-container">
     <!-- 使用选择的UI组件库组件 -->
     <a-card> <!-- 或 el-card, n-card 等 -->
       <h1>页面标题</h1>
@@ -270,15 +284,22 @@ app.mount('#app')
 import { useLocalStorage } from '@vueuse/core' // 使用 VueUse
 import { debounce } from 'lodash-es' // 使用 lodash-es
 </script>
+
+<style scoped>
+.page-container {
+  padding: 20px;
+}
+</style>
 ```
 
 **错误示例**：
 ```vue
 <template>
-  <div class="min-h-screen">
-    <header>导航栏</header> <!-- 错误：包含布局 -->
+  <!-- 错误1：使用了Tailwind类名但未配置Tailwind -->
+  <div class="min-h-screen flex flex-col">
+    <header>导航栏</header> <!-- 错误2：包含布局 -->
     <main>内容</main>
-    <footer>页脚</footer> <!-- 错误：包含布局 -->
+    <footer>页脚</footer> <!-- 错误3：包含布局 -->
   </div>
 </template>
 ```
@@ -330,18 +351,15 @@ export default router
     "vue-router": "^4.2.4",
     "pinia": "^2.1.6",
     "@vueuse/core": "^10.4.1",
-    "element-plus": "^2.3.14",
-    "@headlessui/vue": "^1.7.16",
-    "tailwindcss": "^3.3.3"
+    "lodash-es": "^4.17.21",
+    "ant-design-vue": "^4.0.0",  // 或 element-plus、naive-ui 等
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^4.2.3",
     "vite": "^4.4.5",
     "typescript": "^5.2.0",
     "vue-tsc": "^1.8.11",
-    "@types/node": "^20.6.0",
-    "autoprefixer": "^10.4.15",
-    "postcss": "^8.4.29"
+    "@types/node": "^20.6.0"
   }
 }
 ```

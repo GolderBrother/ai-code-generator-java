@@ -426,7 +426,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick, onUnmounted, watch, computed } from 'vue'
+import { ref, onMounted, nextTick, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
@@ -469,6 +469,18 @@ import { useCodeGeneration } from './composables/useCodeGeneration'
 import { useAppInfo } from './composables/useAppInfo'
 import { useAppDeployment } from './composables/useAppDeployment'
 import { useVersionManagement } from './composables/useVersionManagement'
+
+// 导入工具函数和常量
+import { parseCodeByType, type GeneratedFile } from '@/utils/codeParser'
+import { loadProjectFiles as loadProjectFilesUtil, shouldLoadFiles } from '@/utils/fileLoader'
+import {
+  DEFAULT_CHAT_WIDTH,
+  MIN_CHAT_WIDTH,
+  MAX_CHAT_WIDTH_OFFSET,
+  TIME_FORMAT_OPTIONS,
+  SCROLL_THRESHOLD,
+  PREVIEW_UPDATE_DELAY,
+} from '@/constants'
 
 const route = useRoute()
 const loginUserStore = useLoginUserStore()
@@ -538,18 +550,24 @@ const currentView = ref<'preview' | 'code'>('preview')
 const showBackToBottom = ref(false)
 
 // 文件数据
-interface GeneratedFile {
-  id: string
-  name: string
-  content: string
-  language: string
-}
 const simpleCodeFile = ref<GeneratedFile | null>(null)
 const multiFiles = ref<GeneratedFile[]>([])
 const activeFileKey = ref('')
 
+// 加载项目文件列表
+const loadProjectFiles = async () => {
+  if (!appId.value) return
+  
+  const files = await loadProjectFilesUtil(appId.value)
+  if (files.length > 0) {
+    multiFiles.value = files
+    // 默认选中第一个文件
+    activeFileKey.value = files[0].id
+  }
+}
+
 // 拖拽调整宽度相关
-const chatSectionWidth = ref(600) // 默认宽度
+const chatSectionWidth = ref(DEFAULT_CHAT_WIDTH)
 const isResizing = ref(false)
 const startX = ref(0)
 const startWidth = ref(0)
@@ -599,6 +617,10 @@ const initializeApp = async () => {
       updatePreview()
       await nextTick()
       scrollToBottom()
+    }
+    // 如果需要加载文件列表
+    if (info.codeGenType && shouldLoadFiles(info.codeGenType)) {
+      await loadProjectFiles()
     }
     // 检查是否需要自动发送初始提示词
     if (
@@ -712,63 +734,31 @@ const sendMessage = async () => {
   await startGeneration(messageText, uploadedImages, aiMessageIndex)
 }
 
-// 解析 HTML 内容
-const extractHtmlFromStream = (content: string): string | null => {
-  const htmlMatch = content.match(/```html\n([\s\S]*?)```/)
-  return htmlMatch ? htmlMatch[1].trim() : null
-}
-
-// 解析多文件内容
-const parseMultiFileContent = (content: string): GeneratedFile[] => {
-  const files: GeneratedFile[] = []
-  const fileRegex = /```(\w+):([^\n]+)\n([\s\S]*?)```/g
-  let match
-
-  while ((match = fileRegex.exec(content)) !== null) {
-    const language = match[1]
-    const filename = match[2].trim()
-    const fileContent = match[3].trim()
-
-    files.push({
-      id: `file-${files.length + 1}`,
-      name: filename,
-      content: fileContent,
-      language: language,
-    })
-  }
-
-  return files
-}
-
-// 获取文件语言
-const getFileLanguage = (filename: string): string => {
-  const ext = filename.split('.').pop()?.toLowerCase()
-  const langMap: Record<string, string> = {
-    vue: 'vue',
-    js: 'javascript',
-    ts: 'typescript',
-    jsx: 'jsx',
-    tsx: 'tsx',
-    html: 'html',
-    css: 'css',
-    scss: 'scss',
-    json: 'json',
-    md: 'markdown',
-  }
-  return langMap[ext || ''] || 'plaintext'
-}
+// 注意：代码解析函数已移至 utils/codeParser.ts
 
 // 开始生成
 const startGeneration = async (userMessage: string, images: ImageItem[], aiMessageIndex: number) => {
+  // 使用requestAnimationFrame节流滚动
+  let scrollPending = false
+  const throttledScroll = () => {
+    if (!scrollPending) {
+      scrollPending = true
+      requestAnimationFrame(() => {
+        scrollToBottom()
+        scrollPending = false
+      })
+    }
+  }
+
   await generateCode(
     appId.value,
     userMessage,
     images,
     aiMessageIndex,
-    // onChunk
+    // onChunk - 实时更新内容
     (content: string) => {
       updateAiMessage(aiMessageIndex, content, true)
-      scrollToBottom()
+      throttledScroll()
     },
     // onComplete
     async () => {
@@ -777,27 +767,15 @@ const startGeneration = async (userMessage: string, images: ImageItem[], aiMessa
 
       // 解析生成的代码文件
       const codeGenType = appInfo.value?.codeGenType
-      if (codeGenType === 'HTML') {
-        const htmlContent = extractHtmlFromStream(content)
-        if (htmlContent) {
-          simpleCodeFile.value = {
-            id: 'html-file',
-            name: 'index.html',
-            content: htmlContent,
-            language: 'html',
-          }
+      
+      if (codeGenType) {
+        const parsed = parseCodeByType(content, codeGenType)
+        if (parsed.simpleFile) {
+          simpleCodeFile.value = parsed.simpleFile
         }
-      } else if (codeGenType === 'MULTI_FILE' || codeGenType === 'VUE_PROJECT') {
-        const files = parseMultiFileContent(content)
-        if (files.length > 0) {
-          multiFiles.value = files.map((file) => ({
-            ...file,
-            language: getFileLanguage(file.name),
-          }))
-          // 默认选中第一个文件
-          if (multiFiles.value.length > 0) {
-            activeFileKey.value = multiFiles.value[0].id
-          }
+        if (parsed.multiFiles && parsed.multiFiles.length > 0) {
+          multiFiles.value = parsed.multiFiles
+          activeFileKey.value = parsed.multiFiles[0].id
         }
       }
 
@@ -805,7 +783,11 @@ const startGeneration = async (userMessage: string, images: ImageItem[], aiMessa
       setTimeout(async () => {
         await fetchAppInfo(appId.value!)
         updatePreview()
-      }, 1000)
+        // 如果需要加载文件列表
+        if (codeGenType && shouldLoadFiles(codeGenType)) {
+          await loadProjectFiles()
+        }
+      }, PREVIEW_UPDATE_DELAY)
     },
     // onError
     (error: unknown) => {
@@ -857,8 +839,6 @@ const onIframeLoad = () => {
     if (iframe) {
       visualEditor.init(iframe)
       visualEditor.onIframeLoad()
-    } else {
-      console.warn('未找到 preview-iframe 元素')
     }
   })
 }
@@ -885,39 +865,70 @@ const clearSelectedElement = () => {
 
 // 拖拽调整宽度相关函数
 const startResize = (e: MouseEvent) => {
+  e.preventDefault()
   isResizing.value = true
   startX.value = e.clientX
   startWidth.value = chatSectionWidth.value
+  
+  // 设置拖拽样式
   document.body.style.cursor = 'col-resize'
   document.body.style.userSelect = 'none'
+  
+  // 创建遮罩层防止iframe捕获鼠标事件
+  const overlay = document.createElement('div')
+  overlay.id = 'resize-overlay'
+  overlay.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9999;
+    cursor: col-resize;
+  `
+  document.body.appendChild(overlay)
 
-  document.addEventListener('mousemove', handleResize)
-  document.addEventListener('mouseup', stopResize)
+  // 在document上监听事件
+  document.addEventListener('mousemove', handleResize, true)
+  document.addEventListener('mouseup', stopResize, true)
 }
 
 const handleResize = (e: MouseEvent) => {
   if (!isResizing.value) return
+  e.preventDefault()
+  e.stopPropagation()
 
   const deltaX = e.clientX - startX.value
   const newWidth = startWidth.value + deltaX
 
   // 限制最小和最大宽度
-  const minWidth = 300
-  const maxWidth = window.innerWidth - 400
-  chatSectionWidth.value = Math.max(minWidth, Math.min(newWidth, maxWidth))
+  const maxWidth = window.innerWidth - MAX_CHAT_WIDTH_OFFSET
+  chatSectionWidth.value = Math.max(MIN_CHAT_WIDTH, Math.min(newWidth, maxWidth))
 }
 
-const stopResize = () => {
+const stopResize = (e?: MouseEvent) => {
+  if (e) {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  
   isResizing.value = false
   document.body.style.cursor = ''
   document.body.style.userSelect = ''
+  
+  // 移除遮罩层
+  const overlay = document.getElementById('resize-overlay')
+  if (overlay) {
+    overlay.remove()
+  }
 
-  document.removeEventListener('mousemove', handleResize)
-  document.removeEventListener('mouseup', stopResize)
+  // 移除事件监听
+  document.removeEventListener('mousemove', handleResize, true)
+  document.removeEventListener('mouseup', stopResize, true)
 }
 
 const resetSize = () => {
-  chatSectionWidth.value = 600
+  chatSectionWidth.value = DEFAULT_CHAT_WIDTH
   message.success('已重置为默认宽度')
 }
 
@@ -932,7 +943,7 @@ const getInputPlaceholder = () => {
 }
 
 // 处理图片变化
-const handleImagesChange = (images: ImageItem[]) => {
+const handleImagesChange = () => {
   // 图片列表已经在ImageUploader组件内部管理
 }
 
@@ -998,12 +1009,7 @@ const uploadImageToServer = async (image: ImageItem) => {
 const formatTime = (timeStr?: string) => {
   if (!timeStr) return ''
   const date = new Date(timeStr)
-  return date.toLocaleTimeString('zh-CN', {
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  return date.toLocaleTimeString('zh-CN', TIME_FORMAT_OPTIONS)
 }
 
 // 复制消息内容
@@ -1064,7 +1070,7 @@ const updateBackToBottomVisibility = () => {
   const el = messagesContainer.value
   if (!el) return
   const distance = el.scrollHeight - el.scrollTop - el.clientHeight
-  showBackToBottom.value = distance > 50
+  showBackToBottom.value = distance > SCROLL_THRESHOLD
 }
 
 // 部署应用

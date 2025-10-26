@@ -17,8 +17,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-import static com.yupi.yuaicodemother.model.entity.table.PointsRecordTableDef.POINTS_RECORD;
-
 /**
  * 积分服务实现类
  *
@@ -34,8 +32,9 @@ public class PointsServiceImpl implements PointsService {
     public boolean addPointsRecord(Long userId, String description, Integer pointsChange, String changeType, Long relatedId) {
         // 查询用户当前积分余额
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(POINTS_RECORD.USER_ID.eq(userId))
-                .orderBy(POINTS_RECORD.CREATE_TIME.desc())
+                .from(PointsRecord.class)
+                .where("user_id = {0}", userId)
+                .orderBy("create_time", false)
                 .limit(1);
         PointsRecord lastRecord = pointsRecordMapper.selectOneByQuery(queryWrapper);
         int currentBalance = (lastRecord != null && lastRecord.getBalance() != null) ? lastRecord.getBalance() : 0;
@@ -78,10 +77,11 @@ public class PointsServiceImpl implements PointsService {
         LocalDateTime endOfDay = today.plusDays(1).atStartOfDay();
 
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(POINTS_RECORD.USER_ID.eq(userId))
-                .and(POINTS_RECORD.CHANGE_TYPE.eq("SIGN_IN"))
-                .and(POINTS_RECORD.CREATE_TIME.ge(startOfDay))
-                .and(POINTS_RECORD.CREATE_TIME.lt(endOfDay));
+                .from(PointsRecord.class)
+                .where("user_id = {0}", userId)
+                .and("change_type = {0}", "SIGN_IN")
+                .and("create_time >= {0}", startOfDay)
+                .and("create_time < {0}", endOfDay);
 
         return pointsRecordMapper.selectCountByQuery(queryWrapper) > 0;
     }
@@ -92,8 +92,8 @@ public class PointsServiceImpl implements PointsService {
         long pageSize = pointsRecordQueryRequest.getPageSize();
         
         QueryWrapper queryWrapper = getQueryWrapper(pointsRecordQueryRequest);
-        queryWrapper.and(POINTS_RECORD.USER_ID.eq(userId));
-        queryWrapper.orderBy(POINTS_RECORD.CREATE_TIME.desc());
+        queryWrapper.and("user_id = {0}", userId);
+        queryWrapper.orderBy("create_time", false);
 
         Page<PointsRecord> pointsRecordPage = pointsRecordMapper.paginate(pageNum, pageSize, queryWrapper);
         
@@ -109,8 +109,9 @@ public class PointsServiceImpl implements PointsService {
     public Integer getUserTotalPoints(Long userId) {
         // 直接查询最新的余额记录
         QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(POINTS_RECORD.USER_ID.eq(userId))
-                .orderBy(POINTS_RECORD.CREATE_TIME.desc())
+                .from(PointsRecord.class)
+                .where("user_id = {0}", userId)
+                .orderBy("create_time", false)
                 .limit(1);
 
         PointsRecord result = pointsRecordMapper.selectOneByQuery(queryWrapper);
@@ -119,26 +120,27 @@ public class PointsServiceImpl implements PointsService {
 
     @Override
     public QueryWrapper getQueryWrapper(PointsRecordQueryRequest pointsRecordQueryRequest) {
-        QueryWrapper queryWrapper = QueryWrapper.create();
+        QueryWrapper queryWrapper = QueryWrapper.create()
+                .from(PointsRecord.class);
 
         if (pointsRecordQueryRequest.getUserId() != null) {
-            queryWrapper.and(POINTS_RECORD.USER_ID.eq(pointsRecordQueryRequest.getUserId()));
+            queryWrapper.and("user_id = {0}", pointsRecordQueryRequest.getUserId());
         }
 
         if (StrUtil.isNotBlank(pointsRecordQueryRequest.getChangeType())) {
-            queryWrapper.and(POINTS_RECORD.CHANGE_TYPE.eq(pointsRecordQueryRequest.getChangeType()));
+            queryWrapper.and("change_type = {0}", pointsRecordQueryRequest.getChangeType());
         }
 
         if (StrUtil.isNotBlank(pointsRecordQueryRequest.getStartTime())) {
             LocalDateTime startTime = LocalDateTime.parse(pointsRecordQueryRequest.getStartTime(), 
                     DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-            queryWrapper.and(POINTS_RECORD.CREATE_TIME.ge(startTime));
+            queryWrapper.and("create_time >= {0}", startTime);
         }
 
         if (StrUtil.isNotBlank(pointsRecordQueryRequest.getEndTime())) {
             LocalDateTime endTime = LocalDateTime.parse(pointsRecordQueryRequest.getEndTime(), 
                     DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-            queryWrapper.and(POINTS_RECORD.CREATE_TIME.le(endTime));
+            queryWrapper.and("create_time <= {0}", endTime);
         }
 
         return queryWrapper;

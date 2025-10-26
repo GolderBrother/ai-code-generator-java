@@ -180,65 +180,100 @@ const originItems = [
     ],
   },
   {
-    key: 'points',
-    icon: () => h('span', '💰'),
-    label: '积分中心',
-    title: '积分中心',
-    children: [
-      {
-        key: '/points/sign-in',
-        label: '每日签到',
-        title: '每日签到',
-      },
-      {
-        key: '/points/invite',
-        label: '邀请好友',
-        title: '邀请好友',
-      },
-      {
-        key: '/points/detail',
-        label: '积分明细',
-        title: '积分明细',
-      },
-    ],
-  },
-  // 管理员菜单
-  {
-    key: '/admin/userManage',
-    icon: () => h(TeamOutlined),
-    label: '用户管理',
-    title: '用户管理',
-  },
-  {
-    key: '/admin/appManage',
-    icon: () => h(AppstoreOutlined),
-    label: '应用管理',
-    title: '应用管理',
-  },
-  {
     key: '/about',
     icon: () => h(InfoCircleOutlined),
     label: '关于我们',
     title: '关于我们',
   },
+  {
+    key: 'more',
+    icon: () => h('span', '⋯'),
+    label: '更多',
+    title: '更多',
+    children: [
+      {
+        key: 'points-submenu',
+        icon: () => h('span', '💰'),
+        label: '积分中心',
+        title: '积分中心',
+        children: [
+          {
+            key: '/points/sign-in',
+            label: '每日签到',
+            title: '每日签到',
+          },
+          {
+            key: '/points/invite',
+            label: '邀请好友',
+            title: '邀请好友',
+          },
+          {
+            key: '/points/detail',
+            label: '积分明细',
+            title: '积分明细',
+          },
+        ],
+      },
+      // 管理员菜单（仅管理员可见）
+      {
+        key: '/admin/userManage',
+        icon: () => h(TeamOutlined),
+        label: '用户管理',
+        title: '用户管理',
+      },
+      {
+        key: '/admin/appManage',
+        icon: () => h(AppstoreOutlined),
+        label: '应用管理',
+        title: '应用管理',
+      },
+    ],
+  },
 ]
 
-// 过滤菜单项
-const filterMenus = (menus = [] as MenuProps['items']) => {
-  return menus?.filter((menu) => {
+// 深拷贝菜单项（避免修改原始数据）
+const deepCloneMenus = (menus: any[]): any[] => {
+  return menus.map(menu => {
+    const cloned = { ...menu }
+    if (cloned.children) {
+      cloned.children = deepCloneMenus(cloned.children)
+    }
+    return cloned
+  })
+}
+
+// 递归过滤菜单项
+const filterMenus = (menus: any[]): any[] => {
+  return menus.filter((menu) => {
     const menuKey = menu?.key as string
+    
+    // 过滤管理员菜单
     if (menuKey?.startsWith('/admin')) {
       const loginUser = loginUserStore.loginUser
       if (!loginUser || loginUser.userRole !== 'admin') {
         return false
       }
     }
+    
+    // 递归过滤子菜单
+    if (menu.children && menu.children.length > 0) {
+      menu.children = filterMenus(menu.children)
+      // 如果子菜单全部被过滤掉，且不是积分中心，则隐藏父菜单
+      if (menu.children.length === 0 && menuKey !== 'points-submenu' && menuKey !== 'more') {
+        return false
+      }
+    }
+    
     return true
   })
 }
 
 // 展示在菜单的路由数组
-const menuItems = computed<MenuProps['items']>(() => filterMenus(originItems))
+const menuItems = computed<MenuProps['items']>(() => {
+  // 先深拷贝，再过滤
+  const clonedItems = deepCloneMenus(originItems)
+  return filterMenus(clonedItems)
+})
 
 // 处理菜单点击
 const handleMenuClick: MenuProps['onClick'] = (e) => {

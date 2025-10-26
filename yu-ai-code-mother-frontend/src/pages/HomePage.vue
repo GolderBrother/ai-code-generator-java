@@ -100,6 +100,38 @@ const cancelCustomApp = () => {
 }
 
 
+// 智能检测用户输入中的代码生成类型
+const detectCodeGenType = (prompt: string): string | null => {
+  const lowerPrompt = prompt.toLowerCase()
+  
+  // 检测Vue相关关键词
+  if (lowerPrompt.includes('使用vue') || 
+      lowerPrompt.includes('用vue') || 
+      lowerPrompt.includes('vue项目') ||
+      lowerPrompt.includes('vue应用') ||
+      lowerPrompt.includes('vue3') ||
+      lowerPrompt.includes('vue.js')) {
+    return 'vue_project'
+  }
+  
+  // 检测多文件相关关键词
+  if (lowerPrompt.includes('多文件') || 
+      lowerPrompt.includes('多个文件') ||
+      lowerPrompt.includes('分离') ||
+      lowerPrompt.includes('模块化')) {
+    return 'multi_file'
+  }
+  
+  // 检测HTML相关关键词
+  if (lowerPrompt.includes('单文件') || 
+      lowerPrompt.includes('html') ||
+      lowerPrompt.includes('简单页面')) {
+    return 'html'
+  }
+  
+  return null
+}
+
 // 创建应用
 const createApp = async () => {
   if (!userPrompt.value.trim()) {
@@ -129,9 +161,14 @@ const createApp = async () => {
       requestData.appName = customAppForm.appName.trim()
     }
 
-    // 仅当用户显式选择类型时才传递
-    if (customAppForm.appType) {
-      // 映射前端类型到后端枚举值
+    // 智能检测代码生成类型：优先使用用户输入中指定的类型，其次使用左下角选择的类型
+    const detectedType = detectCodeGenType(userPrompt.value)
+    
+    if (detectedType) {
+      // 用户在输入中明确指定了类型，优先使用
+      requestData.codeGenType = detectedType
+    } else if (customAppForm.appType) {
+      // 用户没有在输入中指定，使用左下角选择的类型
       const typeMap: Record<string, string> = {
         'HTML': 'html',
         'MULTI_FILE': 'multi_file',
