@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
+import { useChatInput } from '@/composables/useChatInput'
+import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { ExclamationCircleOutlined, SettingOutlined } from '@ant-design/icons-vue'
+import { ExclamationCircleOutlined, SettingOutlined, AudioOutlined, PaperClipOutlined } from '@ant-design/icons-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
 import { addApp, listMyAppVoByPage, listGoodAppVoByPage, deleteApp } from '@/api/appController'
 import { getDeployUrl } from '@/config/env'
@@ -14,6 +16,34 @@ const loginUserStore = useLoginUserStore()
 // 用户提示词
 const userPrompt = ref('')
 const creating = ref(false)
+
+const { userInput, isSending, handleKeydown, onImagesChange, onImagesUpload, send, attachedImages } = useChatInput({
+  onSend: async (text) => {
+    userPrompt.value = text
+    await createApp()
+  }
+})
+
+const { isListening, transcript, toggle: toggleListening } = useSpeechRecognition()
+watch(transcript, (val) => {
+  if (val) {
+    userInput.value += val
+  }
+})
+
+import { useScreenCapture } from '@/composables/useScreenCapture'
+const { capture } = useScreenCapture()
+const handleScreenshot = async () => {
+  const res = await capture()
+  if (res.success) {
+    message.success('已添加一张屏幕截图')
+  } else if (res.manual) {
+    // Show detailed error information
+    message.info(res.instruction || '请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可')
+  } else {
+    message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可')
+  }
+}
 
 // 我的应用数据
 const myApps = ref<API.AppVO[]>([])
@@ -45,7 +75,7 @@ const deleteLoading = ref(false)
 
 // 设置提示词
 const setPrompt = (prompt: string) => {
-  userPrompt.value = prompt
+  userInput.value = prompt
 }
 
 // 优化提示词功能已移除
@@ -69,6 +99,38 @@ const cancelCustomApp = () => {
   customAppForm.appType = 'HTML'
 }
 
+
+// 智能检测用户输入中的代码生成类型
+const detectCodeGenType = (prompt: string): string | null => {
+  const lowerPrompt = prompt.toLowerCase()
+  
+  // 检测Vue相关关键词
+  if (lowerPrompt.includes('使用vue') || 
+      lowerPrompt.includes('用vue') || 
+      lowerPrompt.includes('vue项目') ||
+      lowerPrompt.includes('vue应用') ||
+      lowerPrompt.includes('vue3') ||
+      lowerPrompt.includes('vue.js')) {
+    return 'vue_project'
+  }
+  
+  // 检测多文件相关关键词
+  if (lowerPrompt.includes('多文件') || 
+      lowerPrompt.includes('多个文件') ||
+      lowerPrompt.includes('分离') ||
+      lowerPrompt.includes('模块化')) {
+    return 'multi_file'
+  }
+  
+  // 检测HTML相关关键词
+  if (lowerPrompt.includes('单文件') || 
+      lowerPrompt.includes('html') ||
+      lowerPrompt.includes('简单页面')) {
+    return 'html'
+  }
+  
+  return null
+}
 
 // 创建应用
 const createApp = async () => {
@@ -99,9 +161,14 @@ const createApp = async () => {
       requestData.appName = customAppForm.appName.trim()
     }
 
-    // 总是传递代码生成类型
-    if (customAppForm.appType) {
-      // 映射前端类型到后端枚举值
+    // 智能检测代码生成类型：优先使用用户输入中指定的类型，其次使用左下角选择的类型
+    const detectedType = detectCodeGenType(userPrompt.value)
+    
+    if (detectedType) {
+      // 用户在输入中明确指定了类型，优先使用
+      requestData.codeGenType = detectedType
+    } else if (customAppForm.appType) {
+      // 用户没有在输入中指定，使用左下角选择的类型
       const typeMap: Record<string, string> = {
         'HTML': 'html',
         'MULTI_FILE': 'multi_file',
@@ -278,65 +345,90 @@ onMounted(() => {
       <!-- 用户提示词输入框 -->
       <div class="input-section">
         <div class="input-wrapper">
+          <ImageUploader :max-count="5" :max-size="10" @change="onImagesChange" @upload="onImagesUpload" />
           <a-textarea
-            v-model:value="userPrompt"
-            placeholder="帮我创建个人博客网站"
+            v-model:value="userInput"
+            placeholder="请描述你想生成的网站，支持上传或粘贴图片"
             :rows="4"
             :maxlength="1000"
             class="prompt-input"
+            @keydown="handleKeydown"
           />
           <div class="input-bottom">
-            <a-dropdown
-              v-model:open="customDropdownVisible"
-              :trigger="['click']"
-              placement="bottomLeft"
-              :overlay-style="{ width: '320px' }"
-            >
-              <a-button type="text" class="custom-btn">
-                <template #icon>
-                  <SettingOutlined />
+            <div class="left-actions">
+              <a-tooltip title="截图">
+                <a-button type="text" shape="circle" class="action-btn" @click="handleScreenshot">
+                  <template #icon>
+                    <PaperClipOutlined />
+                  </template>
+                </a-button>
+              </a-tooltip>
+              <a-tooltip :title="isListening ? '停止语音输入' : '语音输入'">
+                <a-button
+                  type="text"
+                  shape="circle"
+                  class="action-btn voice-btn"
+                  :class="{ 'listening': isListening }"
+                  @click="toggleListening"
+                >
+                  <template #icon>
+                    <AudioOutlined v-if="!isListening" />
+                    <span v-else class="loading-icon">⏹</span>
+                  </template>
+                </a-button>
+              </a-tooltip>
+              <a-dropdown
+                v-model:open="customDropdownVisible"
+                :trigger="['click']"
+                placement="bottomLeft"
+                :overlay-style="{ width: '320px' }"
+              >
+                <a-button type="text" class="custom-btn">
+                  <template #icon>
+                    <SettingOutlined />
+                  </template>
+                  自定义
+                </a-button>
+                <template #overlay>
+                  <div class="custom-dropdown-content">
+                    <div class="custom-form">
+                      <div class="form-item">
+                        <label class="form-label">应用名称</label>
+                        <a-input
+                          v-model:value="customAppForm.appName"
+                          placeholder="请输入应用名称"
+                          class="form-input"
+                        />
+                      </div>
+                      <div class="form-item">
+                        <label class="form-label">应用类型</label>
+                        <a-select
+                          v-model:value="customAppForm.appType"
+                          placeholder="请选择生成类型"
+                          class="form-select"
+                        >
+                          <a-select-option value="HTML">原生 HTML 模式</a-select-option>
+                          <a-select-option value="MULTI_FILE">原生 多文件 模式</a-select-option>
+                          <a-select-option value="VUE_PROJECT">Vue 项目模式</a-select-option>
+                        </a-select>
+                      </div>
+                    </div>
+                    <div class="dropdown-actions">
+                      <a-button @click="cancelCustomApp" class="reset-btn">
+                        重置
+                      </a-button>
+                      <a-button type="primary" @click="confirmCustomApp" class="confirm-btn">
+                        确定
+                      </a-button>
+                    </div>
+                  </div>
                 </template>
-                自定义
-              </a-button>
-              <template #overlay>
-                <div class="custom-dropdown-content">
-                  <div class="custom-form">
-                    <div class="form-item">
-                      <label class="form-label">应用名称</label>
-                      <a-input
-                        v-model:value="customAppForm.appName"
-                        placeholder="请输入应用名称"
-                        class="form-input"
-                      />
-                    </div>
-                    <div class="form-item">
-                      <label class="form-label">应用类型</label>
-                      <a-select
-                        v-model:value="customAppForm.appType"
-                        placeholder="请选择生成类型"
-                        class="form-select"
-                      >
-                        <a-select-option value="HTML">原生 HTML 模式</a-select-option>
-                        <a-select-option value="MULTI_FILE">原生 多文件 模式</a-select-option>
-                        <a-select-option value="VUE_PROJECT">Vue 项目模式</a-select-option>
-                      </a-select>
-                    </div>
-                  </div>
-                  <div class="dropdown-actions">
-                    <a-button @click="cancelCustomApp" class="reset-btn">
-                      重置
-                    </a-button>
-                    <a-button type="primary" @click="confirmCustomApp" class="confirm-btn">
-                      确定
-                    </a-button>
-                  </div>
-                </div>
-              </template>
-            </a-dropdown>
+              </a-dropdown>
+            </div>
           </div>
         </div>
         <div class="input-actions">
-          <a-button type="primary" size="large" @click="createApp" :loading="creating">
+          <a-button type="primary" size="large" @click="send" :loading="creating || isSending">
             <template #icon>
               <span>↑</span>
             </template>
@@ -381,6 +473,15 @@ onMounted(() => {
             )
           "
           >作品展示网站</a-button
+        >
+        <a-button
+          type="default"
+          @click="
+            setPrompt(
+              '创建一个功能完整的待办事项列表单文件应用，包含添加任务、标记完成、删除任务和本地存储功能。',
+            )
+          "
+          >待办事项列表</a-button
         >
       </div>
 
@@ -598,18 +699,20 @@ onMounted(() => {
 }
 
 .hero-title {
-  font-size: 56px;
-  font-weight: 700;
-  margin: 0 0 20px;
-  line-height: 1.2;
+  font-size: 64px;
+  font-weight: 800;
+  margin: 0 0 24px;
+  line-height: 1.1;
   background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+  background-size: 200% 200%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  letter-spacing: -1px;
+  letter-spacing: -2px;
   position: relative;
   z-index: 2;
-  animation: titleShimmer 3s ease-in-out infinite;
+  animation: titleShimmer 4s ease-in-out infinite;
+  text-shadow: 0 8px 32px rgba(99, 102, 241, 0.3);
 }
 
 @keyframes titleShimmer {
@@ -623,12 +726,17 @@ onMounted(() => {
 }
 
 .hero-description {
-  font-size: 20px;
-  margin: 0;
-  opacity: 0.8;
-  color: #64748b;
+  font-size: 22px;
+  margin: 0 0 40px;
+  opacity: 0.85;
+  color: var(--text-muted);
   position: relative;
   z-index: 2;
+  font-weight: 500;
+  line-height: 1.6;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* 输入区域 */
@@ -639,19 +747,22 @@ onMounted(() => {
 }
 
 .prompt-input {
-  border-radius: 16px;
-  border: none;
+  border-radius: 20px;
+  border: 2px solid rgba(99, 102, 241, 0.1);
   font-size: 16px;
-  padding: 20px 60px 20px 20px;
+  padding: 24px 70px 24px 24px;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 12px 48px rgba(99, 102, 241, 0.15);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  line-height: 1.5;
 }
 
 .prompt-input:focus {
   background: rgba(255, 255, 255, 1);
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
-  transform: translateY(-2px);
+  box-shadow: 0 20px 60px rgba(99, 102, 241, 0.25);
+  border-color: rgba(99, 102, 241, 0.3);
+  transform: translateY(-4px) scale(1.01);
 }
 
 .input-wrapper {
@@ -661,9 +772,58 @@ onMounted(() => {
 .input-bottom {
   position: absolute;
   bottom: 12px;
-  left: 20px;
+  left: 12px;
   display: flex;
   align-items: center;
+}
+
+.left-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-btn {
+  color: #6366f1;
+  font-size: 16px;
+  padding: 4px;
+  height: auto;
+  border: none;
+  background: transparent;
+  transition: all 0.3s;
+}
+
+.action-btn.voice-btn.listening {
+  color: #ff4d4f;
+  background: rgba(255, 77, 79, 0.1);
+  animation: voicePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes voicePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 8px rgba(255, 77, 79, 0);
+  }
+}
+
+.loading-icon {
+  font-size: 14px;
+  animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0.3; }
+}
+
+.action-btn:hover {
+  color: #4f46e5;
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 50%;
 }
 
 .custom-btn {
@@ -745,7 +905,7 @@ onMounted(() => {
   font-size: 32px;
   font-weight: 600;
   margin-bottom: 32px;
-  color: #1e293b;
+  color: var(--text);
 }
 
 /* 我的作品网格 */
@@ -772,42 +932,183 @@ onMounted(() => {
 }
 
 /* 响应式设计 */
-@media (max-width: 768px) {
 
+/* 桌面端 - 大屏幕 */
+@media (min-width: 1200px) {
+  .container {
+    max-width: 1800px;
+    padding: 24px;
+  }
+
+  .hero-title {
+    font-size: 64px;
+  }
+
+  .hero-description {
+    font-size: 22px;
+  }
+
+  .app-grid,
+  .featured-grid {
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  }
+}
+
+/* 平板端 - 横屏 */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .container {
+    max-width: 100%;
+    padding: 20px;
+  }
+
+  .hero-title {
+    font-size: 48px;
+  }
+
+  .hero-description {
+    font-size: 18px;
+  }
+
+  .app-grid,
+  .featured-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  .quick-actions {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .quick-actions .ant-btn {
+    font-size: 14px;
+    padding: 6px 16px;
+  }
+}
+
+/* 平板端 - 竖屏 */
+@media (max-width: 768px) and (min-width: 481px) {
   .container {
     padding: 16px;
   }
 
   .hero-title {
-    font-size: 32px;
+    font-size: 40px;
   }
 
   .hero-description {
+    font-size: 17px;
+  }
+
+  .app-grid,
+  .featured-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .quick-actions {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .quick-actions .ant-btn {
+    font-size: 13px;
+    padding: 6px 14px;
+  }
+
+  .input-section {
+    margin: 0 auto 20px;
+    max-width: 90%;
+  }
+
+  .prompt-input {
     font-size: 16px;
+    padding: 16px 50px 16px 16px;
+  }
+
+  .hero-section {
+    padding: 50px 0 45px;
+  }
+
+  .section-title {
+    font-size: 28px;
+  }
+}
+
+/* 移动端 - 大屏手机 */
+@media (max-width: 480px) {
+  .container {
+    padding: 12px;
+  }
+
+  .hero-title {
+    font-size: 32px;
+    line-height: 1.1;
+  }
+
+  .hero-description {
+    font-size: 15px;
+  }
+
+  .hero-section {
+    padding: 40px 0 35px;
   }
 
   .app-grid,
   .featured-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
   }
 
   .quick-actions {
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .quick-actions .ant-btn {
+    width: 100%;
+    max-width: 280px;
+    font-size: 14px;
+    padding: 10px 16px;
   }
 
   .input-section {
-    margin: 0 auto 20px;
+    max-width: 100%;
   }
 
-  .hero-section {
-    padding: 40px 0 40px;
+  .prompt-input {
+    font-size: 16px;
+    padding: 14px 45px 14px 14px;
+    rows: 3;
+  }
+
+  .section-title {
+    font-size: 24px;
+  }
+
+  .input-bottom {
+    bottom: 8px;
+    left: 8px;
+  }
+
+  .input-actions {
+    bottom: 8px;
+    right: 8px;
+  }
+
+  .action-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
   }
 }
 
-@media (max-width: 480px) {
-
+/* 移动端 - 小屏手机 */
+@media (max-width: 360px) {
   .container {
-    padding: 12px;
+    padding: 8px;
   }
 
   .hero-title {
@@ -819,7 +1120,20 @@ onMounted(() => {
   }
 
   .hero-section {
-    padding: 30px 0 30px;
+    padding: 30px 0 25px;
+  }
+
+  .section-title {
+    font-size: 20px;
+  }
+
+  .quick-actions .ant-btn {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+
+  .prompt-input {
+    padding: 12px 40px 12px 12px;
   }
 }
 
@@ -945,11 +1259,165 @@ onMounted(() => {
 .delete-message p {
   margin: 0 0 8px 0;
   font-size: 14px;
-  color: #1a202c;
+  color: var(--text);
 }
 
 .delete-warning {
   color: #718096 !important;
   font-size: 13px !important;
+}
+
+/* 暗色主题样式 */
+:global(.theme-dark) #homePage {
+  background:
+    linear-gradient(180deg, #111827 0%, #0f172a 8%, #0b1220 100%);
+}
+
+:global(.theme-dark) #homePage::before {
+  background-image:
+    linear-gradient(rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(139, 92, 246, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.06) 1px, transparent 1px);
+}
+
+:global(.theme-dark) #homePage::after {
+  background:
+    radial-gradient(
+      600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(59, 130, 246, 0.12) 0%,
+      rgba(139, 92, 246, 0.08) 40%,
+      transparent 80%
+    ),
+    linear-gradient(45deg, transparent 30%, rgba(59, 130, 246, 0.06) 50%, transparent 70%),
+    linear-gradient(-45deg, transparent 30%, rgba(139, 92, 246, 0.06) 50%, transparent 70%);
+}
+
+:global(.theme-dark) .hero-title {
+  background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #c084fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+:global(.theme-dark) .hero-description {
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .section-title {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .prompt-input {
+  background: rgba(30, 41, 59, 0.95);
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+
+:global(.theme-dark) .prompt-input:focus {
+  background: rgba(30, 41, 59, 1);
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
+}
+
+:global(.theme-dark) .prompt-input::placeholder {
+  color: #64748b;
+}
+
+:global(.theme-dark) .action-btn {
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .action-btn:hover {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.1);
+}
+
+:global(.theme-dark) .custom-btn {
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .custom-btn:hover {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.1);
+}
+
+
+
+
+
+:global(.theme-dark) .custom-dropdown-content {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+:global(.theme-dark) .form-label {
+  color: #e2e8f0;
+}
+
+:global(.theme-dark) .form-input,
+:global(.theme-dark) .form-select {
+  background: #334155;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .form-input:focus,
+:global(.theme-dark) .form-select:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.1);
+}
+
+:global(.theme-dark) .custom-dropdown-content :deep(.ant-select .ant-select-selector) {
+  background: #334155 !important;
+  border-color: #475569 !important;
+  color: #f1f5f9 !important;
+}
+
+:global(.theme-dark) .custom-dropdown-content :deep(.ant-select-focused .ant-select-selector) {
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.1) !important;
+}
+
+:global(.theme-dark) .dropdown-actions {
+  border-color: #334155;
+}
+
+:global(.theme-dark) .reset-btn {
+  background: #334155;
+  border-color: #475569;
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .reset-btn:hover {
+  border-color: #64748b;
+  color: #e2e8f0;
+}
+
+:global(.theme-dark) .confirm-btn {
+  background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+}
+
+:global(.theme-dark) .confirm-btn:hover {
+  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+}
+
+:global(.theme-dark) .delete-modal-content {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .delete-message p {
+  color: #e2e8f0;
+}
+
+:global(.theme-dark) .delete-warning {
+  color: #94a3b8 !important;
+}
+
+
+
+:global(.theme-dark) .app-grid,
+:global(.theme-dark) .featured-grid {
+  /* 确保卡片在暗色模式下也正常显示 */
 }
 </style>

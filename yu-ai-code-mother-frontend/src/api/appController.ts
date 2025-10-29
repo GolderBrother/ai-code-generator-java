@@ -180,3 +180,11 @@ export async function updateApp(body: API.AppUpdateRequest, options?: { [key: st
     ...(options || {}),
   })
 }
+
+/** 获取项目文件列表 GET /app/files/:appId */
+export async function getProjectFiles(appId: string, options?: { [key: string]: any }) {
+  return request<API.BaseResponseListProjectFile>(`/app/files/${appId}`, {
+    method: 'GET',
+    ...(options || {}),
+  })
+}

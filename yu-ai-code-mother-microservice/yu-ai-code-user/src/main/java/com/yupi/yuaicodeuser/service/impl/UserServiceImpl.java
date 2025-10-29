@@ -169,13 +169,20 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         String userRole = userQueryRequest.getUserRole();
         String sortField = userQueryRequest.getSortField();
         String sortOrder = userQueryRequest.getSortOrder();
-        return QueryWrapper.create()
+        
+        QueryWrapper queryWrapper = QueryWrapper.create()
                 .eq("id", id) // where id = ${id}
-                .eq("userRole", userRole) // and userRole = ${userRole}
                 .like("userAccount", userAccount)
                 .like("userName", userName)
                 .like("userProfile", userProfile)
                 .orderBy(sortField, "ascend".equals(sortOrder));
+        
+        // 只有当 userRole 不为空且不为空字符串时才添加角色过滤条件
+        if (StrUtil.isNotBlank(userRole)) {
+            queryWrapper.eq("userRole", userRole);
+        }
+        
+        return queryWrapper;
     }
 
     @Override

@@ -29,6 +29,7 @@ import com.yupi.yuaicodemother.monitor.MonitorContext;
 import com.yupi.yuaicodemother.monitor.MonitorContextHolder;
 import com.yupi.yuaicodemother.service.AppService;
 import com.yupi.yuaicodemother.service.ChatHistoryService;
+import com.yupi.yuaicodemother.service.ImageAnalysisService;
 import com.yupi.yuaicodemother.service.ScreenshotService;
 import com.yupi.yuaicodemother.service.VersionService;
 import com.yupi.yuaicodemother.service.UserService;
@@ -83,6 +84,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     @Resource
     private VersionService versionService;
 
+    @Resource
+    private ImageAnalysisService imageAnalysisService;
+
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, User loginUser) {
         // 1. 参数校验
@@ -113,6 +117,78 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         // 7. 调用 AI 生成代码（流式）
         Flux<String> codeStream = aiCodeGeneratorFacade.generateAndSaveCodeStream(message, codeGenTypeEnum, appId);
         // 8. 收集 AI 响应的内容，并且在完成后保存记录到对话历史
+        return streamHandlerExecutor.doExecute(codeStream, chatHistoryService, appId, loginUser, codeGenTypeEnum)
+                .doFinally(signalType -> {
+                    // 流结束时清理（无论成功/失败/取消）
+                    MonitorContextHolder.clearContext();
+                });
+    }
+
+    @Override
+    public Flux<String> chatToGenCodeWithImages(Long appId, String message, List<Long> imageIds, User loginUser) {
+        // 1. 参数校验
+        ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR, "应用 ID 错误");
+        ThrowUtils.throwIf(StrUtil.isBlank(message), ErrorCode.PARAMS_ERROR, "提示词不能为空");
+        
+        // 2. 查询应用信息
+        App app = this.getById(appId);
+        ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR, "应用不存在");
+        
+        // 3. 权限校验，仅本人可以和自己的应用对话
+        if (!app.getUserId().equals(loginUser.getId())) {
+            throw new BusinessException(ErrorCode.NO_AUTH_ERROR, "无权限访问该应用");
+        }
+        
+        // 4. 获取应用的代码生成类型
+        String codeGenType = app.getCodeGenType();
+        CodeGenTypeEnum codeGenTypeEnum = CodeGenTypeEnum.getEnumByValue(codeGenType);
+        if (codeGenTypeEnum == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "应用代码生成类型错误");
+        }
+        
+        // 5. 使用视觉模型分析图片
+        String enhancedMessage = message;
+        if (imageIds != null && !imageIds.isEmpty()) {
+            try {
+                log.info("开始分析 {} 张图片...", imageIds.size());
+                // 调用图片分析服务
+                String imageAnalysisResult = imageAnalysisService.analyzeImages(imageIds);
+                
+                // 将图片分析结果添加到用户消息中
+                StringBuilder messageBuilder = new StringBuilder();
+                messageBuilder.append(message);
+                messageBuilder.append("\n\n");
+                messageBuilder.append("=== 图片分析结果 ===\n");
+                messageBuilder.append(imageAnalysisResult);
+                messageBuilder.append("\n\n");
+                messageBuilder.append("请根据以上图片分析结果和用户需求，生成相应的网站代码。");
+                messageBuilder.append("确保生成的代码能够还原图片中的设计要素、布局结构和视觉风格。");
+                
+                enhancedMessage = messageBuilder.toString();
+                log.info("图片分析完成，增强后的消息长度: {} 字符", enhancedMessage.length());
+                
+            } catch (Exception e) {
+                log.error("图片分析失败，降级为纯文本模式", e);
+                // 图片分析失败时，降级为简单的图片ID提示
+                enhancedMessage = message + "\n\n[注意：用户上传了 " + imageIds.size() + " 张图片，但图片分析失败，请根据用户描述生成代码]";
+            }
+        }
+        
+        // 6. 在调用 AI 前，先保存用户消息到数据库中（保存原始消息，不包含图片分析结果）
+        chatHistoryService.addChatMessage(appId, message, ChatHistoryMessageTypeEnum.USER.getValue(), loginUser.getId());
+        
+        // 7. 设置监控上下文（用户 ID 和应用 ID）
+        MonitorContextHolder.setContext(
+                MonitorContext.builder()
+                        .userId(loginUser.getId().toString())
+                        .appId(appId.toString())
+                        .build()
+        );
+        
+        // 8. 调用 AI 生成代码（流式），使用增强后的消息
+        Flux<String> codeStream = aiCodeGeneratorFacade.generateAndSaveCodeStreamWithImages(enhancedMessage, codeGenTypeEnum, appId, imageIds);
+        
+        // 9. 收集 AI 响应的内容，并且在完成后保存记录到对话历史
         return streamHandlerExecutor.doExecute(codeStream, chatHistoryService, appId, loginUser, codeGenTypeEnum)
                 .doFinally(signalType -> {
                     // 流结束时清理（无论成功/失败/取消）
@@ -358,5 +434,149 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         }
         // 删除应用
         return super.removeById(id);
+    }
+
+    @Override
+    public List<Map<String, Object>> getProjectFiles(Long appId) {
+        List<Map<String, Object>> fileList = new ArrayList<>();
+        
+        log.info("🔍 [getProjectFiles] 开始获取项目文件列表，appId: {}", appId);
+        
+        // 获取应用信息
+        App app = this.getById(appId);
+        ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR, "应用不存在");
+        
+        String codeGenType = app.getCodeGenType();
+        log.info("🔍 [getProjectFiles] 应用类型: {}", codeGenType);
+        
+        // 只有 vue_project 类型才需要读取文件列表
+        if (!"vue_project".equals(codeGenType)) {
+            log.warn("⚠️ [getProjectFiles] 应用类型不是 vue_project，返回空列表");
+            return fileList;
+        }
+        
+        // 构建项目路径
+        String projectPath = AppConstant.CODE_OUTPUT_ROOT_DIR + "/vue_project_" + appId;
+        File projectDir = new File(projectPath);
+        
+        log.info("🔍 [getProjectFiles] 项目路径: {}", projectPath);
+        log.info("🔍 [getProjectFiles] 目录是否存在: {}", projectDir.exists());
+        log.info("🔍 [getProjectFiles] 是否为目录: {}", projectDir.isDirectory());
+        
+        if (!projectDir.exists() || !projectDir.isDirectory()) {
+            log.warn("⚠️ [getProjectFiles] 项目目录不存在或不是目录: {}", projectPath);
+            
+            // 列出父目录的内容，帮助诊断
+            File parentDir = projectDir.getParentFile();
+            if (parentDir != null && parentDir.exists()) {
+                log.info("🔍 [getProjectFiles] 父目录内容:");
+                File[] parentFiles = parentDir.listFiles();
+                if (parentFiles != null) {
+                    for (File f : parentFiles) {
+                        log.info("  - {}", f.getName());
+                    }
+                }
+            }
+            
+            return fileList;
+        }
+        
+        // 列出项目根目录的内容
+        File[] rootFiles = projectDir.listFiles();
+        if (rootFiles != null) {
+            log.info("🔍 [getProjectFiles] 项目根目录包含 {} 个文件/目录:", rootFiles.length);
+            for (File f : rootFiles) {
+                log.info("  - {} ({})", f.getName(), f.isDirectory() ? "目录" : "文件");
+            }
+        }
+        
+        // 递归读取项目文件
+        readProjectFiles(projectDir, projectDir, fileList);
+        
+        log.info("✅ [getProjectFiles] 读取项目文件列表完成，共 {} 个文件", fileList.size());
+        if (fileList.isEmpty()) {
+            log.warn("⚠️ [getProjectFiles] 文件列表为空！请检查项目目录结构");
+        } else {
+            log.info("📁 [getProjectFiles] 文件列表:");
+            for (Map<String, Object> file : fileList) {
+                log.info("  - {}", file.get("name"));
+            }
+        }
+        
+        return fileList;
+    }
+    
+    /**
+     * 递归读取项目文件
+     */
+    private void readProjectFiles(File rootDir, File currentDir, List<Map<String, Object>> fileList) {
+        File[] files = currentDir.listFiles();
+        if (files == null) {
+            return;
+        }
+        
+        for (File file : files) {
+            // 跳过 node_modules 和 dist 目录
+            if (file.isDirectory()) {
+                String dirName = file.getName();
+                if ("node_modules".equals(dirName) || "dist".equals(dirName) || ".git".equals(dirName)) {
+                    continue;
+                }
+                // 递归读取子目录
+                readProjectFiles(rootDir, file, fileList);
+            } else {
+                // 读取文件内容
+                try {
+                    String relativePath = getRelativePath(rootDir, file);
+                    String content = FileUtil.readUtf8String(file);
+                    String language = getFileLanguage(file.getName());
+                    
+                    Map<String, Object> fileInfo = Map.of(
+                        "id", "file-" + fileList.size(),
+                        "name", relativePath,
+                        "content", content,
+                        "language", language
+                    );
+                    fileList.add(fileInfo);
+                } catch (Exception e) {
+                    log.error("读取文件失败: {}", file.getAbsolutePath(), e);
+                }
+            }
+        }
+    }
+    
+    /**
+     * 获取相对路径
+     */
+    private String getRelativePath(File rootDir, File file) {
+        String rootPath = rootDir.getAbsolutePath();
+        String filePath = file.getAbsolutePath();
+        return filePath.substring(rootPath.length() + 1).replace("\\", "/");
+    }
+    
+    /**
+     * 根据文件名获取语言类型
+     */
+    private String getFileLanguage(String filename) {
+        String ext = "";
+        int dotIndex = filename.lastIndexOf('.');
+        if (dotIndex > 0) {
+            ext = filename.substring(dotIndex + 1).toLowerCase();
+        }
+        
+        return switch (ext) {
+            case "vue" -> "vue";
+            case "js" -> "javascript";
+            case "ts" -> "typescript";
+            case "jsx" -> "jsx";
+            case "tsx" -> "tsx";
+            case "html" -> "html";
+            case "css" -> "css";
+            case "scss", "sass" -> "scss";
+            case "json" -> "json";
+            case "md" -> "markdown";
+            case "yml", "yaml" -> "yaml";
+            default -> "plaintext";
+        };
     }
 }

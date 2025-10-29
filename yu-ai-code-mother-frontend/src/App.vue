@@ -1,15 +1,54 @@
 <script setup lang="ts">
 import BasicLayout from '@/layouts/BasicLayout.vue'
+import { storeToRefs } from 'pinia'
+import { useThemeStore } from '@/stores/theme'
+import { theme as antdTheme } from 'ant-design-vue'
+
+const themeStore = useThemeStore()
+const { isDark } = storeToRefs(themeStore)
 </script>
 
 <template>
-  <BasicLayout />
+  <a-config-provider 
+    :theme="{
+      algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+      token: {
+        colorPrimary: isDark ? '#60a5fa' : '#6366f1',
+        colorInfo: isDark ? '#60a5fa' : '#6366f1',
+        colorBgContainer: isDark ? '#1e293b' : '#ffffff',
+        colorBgElevated: isDark ? '#1e293b' : '#ffffff',
+        colorBgLayout: isDark ? '#0b1220' : '#f7f8fa',
+        colorBorder: isDark ? '#334155' : '#e5e7eb',
+        colorBorderSecondary: isDark ? '#1f2937' : '#f1f5f9',
+        colorText: isDark ? '#e5e7eb' : '#1f2328',
+        colorTextBase: isDark ? '#e5e7eb' : '#1f2328',
+        colorTextSecondary: isDark ? '#cbd5e1' : '#475569',
+        colorTextTertiary: isDark ? '#94a3b8' : '#64748b',
+        colorTextQuaternary: isDark ? '#64748b' : '#94a3b8',
+        colorTextPlaceholder: isDark ? '#64748b' : '#94a3b8',
+        colorBgBase: isDark ? '#0b1220' : '#ffffff',
+        colorBgSpotlight: isDark ? '#1e293b' : '#ffffff',
+        colorFillSecondary: isDark ? '#334155' : '#f7f8fa',
+        colorFillTertiary: isDark ? '#1e293b' : '#e5e7eb',
+        colorFillQuaternary: isDark ? '#1f2937' : '#f1f5f9',
+        colorSplit: isDark ? '#334155' : '#e5e7eb',
+        borderRadius: 8
+      }
+    }">
+    <BasicLayout />
+  </a-config-provider>
 </template>
 
 <style>
 /* 全局样式优化 */
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html.theme-dark {
+  color-scheme: dark;
 }
 
 body {
@@ -21,47 +60,60 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  /* background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 25%, #a5b4fc 50%, #8b5cf6 75%, #7c3aed 100%); */
-  color: #1e293b;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  color: var(--text);
 }
+
+html.theme-dark body {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+html.theme-dark a {
+  color: #93c5fd;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 html {
   overflow-x: hidden;
 }
 
-/* 紫色主题覆盖 */
-:deep(.ant-btn-primary) {
-  background: linear-gradient(135deg, #a78bfa, #c4b5fd, #ddd6fe);
-  border-color: #a78bfa;
-  box-shadow: 0 4px 12px rgba(167, 139, 250, 0.25);
-  color: #4c1d95;
-  font-weight: 600;
-}
 
-:deep(.ant-btn-primary:hover) {
-  background: linear-gradient(135deg, #8b5cf6, #a78bfa, #c4b5fd);
-  border-color: #8b5cf6;
-  box-shadow: 0 6px 16px rgba(139, 92, 246, 0.35);
-  transform: translateY(-1px);
-  color: #4c1d95;
-}
 
-:deep(.ant-btn-primary:focus) {
-  background: linear-gradient(135deg, #a78bfa, #c4b5fd, #ddd6fe);
-  border-color: #a78bfa;
-  box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.3);
-  color: #4c1d95;
-}
 
-/* 菜单项悬停效果 */
-:deep(.ant-menu-item:hover) {
-  color: #6366f1 !important;
-}
-
-:deep(.ant-menu-item-selected) {
-  color: #6366f1 !important;
-  border-bottom-color: #6366f1 !important;
-}
 
 /* 添加全局动画效果 */
 @keyframes gradientShift {
@@ -91,23 +143,18 @@ body {
   background: rgba(255, 255, 255, 0.95);
 }
 
-/* 增强按钮效果 */
-:deep(.ant-btn-primary) {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
-  border-color: #6366f1;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
-  color: white;
-  font-weight: 600;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+html.theme-dark :deep(.ant-card) {
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(96, 165, 250, 0.15);
+  box-shadow: 0 4px 12px rgba(96, 165, 250, 0.08);
 }
 
-:deep(.ant-btn-primary:hover) {
-  background: linear-gradient(135deg, #4f46e5, #7c3aed, #9333ea);
-  border-color: #4f46e5;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
-  transform: translateY(-2px) scale(1.05);
-  color: white;
+html.theme-dark :deep(.ant-card:hover) {
+  background: rgba(30, 41, 59, 0.95);
+  box-shadow: 0 12px 32px rgba(96, 165, 250, 0.2);
 }
+
+
 
 /* 输入框焦点效果 */
 :deep(.ant-input:focus) {

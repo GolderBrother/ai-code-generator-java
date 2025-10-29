@@ -1,4 +1,17 @@
 declare namespace API {
+  type ProjectFile = {
+    id: string
+    name: string
+    content: string
+    language: string
+  }
+
+  type BaseResponseListProjectFile = {
+    code?: number
+    data?: ProjectFile[]
+    message?: string
+  }
+
   type AppAddRequest = {
     initPrompt?: string
     appName?: string

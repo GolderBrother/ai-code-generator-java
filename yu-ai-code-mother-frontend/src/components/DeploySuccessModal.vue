@@ -48,7 +48,8 @@ const visible = computed({
 
 const handleCopyUrl = async () => {
   try {
-    await navigator.clipboard.writeText(props.deployUrl)
+    const relative = props.deployUrl.replace(/^https?:\/\/[^/]+/, '')
+    await navigator.clipboard.writeText(relative)
     message.success('链接已复制到剪贴板')
   } catch (error) {
     console.error('复制失败：', error)

@@ -118,6 +118,29 @@ James的原创项目以 **实战** 为主，用 **全程直播** 的方式 **从
 
 
 
+## 使用脚本快速启动与构建
+
+- 启动后端：
+  - 脚本：start-backend.sh
+  - 说明：启动 Spring Boot 后端服务
+- 启动前端：
+  - 脚本：start-frontend.sh
+  - 说明：启动前端开发服务器（Vite）
+
+- 构建后端：
+  - 脚本：build-backend.sh
+  - 说明：构建后端并生成可运行的 JAR 包
+- 构建前端：
+  - 脚本：build-frontend.sh
+  - 说明：安装依赖并执行前端生产构建，产物位于 yu-ai-code-mother-frontend/dist
+
+- Node 版本说明：
+  - Vite 要求 Node.js 20.19+ 或 22.12+
+  - 可通过环境变量 NODE_BIN 指定 Node/npm 可执行路径，确保后端触发前端构建时使用满足版本的 Node
+  - 示例：
+    - macOS/Linux: export NODE_BIN=/usr/local/bin
+    - Windows: 设置系统环境变量 NODE_BIN 指向 Node 安装目录
+
 ## 三、更多介绍
 
 功能模块：

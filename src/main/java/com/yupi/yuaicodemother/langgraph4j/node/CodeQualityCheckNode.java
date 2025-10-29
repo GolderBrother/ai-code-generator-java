@@ -27,6 +27,10 @@ public class CodeQualityCheckNode {
             WorkflowContext context = WorkflowContext.getContext(state);
             log.info("执行节点: 代码质量检查");
             String generatedCodeDir = context.getGeneratedCodeDir();
+            
+            // 智能等待文件生成完成
+            waitForFilesGeneration(generatedCodeDir);
+            
             QualityResult qualityResult;
             try {
                 // 1. 读取并拼接代码文件内容
@@ -116,5 +120,69 @@ public class CodeQualityCheckNode {
     private static boolean isCodeFile(File file) {
         String fileName = file.getName().toLowerCase();
         return CODE_EXTENSIONS.stream().anyMatch(fileName::endsWith);
+    }
+
+    /**
+     * 智能等待文件生成完成
+     * 通过检查关键文件存在性和文件稳定性来确保生成完成
+     */
+    private static void waitForFilesGeneration(String generatedCodeDir) {
+        if (StrUtil.isBlank(generatedCodeDir)) {
+            return;
+        }
+        
+        File directory = new File(generatedCodeDir);
+        if (!directory.exists()) {
+            log.warn("生成目录不存在: {}", generatedCodeDir);
+            return;
+        }
+        
+        log.info("等待文件生成完成...");
+        int maxWaitTime = 30; // 最多等待30秒
+        int checkInterval = 500; // 每500ms检查一次
+        int stableChecks = 3; // 需要连续3次检查文件数量稳定
+        
+        int lastFileCount = -1;
+        int stableCount = 0;
+        
+        for (int i = 0; i < maxWaitTime * 1000 / checkInterval; i++) {
+            try {
+                // 统计代码文件数量
+                int currentFileCount = countCodeFiles(directory);
+                
+                if (currentFileCount == lastFileCount && currentFileCount > 0) {
+                    stableCount++;
+                    if (stableCount >= stableChecks) {
+                        log.info("文件生成完成，共{}个代码文件", currentFileCount);
+                        return;
+                    }
+                } else {
+                    stableCount = 0;
+                    lastFileCount = currentFileCount;
+                    log.debug("当前文件数量: {}", currentFileCount);
+                }
+                
+                Thread.sleep(checkInterval);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                log.warn("等待文件生成被中断: {}", e.getMessage());
+                break;
+            }
+        }
+        
+        log.warn("等待文件生成超时，继续执行质量检查");
+    }
+    
+    /**
+     * 统计代码文件数量
+     */
+    private static int countCodeFiles(File directory) {
+        final int[] count = {0};
+        FileUtil.walkFiles(directory, file -> {
+            if (!shouldSkipFile(file, directory) && isCodeFile(file)) {
+                count[0]++;
+            }
+        });
+        return count[0];
     }
 }

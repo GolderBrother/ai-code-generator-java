@@ -259,4 +259,31 @@ const handleMenuClick = ({ key }: { key: string }) => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* 暗色主题样式 */
+:global(.theme-dark) .app-card {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: #334155;
+}
+
+:global(.theme-dark) .app-card:hover {
+  border-color: #60a5fa;
+  box-shadow: 0 8px 24px rgba(96, 165, 250, 0.2);
+}
+
+:global(.theme-dark) .app-title {
+  color: #f1f5f9;
+}
+
+:global(.theme-dark) .app-author {
+  color: #94a3b8;
+}
+
+:global(.theme-dark) .app-placeholder {
+  color: #475569;
+}
+
+:global(.theme-dark) .app-overlay {
+  background: rgba(0, 0, 0, 0.7);
+}
 </style>

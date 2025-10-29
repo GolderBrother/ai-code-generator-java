@@ -42,28 +42,70 @@ public class PointsRecord implements Serializable {
     private Long userId;
 
     /**
-     * 积分变化描述
+     * 积分变动数量（正数为增加，负数为扣减）
      */
-    @Column("description")
-    private String description;
+    @Column("points")
+    private Integer points;
 
     /**
-     * 积分变化数量（正数为增加，负数为减少）
+     * 变动后余额
      */
-    @Column("pointsChange")
-    private Integer pointsChange;
+    @Column("balance")
+    private Integer balance;
 
     /**
-     * 变化类型：SIGN_IN(签到), CREATE_APP(创建应用), APP_CHAT(应用对话), INVITE(邀请), REGISTER(注册), CONSUME(消费)
+     * 积分类型（SIGN_IN:签到, REGISTER:注册, INVITE:邀请, GENERATE:生成应用, FIRST_GENERATE:首次生成, EXPIRE:过期）
      */
-    @Column("changeType")
-    private String changeType;
+    @Column("type")
+    private String type;
+
+    /**
+     * 积分状态（ACTIVE:有效, EXPIRED:已过期, CONSUMED:已消费）
+     */
+    @Column("status")
+    private String status;
+
+    /**
+     * 变动原因描述
+     */
+    @Column("reason")
+    private String reason;
 
     /**
      * 关联对象id（如应用id、对话id等）
      */
     @Column("relatedId")
     private Long relatedId;
+
+    /**
+     * 积分过期时间
+     */
+    @Column("expireTime")
+    private LocalDateTime expireTime;
+
+    /**
+     * 剩余积分（用于FIFO消费追踪）
+     */
+    @Column("remainingPoints")
+    private Integer remainingPoints;
+
+    /**
+     * 积分变更描述（兼容旧字段）
+     */
+    @Column("description")
+    private String description;
+
+    /**
+     * 积分变更数量（兼容旧字段）
+     */
+    @Column("pointsChange")
+    private Integer pointsChange;
+
+    /**
+     * 变更类型（兼容旧字段）
+     */
+    @Column("changeType")
+    private String changeType;
 
     /**
      * 创建时间

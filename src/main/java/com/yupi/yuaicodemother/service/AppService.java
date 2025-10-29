@@ -10,6 +10,7 @@ import com.yupi.yuaicodemother.model.vo.AppVO;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 应用 服务层。
@@ -27,6 +28,17 @@ public interface AppService extends IService<App> {
      * @return
      */
     Flux<String> chatToGenCode(Long appId, String message, User loginUser);
+
+    /**
+     * 通过对话生成应用代码（支持图片）
+     *
+     * @param appId     应用 ID
+     * @param message   提示词
+     * @param imageIds  图片ID列表
+     * @param loginUser 登录用户
+     * @return
+     */
+    Flux<String> chatToGenCodeWithImages(Long appId, String message, List<Long> imageIds, User loginUser);
 
     /**
      * 创建应用
@@ -77,5 +89,13 @@ public interface AppService extends IService<App> {
      * @return
      */
     QueryWrapper getQueryWrapper(AppQueryRequest appQueryRequest);
+
+    /**
+     * 获取项目文件列表（用于代码预览）
+     *
+     * @param appId 应用ID
+     * @return 文件列表，每个文件包含 id, name, content, language
+     */
+    List<Map<String, Object>> getProjectFiles(Long appId);
 
 }

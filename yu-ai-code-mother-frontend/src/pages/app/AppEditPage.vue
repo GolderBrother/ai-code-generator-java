@@ -26,9 +26,41 @@
             v-if="isAdmin"
             label="应用封面"
             name="cover"
-            extra="支持图片链接，建议尺寸：400x300"
+            extra="选择上传图片或输入图片链接，建议尺寸：400x300"
           >
-            <a-input v-model:value="formData.cover" placeholder="请输入封面图片链接" />
+            <div class="cover-input-section">
+              <!-- 上传方式选择 -->
+              <a-radio-group v-model:value="uploadMode" style="margin-bottom: 12px;">
+                <a-radio value="url">输入链接</a-radio>
+                <a-radio value="upload">上传图片</a-radio>
+              </a-radio-group>
+              
+              <!-- 输入链接模式 -->
+              <div v-if="uploadMode === 'url'">
+                <a-input 
+                  v-model:value="formData.cover" 
+                  placeholder="请输入封面图片链接" 
+                />
+              </div>
+              
+              <!-- 上传图片模式 -->
+              <div v-else>
+                <a-upload
+                  :show-upload-list="false"
+                  :before-upload="beforeUpload"
+                  :custom-request="handleUpload"
+                  accept="image/*"
+                >
+                  <a-button :loading="uploadLoading">
+                    上传封面图片
+                  </a-button>
+                </a-upload>
+                <div v-if="formData.cover" style="margin-top: 8px; color: #52c41a; font-size: 12px;">
+                  ✓ 图片上传成功
+                </div>
+              </div>
+            </div>
+            
             <div v-if="formData.cover" class="cover-preview">
               <a-image
                 :src="formData.cover"
@@ -122,11 +154,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
 import { getAppVoById, updateApp, updateAppByAdmin } from '@/api/appController'
+import { uploadImage } from '@/api/fileController'
 import { formatCodeGenType } from '@/utils/codeGenTypes'
 import { formatTime } from '@/utils/time'
 import UserInfo from '@/components/UserInfo.vue'
 import { getStaticPreviewUrl } from '@/config/env'
-import type { FormInstance } from 'ant-design-vue'
+import type { FormInstance, UploadProps } from 'ant-design-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -136,6 +169,8 @@ const loginUserStore = useLoginUserStore()
 const appInfo = ref<API.AppVO>()
 const loading = ref(false)
 const submitting = ref(false)
+const uploadLoading = ref(false)
+const uploadMode = ref('url')
 const formRef = ref<FormInstance>()
 
 // 表单数据
@@ -230,8 +265,13 @@ const handleSubmit = async () => {
 
     if (res.data.code === 0) {
       message.success('修改成功')
-      // 重新获取应用信息
-      await fetchAppInfo()
+      // 如果是管理员，跳转到应用管理页面
+      if (isAdmin.value) {
+        router.push('/admin/appManage')
+      } else {
+        // 普通用户重新获取应用信息
+        await fetchAppInfo()
+      }
     } else {
       message.error('修改失败：' + res.data.message)
     }
@@ -268,6 +308,44 @@ const openPreview = () => {
   }
 }
 
+// 上传前校验
+const beforeUpload: UploadProps['beforeUpload'] = (file) => {
+  const isImage = file.type?.startsWith('image/')
+  if (!isImage) {
+    message.error('只能上传图片文件！')
+    return false
+  }
+  
+  const isLt5M = file.size / 1024 / 1024 < 5
+  if (!isLt5M) {
+    message.error('图片大小不能超过5MB！')
+    return false
+  }
+  
+  return true
+}
+
+// 自定义上传处理
+const handleUpload: UploadProps['customRequest'] = async (options) => {
+  const { file } = options
+  
+  uploadLoading.value = true
+  try {
+    const res = await uploadImage(file as File)
+    if (res.data.code === 0 && res.data.data) {
+      formData.cover = res.data.data
+      message.success('封面上传成功！')
+    } else {
+      message.error('上传失败：' + res.data.message)
+    }
+  } catch (error) {
+    console.error('上传失败：', error)
+    message.error('上传失败，请稍后重试')
+  } finally {
+    uploadLoading.value = false
+  }
+}
+
 // 页面加载时获取应用信息
 onMounted(() => {
   fetchAppInfo()
@@ -298,12 +376,20 @@ onMounted(() => {
   border-radius: 8px;
 }
 
+.cover-input-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .cover-preview {
   margin-top: 12px;
   padding: 12px;
   border: 1px solid #e8e8e8;
   border-radius: 6px;
   background: #fafafa;
+  display: flex;
+  justify-content: center;
 }
 
 .form-tip {

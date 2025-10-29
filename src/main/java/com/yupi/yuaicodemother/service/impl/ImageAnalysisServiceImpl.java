@@ -1,0 +1,136 @@
+package com.yupi.yuaicodemother.service.impl;
+
+import cn.hutool.core.collection.CollUtil;
+import com.yupi.yuaicodemother.ai.VisionAnalysisService;
+import com.yupi.yuaicodemother.exception.BusinessException;
+import com.yupi.yuaicodemother.exception.ErrorCode;
+import com.yupi.yuaicodemother.mapper.AppImageMapper;
+import com.yupi.yuaicodemother.model.entity.AppImage;
+import com.yupi.yuaicodemother.service.ImageAnalysisService;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * 图片分析服务实现
+ * 
+ * @author <a href="https://github.com/GolderBrother">James</a>
+ */
+@Service
+@Slf4j
+public class ImageAnalysisServiceImpl implements ImageAnalysisService {
+
+    @Resource
+    private VisionAnalysisService visionAnalysisService;
+
+    @Resource
+    private AppImageMapper appImageMapper;
+
+    /**
+     * 图片分析提示词模板
+     */
+    private static final String ANALYSIS_PROMPT = """
+            请详细分析以下网页设计图片，提取关键的设计要素，用于生成网站代码。
+            
+            请按照以下结构进行分析：
+            
+            1. **整体布局**：
+               - 页面类型（首页/详情页/列表页等）
+               - 布局方式（单栏/双栏/多栏/网格等）
+               - 主要区域划分（头部/导航/内容区/侧边栏/底部等）
+            
+            2. **设计风格**：
+               - 主色调和配色方案
+               - 设计风格（现代/简约/商务/创意等）
+               - 视觉特点
+            
+            3. **组件清单**：
+               - 导航栏（位置、样式、菜单项）
+               - 按钮（样式、颜色、位置）
+               - 卡片/列表（布局、内容结构）
+               - 表单（输入框、选择器等）
+               - 图片/图标（位置、大小）
+               - 其他UI组件
+            
+            4. **交互元素**：
+               - 可点击元素
+               - 悬停效果
+               - 动画效果
+            
+            5. **内容结构**：
+               - 标题层级
+               - 文本内容
+               - 图片内容
+               - 数据展示方式
+            
+            6. **响应式设计**：
+               - 是否需要响应式
+               - 移动端适配要点
+            
+            请用清晰、结构化的方式描述，便于AI理解并生成相应的代码。
+            """;
+
+    @Override
+    public String analyzeImages(List<Long> imageIds) {
+        if (CollUtil.isEmpty(imageIds)) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片ID列表不能为空");
+        }
+
+        // 限制图片数量（qwen-vl-max最多支持10张）
+        if (imageIds.size() > 10) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "最多支持分析10张图片");
+        }
+
+        try {
+            // 1. 获取图片信息
+            List<AppImage> images = appImageMapper.selectListByIds(imageIds);
+            if (CollUtil.isEmpty(images)) {
+                throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "未找到图片信息");
+            }
+
+            log.info("开始分析 {} 张图片", images.size());
+
+            // 2. 构建分析提示词（包含图片URL）
+            StringBuilder promptBuilder = new StringBuilder();
+            promptBuilder.append(ANALYSIS_PROMPT);
+            promptBuilder.append("\n\n");
+            promptBuilder.append("请分析以下图片：\n\n");
+            
+            // 添加图片URL
+            for (int i = 0; i < images.size(); i++) {
+                AppImage image = images.get(i);
+                String imageUrl = image.getImageUrl();
+                
+                promptBuilder.append(String.format("图片 %d：%s\n", i + 1, imageUrl));
+                if (image.getDescription() != null && !image.getDescription().isEmpty()) {
+                    promptBuilder.append("用户描述：").append(image.getDescription()).append("\n");
+                }
+                promptBuilder.append("\n");
+                
+                log.info("添加图片 {}: {}", i + 1, imageUrl);
+            }
+
+            // 3. 调用视觉模型
+            String prompt = promptBuilder.toString();
+            log.info("调用视觉模型分析图片，提示词长度: {} 字符", prompt.length());
+            
+            String analysisResult = visionAnalysisService.analyzeImage(prompt);
+            log.info("图片分析完成，结果长度: {} 字符", analysisResult.length());
+            
+            return analysisResult;
+
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("图片分析失败", e);
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "图片分析失败：" + e.getMessage());
+        }
+    }
+
+    @Override
+    public String analyzeImage(Long imageId) {
+        return analyzeImages(List.of(imageId));
+    }
+}

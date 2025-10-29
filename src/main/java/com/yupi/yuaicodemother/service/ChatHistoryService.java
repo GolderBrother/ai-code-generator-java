@@ -66,4 +66,13 @@ public interface ChatHistoryService extends IService<ChatHistory> {
      * @return
      */
     QueryWrapper getQueryWrapper(ChatHistoryQueryRequest chatHistoryQueryRequest);
+
+    /**
+     * 删除聊天历史记录（需要权限校验）
+     *
+     * @param id        聊天历史ID
+     * @param loginUser 当前登录用户
+     * @return 是否删除成功
+     */
+    boolean deleteChatHistory(Long id, User loginUser);
 }

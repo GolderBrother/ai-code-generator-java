@@ -1,6 +1,7 @@
 ### CUSTOM ###
 application-local.yml
 application-prod.yml
+application.yml
 tmp
 
 HELP.md
@@ -34,5 +35,19 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+*.log
+
 ### VS Code ###
 .vscode/
+deep-think
+
+yu-ai-code-mother-backend/dist
+yu-ai-code-mother-backend/node_modules
+yu-ai-code-mother-backend/package-lock.json
+yu-ai-code-mother-backend/package.json
+yu-ai-code-mother-backend/yarn.lock
+yu-ai-code-mother-backend/pnpm-lock.yaml
+yu-ai-code-mother-backend/pnpm-workspace.yaml
+
+example
+*.md

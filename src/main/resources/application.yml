@@ -11,14 +11,20 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/yu_ai_code_mother
     username: root
+    # 本地
     password: 123456
+    # 生产
+    # password: 12345678
   # redis
   data:
     redis:
       host: localhost
       port: 6379
       database: 0
-      password:
+      # 本地
+      password: 
+      # 生产
+      # password: 12345678
       ttl: 3600 # 缓存过期时间（秒）
   # 邮件配置
   mail:
@@ -53,48 +59,78 @@ knife4j:
   enable: true
   setting:
     language: zh_cn
-# AI
+# AI 模型配置 - 阿里云百炼平台 Qwen3 系列优化方案
 langchain4j:
   open-ai:
+    # 主要代码生成模型 - qwen3-coder-flash-2025-07-28，专为代码生成优化
     chat-model:
-      base-url: https://api.deepseek.com
-      api-key: sk-060cee6aac95455aa98c5d8ff45eeba3
-      model-name: deepseek-chat
-#      strict-json-schema: true
-#      response-format: json_object
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
       max-tokens: 8192
-      log-requests: true
-      log-responses: true
-      max-retries: 3
-    streaming-chat-model:
-      base-url: https://api.deepseek.com
-      api-key: sk-060cee6aac95455aa98c5d8ff45eeba3
-      model-name: deepseek-chat
-      max-tokens: 8192
-      log-requests: true
-      log-responses: true
-    # 推理 AI 模型配置（用于复杂的推理任务）
-    reasoning-streaming-chat-model:
-      base-url: https://api.deepseek.com
-      api-key: sk-060cee6aac95455aa98c5d8ff45eeba3
-      model-name: deepseek-reasoner
-      max-tokens: 32768
       temperature: 0.1
       log-requests: true
       log-responses: true
-    # 智能路由 AI 模型配置（用于简单的分类任务）
+      max-retries: 3
+    # 流式代码生成模型 - 用于实时代码生成
+    streaming-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 8192
+      temperature: 0.1
+      log-requests: true
+      log-responses: true
+    # 复杂推理模型 - qwen3-coder-flash-2025-07-28，适合复杂代码分析和架构设计
+    reasoning-streaming-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 8192
+      temperature: 0.1
+      log-requests: true
+      log-responses: true
+    # 轻量级路由模型 - qwen3-coder-flash-2025-07-28，成本低，适合简单分类
     routing-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
-      api-key: sk-9274841eea4a4e45b6e2083f41cbf432
-      model-name: qwen-turbo
-      max-tokens: 100
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 1000
+      temperature: 0.0
+      log-requests: true
+      log-responses: true
+    # 代码质量检查模型 - qwen3-coder-flash-2025-07-28，平衡性能和成本
+    quality-check-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 4096
+      temperature: 0.0
+      log-requests: true
+      log-responses: true
+    # 文档生成模型 - qwen3-coder-flash-2025-07-28，文档生成效果好
+    documentation-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 8192
+      temperature: 0.3
+      log-requests: true
+      log-responses: true
+    # 视觉理解模型 - qwen-vl-max，用于图片识别和理解
+    vision-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen-vl-max
+      max-tokens: 4096
+      temperature: 0.1
       log-requests: true
       log-responses: true
 # 添加 COS 对象存储配置（需要从腾讯云获取）
 cos:
   client:
     host: https://ai-code-gen-java-1257320973.cos.ap-guangzhou.myqcloud.com
-    secretId: AKIDDRaaS8bswnQq210ufLuHp9NYcrxrb7PT
+    secretId: AKIDa5PXTCEY3d73qSO68TimeJm393pXOqvt
     secretKey: tYzCCyX5Tl15zhBRTL1ThiV5RFuMbrwo
     region: ap-guangzhou
     bucket: ai-code-gen-java-1257320973

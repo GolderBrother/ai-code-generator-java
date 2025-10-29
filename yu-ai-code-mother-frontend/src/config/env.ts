@@ -45,36 +45,16 @@ const ensurePort = (origin: string | null): string | null => {
   }
 }
 
-// 获取部署应用的完整URL（优先使用 DEPLOY_DOMAIN，其次使用 API_BASE_URL 的 origin，再次使用 window.location.origin）
+// 获取部署应用的完整URL（使用当前前端origin，确保端口一致性）
 export const getDeployUrl = (deployKey: string) => {
   // 如果deployKey已经包含完整URL，直接返回
   if (deployKey.startsWith('http://') || deployKey.startsWith('https://')) {
     return deployKey
   }
 
-  // 1) 优先使用 DEPLOY_DOMAIN（如果提供），保留端口
-  const domainFromEnv = ensurePort(normalizeBase(DEPLOY_DOMAIN))
-  if (domainFromEnv) {
-    return `${domainFromEnv.replace(/\/$/, '')}/api/deploy/${deployKey}/`
-  }
-
-  // 2) 其次使用 API_BASE_URL 的 origin（当其为绝对地址时）
-  let apiOrigin: string | null = null
-  if (/^https?:\/\//i.test(API_BASE_URL)) {
-    try {
-      apiOrigin = new URL(API_BASE_URL).origin
-    } catch {
-      apiOrigin = null
-    }
-  }
-  apiOrigin = ensurePort(apiOrigin)
-  if (apiOrigin) {
-    return `${apiOrigin.replace(/\/$/, '')}/api/deploy/${deployKey}/`
-  }
-
-  // 3) 最后回退使用 window.location.origin（开发环境端口会被保留；若为 localhost 且无端口则补默认端口）
-  const pageOrigin = ensurePort(window.location.origin)
-  return `${(pageOrigin || window.location.origin).replace(/\/$/, '')}/api/deploy/${deployKey}/`
+  // 优先使用当前前端的origin，确保端口一致
+  const currentOrigin = window.location.origin
+  return `${currentOrigin.replace(/\/$/, '')}/api/deploy/${deployKey}/`
 }
 
 // 获取静态资源预览URL

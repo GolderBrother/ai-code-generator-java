@@ -235,11 +235,26 @@ public class CodeGenWorkflow {
     private String routeAfterQualityCheck(MessagesState<String> state) {
         WorkflowContext context = WorkflowContext.getContext(state);
         QualityResult qualityResult = context.getQualityResult();
-        // 如果质检失败，重新生成代码
+        
+        // 如果质检失败，检查重试次数
         if (qualityResult == null || !qualityResult.getIsValid()) {
-            log.error("代码质检失败，需要重新生成代码");
-            return "fail";
+            int retryCount = context.getQualityCheckRetryCount();
+            if (retryCount >= WorkflowContext.MAX_RETRY_COUNT) {
+                log.warn("质量检查已重试{}次，达到最大重试次数，强制通过", retryCount);
+                // 强制设置为通过，继续后续流程
+                QualityResult forcePassResult = QualityResult.builder()
+                        .isValid(true)
+                        .build();
+                context.setQualityResult(forcePassResult);
+                return routeBuildOrSkip(state);
+            } else {
+                // 增加重试次数
+                context.setQualityCheckRetryCount(retryCount + 1);
+                log.warn("代码质检失败，第{}次重试（最多{}次）", retryCount + 1, WorkflowContext.MAX_RETRY_COUNT);
+                return "fail";
+            }
         }
+        
         // 质检通过，使用原有的构建路由逻辑
         log.info("代码质检通过，继续后续流程");
         return routeBuildOrSkip(state);
@@ -254,11 +269,11 @@ public class CodeGenWorkflow {
     private String routeBuildOrSkip(MessagesState<String> state) {
         WorkflowContext context = WorkflowContext.getContext(state);
         CodeGenTypeEnum generationType = context.getGenerationType();
-        // HTML 和 MULTI_FILE 类型不需要构建，直接结束
         if (generationType == CodeGenTypeEnum.HTML || generationType == CodeGenTypeEnum.MULTI_FILE) {
+            String dir = context.getGeneratedCodeDir();
+            context.setBuildResultDir(dir);
             return "skip_build";
         }
-        // VUE_PROJECT 需要构建
         return "build";
     }
 }

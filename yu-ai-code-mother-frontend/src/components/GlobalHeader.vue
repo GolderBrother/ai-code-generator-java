@@ -6,8 +6,8 @@
         <a-col flex="200px">
           <RouterLink to="/">
             <div class="header-left">
-              <img class="logo" src="@/assets/logo.png" alt="Logo" />
-              <h1 class="site-title">AI应用生成平台</h1>
+              <img class="logo" src="@/assets/aiAvatar.png" alt="JAgent" />
+              <h1 class="site-title">JAgent</h1>
             </div>
           </RouterLink>
         </a-col>
@@ -23,6 +23,27 @@
         <!-- 右侧：用户操作区域 -->
         <a-col>
           <div class="user-login-status">
+            <a-dropdown placement="bottomRight">
+              <a-button type="text" class="theme-btn" title="主题">
+                ✨
+              </a-button>
+              <template #overlay>
+                <a-menu @click="onThemeMenuClick">
+                  <a-menu-item key="system">
+                    <span>跟随系统</span>
+                    <span v-if="themeStore.mode==='system'" class="dot"></span>
+                  </a-menu-item>
+                  <a-menu-item key="light">
+                    <span>浅色主题</span>
+                    <span v-if="themeStore.mode==='light'" class="dot"></span>
+                  </a-menu-item>
+                  <a-menu-item key="dark">
+                    <span>暗黑主题</span>
+                    <span v-if="themeStore.mode==='dark'" class="dot"></span>
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
             <div v-if="loginUserStore.loginUser.id">
               <a-dropdown>
                 <a-space>
@@ -37,6 +58,17 @@
                       <UserOutlined />
                       个人中心
                     </a-menu-item>
+                    <a-menu-divider />
+                    <a-menu-item @click="router.push('/points/detail')">
+                      💰 积分明细
+                    </a-menu-item>
+                    <a-menu-item @click="router.push('/points/sign-in')">
+                      ✍️ 每日签到
+                    </a-menu-item>
+                    <a-menu-item @click="router.push('/points/invite')">
+                      👥 邀请好友
+                    </a-menu-item>
+                    <a-menu-divider />
                     <a-menu-item @click="doLogout">
                       <LogoutOutlined />
                       退出登录
@@ -61,15 +93,26 @@ import { useRouter } from 'vue-router'
 import { type MenuProps, message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser.ts'
 import { userLogout } from '@/api/userController.ts'
+import { useThemeStore, type ThemeMode } from '@/stores/theme'
 import {
   LogoutOutlined,
   HomeOutlined,
   RocketOutlined,
   InfoCircleOutlined,
   UserOutlined,
+  AppstoreOutlined,
+  TeamOutlined,
+  FileTextOutlined,
 } from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
+const themeStore = useThemeStore()
+const onThemeChange = (val: ThemeMode) => {
+  themeStore.setMode(val)
+}
+const onThemeMenuClick: MenuProps['onClick'] = ({ key }) => {
+  onThemeChange(key as ThemeMode)
+}
 const router = useRouter()
 // 当前选中菜单
 const selectedKeys = ref<string[]>(['/'])
@@ -114,29 +157,123 @@ const originItems = [
     title: '快速上手',
   },
   {
+    key: 'docs',
+    icon: () => h(FileTextOutlined),
+    label: '使用文档',
+    title: '使用文档',
+    children: [
+      {
+        key: '/docs/quick-start',
+        label: '快速开始',
+        title: '快速开始',
+      },
+      {
+        key: '/docs/api',
+        label: 'API文档',
+        title: 'API文档',
+      },
+      {
+        key: '/docs/faq',
+        label: '常见问题',
+        title: '常见问题',
+      },
+    ],
+  },
+  {
     key: '/about',
     icon: () => h(InfoCircleOutlined),
     label: '关于我们',
     title: '关于我们',
   },
+  {
+    key: 'more',
+    icon: () => h('span', '⋯'),
+    label: '更多',
+    title: '更多',
+    children: [
+      {
+        key: 'points-submenu',
+        icon: () => h('span', '💰'),
+        label: '积分中心',
+        title: '积分中心',
+        children: [
+          {
+            key: '/points/sign-in',
+            label: '每日签到',
+            title: '每日签到',
+          },
+          {
+            key: '/points/invite',
+            label: '邀请好友',
+            title: '邀请好友',
+          },
+          {
+            key: '/points/detail',
+            label: '积分明细',
+            title: '积分明细',
+          },
+        ],
+      },
+      // 管理员菜单（仅管理员可见）
+      {
+        key: '/admin/userManage',
+        icon: () => h(TeamOutlined),
+        label: '用户管理',
+        title: '用户管理',
+      },
+      {
+        key: '/admin/appManage',
+        icon: () => h(AppstoreOutlined),
+        label: '应用管理',
+        title: '应用管理',
+      },
+    ],
+  },
 ]
 
-// 过滤菜单项
-const filterMenus = (menus = [] as MenuProps['items']) => {
-  return menus?.filter((menu) => {
+// 深拷贝菜单项（避免修改原始数据）
+const deepCloneMenus = (menus: any[]): any[] => {
+  return menus.map(menu => {
+    const cloned = { ...menu }
+    if (cloned.children) {
+      cloned.children = deepCloneMenus(cloned.children)
+    }
+    return cloned
+  })
+}
+
+// 递归过滤菜单项
+const filterMenus = (menus: any[]): any[] => {
+  return menus.filter((menu) => {
     const menuKey = menu?.key as string
+    
+    // 过滤管理员菜单
     if (menuKey?.startsWith('/admin')) {
       const loginUser = loginUserStore.loginUser
       if (!loginUser || loginUser.userRole !== 'admin') {
         return false
       }
     }
+    
+    // 递归过滤子菜单
+    if (menu.children && menu.children.length > 0) {
+      menu.children = filterMenus(menu.children)
+      // 如果子菜单全部被过滤掉，且不是积分中心，则隐藏父菜单
+      if (menu.children.length === 0 && menuKey !== 'points-submenu' && menuKey !== 'more') {
+        return false
+      }
+    }
+    
     return true
   })
 }
 
 // 展示在菜单的路由数组
-const menuItems = computed<MenuProps['items']>(() => filterMenus(originItems))
+const menuItems = computed<MenuProps['items']>(() => {
+  // 先深拷贝，再过滤
+  const clonedItems = deepCloneMenus(originItems)
+  return filterMenus(clonedItems)
+})
 
 // 处理菜单点击
 const handleMenuClick: MenuProps['onClick'] = (e) => {
@@ -175,11 +312,11 @@ const doLogout = async () => {
   left: 0;
   right: 0;
   z-index: 1000;
-  background: rgba(255, 255, 255, 0.95) !important;
+  background: var(--header-bg) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.15);
-  border-bottom: 1px solid rgba(99, 102, 241, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid var(--header-border);
   padding: 0 !important;
   height: 64px !important;
   line-height: 64px !important;
@@ -194,11 +331,11 @@ const doLogout = async () => {
 }
 
 .scroll {
-  background: rgba(255, 255, 255, 0.98) !important;
+  background: var(--header-bg) !important;
   backdrop-filter: blur(25px) !important;
   -webkit-backdrop-filter: blur(25px) !important;
-  box-shadow: 0 8px 32px rgba(99, 102, 241, 0.25) !important;
-  border-bottom: 1px solid rgba(99, 102, 241, 0.4) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  border-bottom: 1px solid var(--header-border) !important;
   transform: translateY(0) !important;
 }
 
@@ -222,13 +359,9 @@ const doLogout = async () => {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text);
   letter-spacing: -0.5px;
   transition: font-size 0.3s ease;
-  filter: drop-shadow(0 2px 4px rgba(99, 102, 241, 0.3));
 }
 
 .scroll .site-title {
@@ -239,26 +372,33 @@ const doLogout = async () => {
   border-bottom: none !important;
 }
 
-.ant-menu-horizontal .ant-menu-item {
-  color: #1e293b !important;
-  font-weight: 500;
-}
 
-.ant-menu-horizontal .ant-menu-item:hover {
-  color: #6366f1 !important;
-}
-
-.ant-menu-horizontal .ant-menu-item-selected {
-  color: #6366f1 !important;
-  border-bottom-color: #6366f1 !important;
-}
 
 .user-login-status {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #1e293b;
+  color: var(--text);
   font-weight: 500;
+}
+
+.theme-btn {
+  font-size: 18px;
+  border: none;
+  background: transparent;
+  transition: transform 0.2s ease;
+}
+.theme-btn:hover {
+  transform: scale(1.2) rotate(15deg);
+}
+
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #4285f4;
+  margin-left: 8px;
 }
 
 /* 覆盖Ant Design默认样式 */
@@ -291,28 +431,118 @@ const doLogout = async () => {
 }
 
 /* 响应式设计 */
-@media (max-width: 768px) {
-  .header {
-    padding: 0 16px !important;
-    height: 56px !important;
-    line-height: 56px !important;
-  }
 
-  :deep(.ant-layout-header) {
-    height: 56px !important;
-    line-height: 56px !important;
-  }
-
-  :deep(.ant-menu-horizontal) {
-    line-height: 56px !important;
+/* 桌面端 - 大屏幕 */
+@media (min-width: 1200px) {
+  .header-container {
+    max-width: 1800px;
+    padding: 0 32px;
   }
 
   .site-title {
-    font-size: 16px;
+    font-size: 22px;
+  }
+
+  .logo {
+    height: 52px;
+    width: 52px;
+  }
+}
+
+/* 平板端 - 横屏 */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .header-container {
+    padding: 0 24px;
+  }
+
+  .site-title {
+    font-size: 19px;
+  }
+
+  .logo {
+    height: 44px;
+    width: 44px;
+  }
+
+  .ant-menu-horizontal {
+    font-size: 15px;
+  }
+
+  .user-login-status {
+    gap: 10px;
+  }
+}
+
+/* 平板端 - 竖屏 */
+@media (max-width: 768px) and (min-width: 481px) {
+  .header {
+    padding: 0 20px !important;
+    height: 58px !important;
+    line-height: 58px !important;
+  }
+
+  :deep(.ant-layout-header) {
+    height: 58px !important;
+    line-height: 58px !important;
+  }
+
+  :deep(.ant-menu-horizontal) {
+    line-height: 58px !important;
+  }
+
+  .site-title {
+    font-size: 17px;
   }
 
   .scroll .site-title {
+    font-size: 15px;
+  }
+
+  .logo {
+    height: 40px;
+    width: 40px;
+  }
+
+  .scroll .logo {
+    transform: scale(0.85);
+  }
+
+  .ant-menu-horizontal {
     font-size: 14px;
+  }
+
+  .user-login-status {
+    gap: 8px;
+  }
+
+  .header-container {
+    padding: 0 20px;
+  }
+}
+
+/* 移动端 - 大屏手机 */
+@media (max-width: 480px) {
+  .header {
+    padding: 0 16px !important;
+    height: 54px !important;
+    line-height: 54px !important;
+  }
+
+  :deep(.ant-layout-header) {
+    height: 54px !important;
+    line-height: 54px !important;
+  }
+
+  :deep(.ant-menu-horizontal) {
+    line-height: 54px !important;
+  }
+
+  .site-title {
+    font-size: 15px;
+  }
+
+  .scroll .site-title {
+    font-size: 13px;
   }
 
   .logo {
@@ -325,28 +555,38 @@ const doLogout = async () => {
   }
 
   .ant-menu-horizontal {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .user-login-status {
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .header-container {
+    padding: 0 16px;
+  }
+
+  /* 简化菜单项显示 */
+  :deep(.ant-menu-horizontal .ant-menu-item) {
+    padding: 0 8px;
   }
 }
 
-@media (max-width: 480px) {
+/* 移动端 - 小屏手机 */
+@media (max-width: 360px) {
   .header {
     padding: 0 12px !important;
-    height: 52px !important;
-    line-height: 52px !important;
+    height: 50px !important;
+    line-height: 50px !important;
   }
 
   :deep(.ant-layout-header) {
-    height: 52px !important;
-    line-height: 52px !important;
+    height: 50px !important;
+    line-height: 50px !important;
   }
 
   :deep(.ant-menu-horizontal) {
-    line-height: 52px !important;
+    line-height: 50px !important;
   }
 
   .site-title {
@@ -363,7 +603,51 @@ const doLogout = async () => {
   }
 
   .user-login-status {
-    gap: 6px;
+    gap: 4px;
+  }
+
+  .header-container {
+    padding: 0 12px;
+  }
+
+  :deep(.ant-menu-horizontal .ant-menu-item) {
+    padding: 0 6px;
+  }
+
+  .theme-btn {
+    font-size: 16px;
   }
 }
+
+/* 暗色主题样式 */
+:global(.theme-dark) .header {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border-bottom: 1px solid #334155;
+}
+
+:global(.theme-dark) .scroll {
+  background: rgba(15, 23, 42, 0.98) !important;
+  border-bottom: 1px solid #475569 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+}
+
+:global(.theme-dark) .site-title {
+  color: #f1f5f9;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 </style>

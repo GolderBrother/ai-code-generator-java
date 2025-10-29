@@ -58,6 +58,19 @@ public class UserController {
     @PostMapping("/register")
     public BaseResponse<Long> userRegister(@RequestBody UserRegisterRequest userRegisterRequest) {
         ThrowUtils.throwIf(userRegisterRequest == null, ErrorCode.PARAMS_ERROR);
+        
+        String email = userRegisterRequest.getEmail();
+        String emailCode = userRegisterRequest.getEmailCode();
+        
+        // 如果提供了邮箱和验证码，使用邮箱注册
+        if (email != null && !email.trim().isEmpty() && emailCode != null && !emailCode.trim().isEmpty()) {
+            String userPassword = userRegisterRequest.getUserPassword();
+            String checkPassword = userRegisterRequest.getCheckPassword();
+            long result = userService.emailRegister(email, emailCode, userPassword, checkPassword);
+            return ResultUtils.success(result);
+        }
+        
+        // 否则使用账号密码注册
         String userAccount = userRegisterRequest.getUserAccount();
         String userPassword = userRegisterRequest.getUserPassword();
         String checkPassword = userRegisterRequest.getCheckPassword();
@@ -107,12 +120,19 @@ public class UserController {
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Long> addUser(@RequestBody UserAddRequest userAddRequest) {
         ThrowUtils.throwIf(userAddRequest == null, ErrorCode.PARAMS_ERROR);
+        String userPassword = userAddRequest.getUserPassword();
+        ThrowUtils.throwIf(userPassword == null || userPassword.trim().isEmpty(), ErrorCode.PARAMS_ERROR, "密码不能为空");
+        ThrowUtils.throwIf(userPassword.length() < 6, ErrorCode.PARAMS_ERROR, "密码长度不能少于6位");
+        
         User user = new User();
         BeanUtil.copyProperties(userAddRequest, user);
-        // 默认密码 12345678
-        final String DEFAULT_PASSWORD = "12345678";
-        String encryptPassword = userService.getEncryptPassword(DEFAULT_PASSWORD);
+        // // 默认密码 12345678
+        // final String DEFAULT_PASSWORD = "12345678";
+        // String encryptPassword = userService.getEncryptPassword(DEFAULT_PASSWORD);
+        String encryptPassword = userService.getEncryptPassword(userPassword);
         user.setUserPassword(encryptPassword);
+
+
         boolean result = userService.save(user);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
         return ResultUtils.success(user.getId());
@@ -275,6 +295,21 @@ public class UserController {
         
         // 修改密码
         boolean result = userService.changeUserPassword(loginUser.getId(), newPassword);
+        return ResultUtils.success(result);
+    }
+
+    /**
+     * 重置密码（通过邮箱验证码）
+     */
+    @PostMapping("/reset-password")
+    public BaseResponse<Boolean> resetPassword(@RequestBody UserResetPasswordRequest resetPasswordRequest) {
+        ThrowUtils.throwIf(resetPasswordRequest == null, ErrorCode.PARAMS_ERROR);
+        String userEmail = resetPasswordRequest.getUserEmail();
+        String emailCode = resetPasswordRequest.getEmailCode();
+        String newPassword = resetPasswordRequest.getNewPassword();
+        String checkPassword = resetPasswordRequest.getCheckPassword();
+
+        boolean result = userService.resetPassword(userEmail, emailCode, newPassword, checkPassword);
         return ResultUtils.success(result);
     }
 }

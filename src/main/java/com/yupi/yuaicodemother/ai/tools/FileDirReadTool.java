@@ -3,14 +3,18 @@ package com.yupi.yuaicodemother.ai.tools;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import com.yupi.yuaicodemother.constant.AppConstant;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
@@ -23,6 +27,9 @@ import java.util.Set;
 @Slf4j
 @Component
 public class FileDirReadTool extends BaseTool {
+
+    @Autowired
+    private ProjectStateManager projectStateManager;
 
     /**
      * 需要忽略的文件和目录
@@ -46,11 +53,26 @@ public class FileDirReadTool extends BaseTool {
             @ToolMemoryId Long appId
     ) {
         try {
-            Path path = Paths.get(relativeDirPath == null ? "" : relativeDirPath);
+            String dirPath = relativeDirPath == null ? "" : relativeDirPath;
+            Path path = Paths.get(dirPath);
             if (!path.isAbsolute()) {
                 String projectDirName = "vue_project_" + appId;
-                Path projectRoot = Paths.get(AppConstant.CODE_OUTPUT_ROOT_DIR, projectDirName);
-                path = projectRoot.resolve(relativeDirPath == null ? "" : relativeDirPath);
+                
+                // 检查路径是否已经包含项目目录名（避免重复嵌套）
+                if (dirPath.startsWith(projectDirName + "/")) {
+                    // 路径已包含项目目录，直接基于CODE_OUTPUT_ROOT_DIR解析
+                    path = Paths.get(AppConstant.CODE_OUTPUT_ROOT_DIR).resolve(dirPath);
+                } else {
+                    // 路径不包含项目目录，添加项目根目录前缀
+                    Path cliProjectRoot = Paths.get(AppConstant.CODE_OUTPUT_ROOT_DIR, projectDirName);
+                    
+                    // 检查CLI项目是否存在
+                    if (!Files.exists(cliProjectRoot) || !Files.isDirectory(cliProjectRoot)) {
+                        return "错误：Vue项目模板尚未初始化，请先调用【初始化Vue模板】工具";
+                    }
+                    
+                    path = cliProjectRoot.resolve(dirPath);
+                }
             }
             File targetDir = path.toFile();
             if (!targetDir.exists() || !targetDir.isDirectory()) {
@@ -73,8 +95,12 @@ public class FileDirReadTool extends BaseTool {
                     .forEach(file -> {
                         int depth = getRelativeDepth(targetDir, file);
                         String indent = "  ".repeat(depth);
-                        structure.append(indent).append(file.getName());
+                        structure.append(indent).append(file.getName()).append("\n");
                     });
+            
+            // 记录工具调用
+            projectStateManager.recordToolCall(appId);
+            
             return structure.toString();
         } catch (Exception e) {
             String errorMessage = "读取目录结构失败: " + relativeDirPath + ", 错误: " + e.getMessage();
@@ -116,11 +142,26 @@ public class FileDirReadTool extends BaseTool {
     }
 
     @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_FILE_DIR_READ;
+    }
+
+    @Override
     public String generateToolExecutedResult(JSONObject arguments) {
         String relativeDirPath = arguments.getStr("relativeDirPath");
         if (StrUtil.isEmpty(relativeDirPath)) {
             relativeDirPath = "根目录";
         }
         return String.format("[工具调用] %s %s", getDisplayName(), relativeDirPath);
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        String relativeDirPath = arguments.getStr("relativeDirPath");
+        if (StrUtil.isEmpty(relativeDirPath)) {
+            relativeDirPath = "根目录";
+        }
+        data.setFilePath(relativeDirPath);
+        data.setStatus("success");
     }
 } 

@@ -108,12 +108,21 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
             // 先清理历史缓存，防止重复加载
             chatMemory.clear();
             for (ChatHistory history : historyList) {
-                if (ChatHistoryMessageTypeEnum.USER.getValue().equals(history.getMessageType())) {
-                    chatMemory.add(UserMessage.from(history.getMessage()));
-                } else if (ChatHistoryMessageTypeEnum.AI.getValue().equals(history.getMessageType())) {
-                    chatMemory.add(AiMessage.from(history.getMessage()));
+                try {
+                    if (ChatHistoryMessageTypeEnum.USER.getValue().equals(history.getMessageType())) {
+                        chatMemory.add(UserMessage.from(history.getMessage()));
+                        loadedCount++;
+                    } else if (ChatHistoryMessageTypeEnum.AI.getValue().equals(history.getMessageType())) {
+                        // 确保AI消息不包含未完成的工具调用
+                        String message = history.getMessage();
+                        if (StrUtil.isNotBlank(message)) {
+                            chatMemory.add(AiMessage.from(message));
+                            loadedCount++;
+                        }
+                    }
+                } catch (Exception e) {
+                    log.warn("跳过无效的历史消息，id: {}, error: {}", history.getId(), e.getMessage());
                 }
-                loadedCount++;
             }
             log.info("成功为 appId: {} 加载 {} 条历史消息", appId, loadedCount);
             return loadedCount;
@@ -122,6 +131,24 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
             // 加载失败不影响系统运行，只是没有历史上下文
             return 0;
         }
+    }
+
+    @Override
+    public boolean deleteChatHistory(Long id, User loginUser) {
+        ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR, "聊天历史ID不能为空");
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.NOT_LOGIN_ERROR);
+        
+        // 查询聊天历史记录
+        ChatHistory chatHistory = this.getById(id);
+        ThrowUtils.throwIf(chatHistory == null, ErrorCode.NOT_FOUND_ERROR, "聊天历史不存在");
+        
+        // 验证权限：只有创建者和管理员可以删除
+        boolean isAdmin = UserConstant.ADMIN_ROLE.equals(loginUser.getUserRole());
+        boolean isCreator = chatHistory.getUserId().equals(loginUser.getId());
+        ThrowUtils.throwIf(!isAdmin && !isCreator, ErrorCode.NO_AUTH_ERROR, "无权删除该聊天记录");
+        
+        // 执行删除
+        return this.removeById(id);
     }
 
     /**

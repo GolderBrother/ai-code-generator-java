@@ -1,11 +1,14 @@
 package com.yupi.yuaicodemother.ai.tools;
 
 import cn.hutool.json.JSONObject;
+import com.yupi.yuaicodemother.ai.model.message.StreamMessageTypeEnum;
+import com.yupi.yuaicodemother.ai.model.message.ToolMessage;
 import com.yupi.yuaicodemother.constant.AppConstant;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -22,6 +25,9 @@ import java.nio.file.StandardOpenOption;
 @Component
 public class FileModifyTool extends BaseTool {
 
+    @Autowired
+    private ProjectStateManager projectStateManager;
+
     @Tool("修改文件内容，用新内容替换指定的旧内容")
     public String modifyFile(
             @P("文件的相对路径")
@@ -36,8 +42,22 @@ public class FileModifyTool extends BaseTool {
             Path path = Paths.get(relativeFilePath);
             if (!path.isAbsolute()) {
                 String projectDirName = "vue_project_" + appId;
-                Path projectRoot = Paths.get(AppConstant.CODE_OUTPUT_ROOT_DIR, projectDirName);
-                path = projectRoot.resolve(relativeFilePath);
+                
+                // 检查路径是否已经包含项目目录名（避免重复嵌套）
+                if (relativeFilePath.startsWith(projectDirName + "/")) {
+                    // 路径已包含项目目录，直接基于CODE_OUTPUT_ROOT_DIR解析
+                    path = Paths.get(AppConstant.CODE_OUTPUT_ROOT_DIR).resolve(relativeFilePath);
+                } else {
+                    // 路径不包含项目目录，添加项目根目录前缀
+                    Path cliProjectRoot = Paths.get(AppConstant.CODE_OUTPUT_ROOT_DIR, projectDirName);
+                    
+                    // 检查CLI项目是否存在
+                    if (!Files.exists(cliProjectRoot) || !Files.isDirectory(cliProjectRoot)) {
+                        return "错误：Vue项目模板尚未初始化，请先调用【初始化Vue模板】工具";
+                    }
+                    
+                    path = cliProjectRoot.resolve(relativeFilePath);
+                }
             }
             if (!Files.exists(path) || !Files.isRegularFile(path)) {
                 return "错误：文件不存在或不是文件 - " + relativeFilePath;
@@ -52,6 +72,10 @@ public class FileModifyTool extends BaseTool {
             }
             Files.writeString(path, modifiedContent, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
             log.info("成功修改文件: {}", path.toAbsolutePath());
+            
+            // 记录工具调用
+            projectStateManager.recordToolCall(appId);
+            
             return "文件修改成功: " + relativeFilePath;
         } catch (IOException e) {
             String errorMessage = "修改文件失败: " + relativeFilePath + ", 错误: " + e.getMessage();
@@ -68,6 +92,11 @@ public class FileModifyTool extends BaseTool {
     @Override
     public String getDisplayName() {
         return "修改文件";
+    }
+
+    @Override
+    public StreamMessageTypeEnum getMessageType() {
+        return StreamMessageTypeEnum.TOOL_FILE_MODIFY;
     }
 
     @Override
@@ -89,5 +118,15 @@ public class FileModifyTool extends BaseTool {
                 %s
                 ```
                 """, getDisplayName(), relativeFilePath, oldContent, newContent);
+    }
+
+    @Override
+    protected void fillMessageData(ToolMessage.ToolMessageData data, JSONObject arguments) {
+        String relativeFilePath = arguments.getStr("relativeFilePath");
+        String oldContent = arguments.getStr("oldContent");
+        String newContent = arguments.getStr("newContent");
+        data.setFilePath(relativeFilePath);
+        data.setStatus("success");
+        data.setExtraData("替换前:\n" + oldContent + "\n\n替换后:\n" + newContent);
     }
 }

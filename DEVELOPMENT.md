@@ -4,7 +4,7 @@
 
 ### 方法一：使用启动脚本（推荐）
 ```bash
-./start-dev.sh
+./start-backend.sh
 ```
 
 ### 方法二：使用Maven命令
@@ -34,7 +34,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 - ✅ **手动重启**：修改代码后需要手动重启服务
 
 ### 解决方案
-1. **使用启动脚本**：`./start-dev.sh`
+1. **使用启动脚本**：`./start-backend.sh`
 2. **手动重启**：修改代码后按 `Ctrl+C` 停止服务，然后重新运行启动脚本
 3. **IDE自动重启**：在IDE中配置自动重启功能
 

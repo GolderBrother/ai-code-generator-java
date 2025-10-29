@@ -70,4 +70,19 @@ public class ChatHistoryController {
         Page<ChatHistory> result = chatHistoryService.page(Page.of(pageNum, pageSize), queryWrapper);
         return ResultUtils.success(result);
     }
+
+    /**
+     * 删除聊天历史记录
+     *
+     * @param id      聊天历史ID
+     * @param request 请求
+     * @return 是否删除成功
+     */
+    @DeleteMapping("/{id}")
+    public BaseResponse<Boolean> deleteChatHistory(@PathVariable Long id, HttpServletRequest request) {
+        ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
+        User loginUser = userService.getLoginUser(request);
+        boolean result = chatHistoryService.deleteChatHistory(id, loginUser);
+        return ResultUtils.success(result);
+    }
 }
