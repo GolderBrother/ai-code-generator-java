@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { useChatInput } from '@/composables/useChatInput'
 import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
 import { useRouter } from 'vue-router'
@@ -38,34 +38,65 @@ const handleScreenshot = async () => {
   if (res.success) {
     message.success('已添加一张屏幕截图')
   } else if (res.manual) {
-    // Show detailed error information
     message.info(res.instruction || '请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可')
   } else {
     message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可')
   }
 }
 
-// 我的应用数据
+// ==================== 常量配置 ====================
+const DEFAULT_APP_TYPE = 'HTML'
+const PAGE_SIZE = 6
+
+const APP_TYPE_DISPLAY_MAP: Record<string, string> = {
+  'HTML': 'HTML',
+  'MULTI_FILE': '多文件',
+  'VUE_PROJECT': 'Vue'
+}
+
+const APP_TYPE_API_MAP: Record<string, string> = {
+  'HTML': 'html',
+  'MULTI_FILE': 'multi_file',
+  'VUE_PROJECT': 'vue_project'
+}
+
+const CODE_GEN_TYPE_KEYWORDS = {
+  vue: ['使用vue', '用vue', 'vue项目', 'vue应用', 'vue3', 'vue.js', '基于vue', '采用vue'],
+  multiFile: ['多文件项目', '多个文件结构', '分离的文件', '模块化项目'],
+  html: ['使用html', '纯html', '原生html', 'html页面']
+}
+
+const APP_LIST_QUERY_CONFIG = {
+  sortField: 'createTime',
+  sortOrder: 'desc'
+} as const
+
+// ==================== 页面数据 ====================
+interface PageState {
+  current: number
+  pageSize: number
+  total: number
+}
+
+const createPageState = (): PageState => ({
+  current: 1,
+  pageSize: PAGE_SIZE,
+  total: 0
+})
+
+// 我的应用
 const myApps = ref<API.AppVO[]>([])
-const myAppsPage = reactive({
-  current: 1,
-  pageSize: 6,
-  total: 0,
-})
+const myAppsPage = reactive<PageState>(createPageState())
 
-// 精选应用数据
+// 精选应用
 const featuredApps = ref<API.AppVO[]>([])
-const featuredAppsPage = reactive({
-  current: 1,
-  pageSize: 6,
-  total: 0,
-})
+const featuredAppsPage = reactive<PageState>(createPageState())
 
-// 自定义应用下拉菜单
+// 自定义应用配置
 const customDropdownVisible = ref(false)
 const customAppForm = reactive({
   appName: '',
-  appType: 'HTML'
+  appType: DEFAULT_APP_TYPE
 })
 
 // 删除确认弹窗
@@ -78,61 +109,84 @@ const setPrompt = (prompt: string) => {
   userInput.value = prompt
 }
 
-// 优化提示词功能已移除
-
-
-// 确认自定义应用
-const confirmCustomApp = () => {
-  if (!customAppForm.appName.trim()) {
-    message.warning('请输入应用名称')
-    return
-  }
-
-  // 记住配置，不填入输入框
-  customDropdownVisible.value = false
-}
-
-// 重置自定义应用
-const cancelCustomApp = () => {
-  customDropdownVisible.value = false
-  customAppForm.appName = ''
-  customAppForm.appType = 'HTML'
-}
-
-
-// 智能检测用户输入中的代码生成类型
+// ==================== 工具函数 ====================
+/**
+ * 智能检测用户输入中的代码生成类型
+ * 只检测明确的技术栈指定，不检测模糊的描述性词汇
+ */
 const detectCodeGenType = (prompt: string): string | null => {
   const lowerPrompt = prompt.toLowerCase()
   
-  // 检测Vue相关关键词
-  if (lowerPrompt.includes('使用vue') || 
-      lowerPrompt.includes('用vue') || 
-      lowerPrompt.includes('vue项目') ||
-      lowerPrompt.includes('vue应用') ||
-      lowerPrompt.includes('vue3') ||
-      lowerPrompt.includes('vue.js')) {
+  if (CODE_GEN_TYPE_KEYWORDS.vue.some(keyword => lowerPrompt.includes(keyword))) {
     return 'vue_project'
   }
   
-  // 检测多文件相关关键词
-  if (lowerPrompt.includes('多文件') || 
-      lowerPrompt.includes('多个文件') ||
-      lowerPrompt.includes('分离') ||
-      lowerPrompt.includes('模块化')) {
+  if (CODE_GEN_TYPE_KEYWORDS.multiFile.some(keyword => lowerPrompt.includes(keyword))) {
     return 'multi_file'
   }
   
-  // 检测HTML相关关键词
-  if (lowerPrompt.includes('单文件') || 
-      lowerPrompt.includes('html') ||
-      lowerPrompt.includes('简单页面')) {
+  if (CODE_GEN_TYPE_KEYWORDS.html.some(keyword => lowerPrompt.includes(keyword))) {
     return 'html'
   }
   
   return null
 }
 
-// 创建应用
+/**
+ * 获取最终的代码生成类型
+ * 优先级：用户输入中明确指定 > 左下角选择器
+ */
+const getFinalCodeGenType = (userPrompt: string, selectedType: string): string => {
+  const detectedType = detectCodeGenType(userPrompt)
+  
+  if (detectedType) {
+    return detectedType
+  }
+  
+  return APP_TYPE_API_MAP[selectedType] || selectedType.toLowerCase()
+}
+
+// ==================== 计算属性 ====================
+const appTypeLabel = computed(() => {
+  return APP_TYPE_DISPLAY_MAP[customAppForm.appType] || DEFAULT_APP_TYPE
+})
+
+// ==================== 自定义应用配置 ====================
+const confirmCustomApp = () => {
+  customDropdownVisible.value = false
+  message.success('配置已保存')
+}
+
+const cancelCustomApp = () => {
+  customDropdownVisible.value = false
+  customAppForm.appName = ''
+  customAppForm.appType = DEFAULT_APP_TYPE
+}
+
+// ==================== 应用创建 ====================
+/**
+ * 构建应用创建请求参数
+ */
+const buildCreateAppRequest = () => {
+  const requestData: {
+    initPrompt: string
+    appName?: string
+    codeGenType: string
+  } = {
+    initPrompt: userPrompt.value.trim(),
+    codeGenType: getFinalCodeGenType(userPrompt.value, customAppForm.appType)
+  }
+
+  if (customAppForm.appName?.trim()) {
+    requestData.appName = customAppForm.appName.trim()
+  }
+
+  return requestData
+}
+
+/**
+ * 创建应用
+ */
 const createApp = async () => {
   if (!userPrompt.value.trim()) {
     message.warning('请输入应用描述')
@@ -147,41 +201,11 @@ const createApp = async () => {
 
   creating.value = true
   try {
-    // 构建请求参数，将自定义配置一起传递给后端
-    const requestData: {
-      initPrompt: string
-      appName?: string
-      codeGenType?: string
-    } = {
-      initPrompt: userPrompt.value.trim()
-    }
-
-    // 如果有自定义配置，添加到请求中
-    if (customAppForm.appName && customAppForm.appName.trim()) {
-      requestData.appName = customAppForm.appName.trim()
-    }
-
-    // 智能检测代码生成类型：优先使用用户输入中指定的类型，其次使用左下角选择的类型
-    const detectedType = detectCodeGenType(userPrompt.value)
-    
-    if (detectedType) {
-      // 用户在输入中明确指定了类型，优先使用
-      requestData.codeGenType = detectedType
-    } else if (customAppForm.appType) {
-      // 用户没有在输入中指定，使用左下角选择的类型
-      const typeMap: Record<string, string> = {
-        'HTML': 'html',
-        'MULTI_FILE': 'multi_file',
-        'VUE_PROJECT': 'vue_project'
-      }
-      requestData.codeGenType = typeMap[customAppForm.appType] || customAppForm.appType.toLowerCase()
-    }
-
+    const requestData = buildCreateAppRequest()
     const res = await addApp(requestData)
 
     if (res.data.code === 0 && res.data.data) {
       message.success('应用创建成功')
-      // 跳转到对话页面，确保ID是字符串类型
       const appId = String(res.data.data)
       await router.push(`/app/chat/${appId}`)
     } else {
@@ -195,18 +219,18 @@ const createApp = async () => {
   }
 }
 
-// 加载我的应用
+// ==================== 应用列表加载 ====================
+/**
+ * 加载我的应用列表
+ */
 const loadMyApps = async () => {
-  if (!loginUserStore.loginUser.id) {
-    return
-  }
+  if (!loginUserStore.loginUser.id) return
 
   try {
     const res = await listMyAppVoByPage({
       pageNum: myAppsPage.current,
       pageSize: myAppsPage.pageSize,
-      sortField: 'createTime',
-      sortOrder: 'desc',
+      ...APP_LIST_QUERY_CONFIG
     })
 
     if (res.data.code === 0 && res.data.data) {
@@ -218,14 +242,15 @@ const loadMyApps = async () => {
   }
 }
 
-// 加载精选应用
+/**
+ * 加载精选应用列表
+ */
 const loadFeaturedApps = async () => {
   try {
     const res = await listGoodAppVoByPage({
       pageNum: featuredAppsPage.current,
       pageSize: featuredAppsPage.pageSize,
-      sortField: 'createTime',
-      sortOrder: 'desc',
+      ...APP_LIST_QUERY_CONFIG
     })
 
     if (res.data.code === 0 && res.data.data) {
@@ -237,46 +262,68 @@ const loadFeaturedApps = async () => {
   }
 }
 
-// 查看对话
+// ==================== 应用操作 ====================
+/**
+ * 打开部署的应用
+ */
+const openDeployedApp = (deployKey: string) => {
+  const url = getDeployUrl(deployKey)
+  window.open(url, '_blank')
+}
+
+/**
+ * 查看对话
+ */
 const viewChat = (appId: string | number | undefined) => {
   if (appId) {
     router.push(`/app/chat/${appId}?view=1`)
   }
 }
 
-// 查看作品
+/**
+ * 查看作品
+ */
 const viewWork = (app: API.AppVO) => {
   if (app.deployKey) {
-    const url = getDeployUrl(app.deployKey)
-    window.open(url, '_blank')
+    openDeployedApp(app.deployKey)
   }
 }
 
-// 编辑应用
+/**
+ * 编辑应用
+ */
 const editApp = (app: API.AppVO) => {
   router.push(`/app/edit/${app.id}`)
 }
 
-// 预览应用
+/**
+ * 预览应用
+ */
 const previewApp = (app: API.AppVO) => {
   if (app.deployKey) {
-    const url = getDeployUrl(app.deployKey)
-    window.open(url, '_blank')
+    openDeployedApp(app.deployKey)
   }
 }
 
-// 跳转到部署页面
+/**
+ * 跳转到部署页面
+ */
 const deployApp = (app: API.AppVO) => {
   router.push(`/app/edit/${app.id}`)
 }
 
-// 删除应用
+// ==================== 应用删除 ====================
+/**
+ * 显示删除确认弹窗
+ */
 const deleteAppAction = (app: API.AppVO) => {
   deleteAppData.value = app
   deleteModalVisible.value = true
 }
 
-// 确认删除应用
+/**
+ * 确认删除应用
+ */
 const confirmDeleteApp = async () => {
   if (!deleteAppData.value) return
 
@@ -287,7 +334,6 @@ const confirmDeleteApp = async () => {
       message.success('应用删除成功')
       deleteModalVisible.value = false
       deleteAppData.value = null
-      // 重新加载我的应用列表
       await loadMyApps()
     } else {
       message.error('删除失败：' + res.data.message)
@@ -300,20 +346,19 @@ const confirmDeleteApp = async () => {
   }
 }
 
-// 取消删除
+/**
+ * 取消删除
+ */
 const cancelDeleteApp = () => {
   deleteModalVisible.value = false
   deleteAppData.value = null
 }
 
-// 格式化时间函数已移除，不再需要显示创建时间
-
-// 页面加载时获取数据
-onMounted(() => {
-  loadMyApps()
-  loadFeaturedApps()
-
-  // 鼠标跟随光效
+// ==================== 页面初始化 ====================
+/**
+ * 鼠标跟随光效处理
+ */
+const setupMouseFollowEffect = () => {
   const handleMouseMove = (e: MouseEvent) => {
     const { clientX, clientY } = e
     const { innerWidth, innerHeight } = window
@@ -326,10 +371,18 @@ onMounted(() => {
 
   document.addEventListener('mousemove', handleMouseMove)
 
-  // 清理事件监听器
   return () => {
     document.removeEventListener('mousemove', handleMouseMove)
   }
+}
+
+/**
+ * 页面挂载时初始化
+ */
+onMounted(() => {
+  loadMyApps()
+  loadFeaturedApps()
+  setupMouseFollowEffect()
 })
 </script>
 
@@ -387,13 +440,13 @@ onMounted(() => {
                   <template #icon>
                     <SettingOutlined />
                   </template>
-                  自定义
+                  {{ appTypeLabel }}
                 </a-button>
                 <template #overlay>
                   <div class="custom-dropdown-content">
                     <div class="custom-form">
                       <div class="form-item">
-                        <label class="form-label">应用名称</label>
+                        <label class="form-label">应用名称（可选）</label>
                         <a-input
                           v-model:value="customAppForm.appName"
                           placeholder="请输入应用名称"
