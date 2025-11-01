@@ -16,6 +16,7 @@
         <module>yu-ai-code-app</module>
         <module>yu-ai-code-ai</module>
         <module>yu-ai-code-screenshot</module>
+        <module>yu-ai-code-image</module>
     </modules>
 
     <properties>

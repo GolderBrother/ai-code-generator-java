@@ -26,6 +26,8 @@ import UserResetPasswordPage from '@/pages/user/UserResetPasswordPage.vue'
 import SignInPage from '@/pages/points/SignInPage.vue'
 import InvitePage from '@/pages/points/InvitePage.vue'
 import PointsDetailPage from '@/pages/points/PointsDetailPage.vue'
+// 图片转代码页面
+import ImageToCodePage from '@/views/ImageToCodePage.vue'
 // 版本管理页面按需加载
 const AppVersionsPage = () => import('@/pages/app/AppVersionsPage.vue')
 
@@ -151,6 +153,11 @@ const router = createRouter({
       path: '/points/detail',
       name: '积分明细',
       component: PointsDetailPage,
+    },
+    {
+      path: '/image-to-code',
+      name: '图片转代码',
+      component: ImageToCodePage,
     },
   ],
 })

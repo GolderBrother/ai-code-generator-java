@@ -1,15 +1,58 @@
-target/
-.mvn/
-mvnw
-mvnw.cmd
+# Git
 .git/
 .gitignore
-README.md
-Dockerfile
-docker-compose.yml
-.dockerignore
-yu-ai-code-mother-frontend/
-yu-ai-code-mother-microservice/
-grafana/
-prometheus.yml
+.gitattributes
 
+# Build artifacts
+target/
+build/
+dist/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Node modules (frontend)
+yu-ai-code-mother-frontend/node_modules/
+yu-ai-code-mother-frontend/dist/
+node_modules/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Logs
+*.log
+logs/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Documentation
+*.md
+!README.md
+
+# Test files
+src/test/
+tests/
+coverage/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+Jenkinsfile
+
+# Temporary files
+*.tmp
+*.swp
+*.swo
+upload/
+uploads/

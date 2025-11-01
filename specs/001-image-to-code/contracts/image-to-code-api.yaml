@@ -1,0 +1,803 @@
+openapi: 3.0.3
+info:
+  title: Image to Code Generation API
+  description: |
+    API for uploading UI screenshots and generating frontend code (HTML/CSS/JavaScript).
+    Supports single and batch uploads, generation history, and real-time progress tracking.
+  version: 1.0.0
+  contact:
+    name: Yu AI Code Team
+
+servers:
+  - url: https://api.yuaicode.com/api/v1
+    description: Production server
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+tags:
+  - name: Image Upload
+    description: Upload and manage image files
+  - name: Code Generation
+    description: Generate code from uploaded images
+  - name: History
+    description: View and manage generation history
+  - name: Batch Operations
+    description: Batch upload and processing
+
+security:
+  - sessionAuth: []
+
+paths:
+  /image-to-code/upload:
+    post:
+      tags:
+        - Image Upload
+      summary: Upload a single image
+      description: Upload a screenshot image (PNG, JPG, JPEG, WebP) up to 10MB
+      operationId: uploadImage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Image file (max 10MB)
+      responses:
+        '200':
+          description: Image uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageUploadResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          description: File too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                errorCode: FILE_TOO_LARGE
+                message: Image size exceeds 10MB limit. Please compress or resize your image.
+                details: "Uploaded: 15.2MB, Maximum: 10MB"
+
+  /image-to-code/upload/batch:
+    post:
+      tags:
+        - Batch Operations
+      summary: Upload multiple images (batch)
+      description: Upload up to 10 images for batch processing
+      operationId: uploadImageBatch
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - files
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 10
+                  description: Array of image files (max 10, each max 10MB)
+                batchName:
+                  type: string
+                  maxLength: 255
+                  description: Optional name for this batch
+      responses:
+        '200':
+          description: Batch upload initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchUploadResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /image-to-code/generate/{imageId}:
+    post:
+      tags:
+        - Code Generation
+      summary: Generate code from uploaded image
+      description: Process an uploaded image and generate frontend code
+      operationId: generateCode
+      parameters:
+        - name: imageId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: ID of the uploaded image
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateCodeRequest'
+      responses:
+        '200':
+          description: Code generation initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeGenerationResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Cannot process image
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                errorCode: IMAGE_NOT_PROCESSABLE
+                message: Unable to recognize UI elements in the image. Please upload a clear screenshot.
+
+  /image-to-code/generate/batch/{batchId}:
+    post:
+      tags:
+        - Batch Operations
+      summary: Generate code for all images in batch
+      description: Process all images in a batch and generate code
+      operationId: generateBatchCode
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateCodeRequest'
+      responses:
+        '200':
+          description: Batch generation initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchGenerationResponse'
+
+  /image-to-code/generation/{generationId}:
+    get:
+      tags:
+        - Code Generation
+      summary: Get generation result
+      description: Retrieve generated code and metadata
+      operationId: getGeneration
+      parameters:
+        - name: generationId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Generation details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    delete:
+      tags:
+        - Code Generation
+      summary: Delete a generation
+      description: Soft delete a code generation record
+      operationId: deleteGeneration
+      parameters:
+        - name: generationId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Generation deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /image-to-code/generation/{generationId}/download:
+    get:
+      tags:
+        - Code Generation
+      summary: Download generated code as file
+      description: Download code as .html, .zip, or other format
+      operationId: downloadCode
+      parameters:
+        - name: generationId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [html, zip]
+            default: html
+      responses:
+        '200':
+          description: Code file download
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /image-to-code/history:
+    get:
+      tags:
+        - History
+      summary: Get user's generation history
+      description: Retrieve recent code generations with pagination
+      operationId: getHistory
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [COMPLETED, FAILED, ALL]
+            default: COMPLETED
+      responses:
+        '200':
+          description: Generation history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryResponse'
+
+  /image-to-code/batch/{batchId}/status:
+    get:
+      tags:
+        - Batch Operations
+      summary: Get batch processing status
+      description: Real-time status of batch generation
+      operationId: getBatchStatus
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Batch status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchStatusResponse'
+
+  /image-to-code/quota:
+    get:
+      tags:
+        - Code Generation
+      summary: Get user's daily quota status
+      description: Check remaining daily generation quota
+      operationId: getQuota
+      responses:
+        '200':
+          description: Quota information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotaResponse'
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: SESSION
+      description: Spring Session cookie authentication
+
+  schemas:
+    ImageUploadResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - imageId
+            - filename
+            - fileSize
+            - uploadStatus
+          properties:
+            imageId:
+              type: integer
+              format: int64
+              example: 12345
+            filename:
+              type: string
+              example: homepage-screenshot.png
+            fileSize:
+              type: integer
+              format: int64
+              example: 2048576
+              description: File size in bytes
+            fileType:
+              type: string
+              example: image/png
+            previewUrl:
+              type: string
+              format: uri
+              example: https://oss.yuaicode.com/uploads/user123/temp/image.png?expires=3600
+              description: Temporary presigned URL for preview
+            width:
+              type: integer
+              example: 1920
+            height:
+              type: integer
+              example: 1080
+            uploadStatus:
+              type: string
+              enum: [PENDING, UPLOADING, COMPLETED, FAILED]
+              example: COMPLETED
+            uploadedAt:
+              type: string
+              format: date-time
+              example: 2025-11-01T12:34:56Z
+
+    BatchUploadResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - batchId
+            - totalImages
+            - uploadedImages
+          properties:
+            batchId:
+              type: integer
+              format: int64
+              example: 789
+            batchName:
+              type: string
+              example: Dashboard screens
+            totalImages:
+              type: integer
+              example: 5
+            uploadedImages:
+              type: array
+              items:
+                $ref: '#/components/schemas/ImageUploadResponse/properties/data'
+
+    GenerateCodeRequest:
+      type: object
+      properties:
+        codeLanguage:
+          type: string
+          enum: [html, vue, react]
+          default: html
+          description: Target framework/language for generated code
+        options:
+          type: object
+          properties:
+            includeComments:
+              type: boolean
+              default: true
+            responsiveDesign:
+              type: boolean
+              default: true
+            accessibility:
+              type: boolean
+              default: true
+              description: Include ARIA labels and semantic HTML
+
+    CodeGenerationResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - generationId
+            - status
+          properties:
+            generationId:
+              type: integer
+              format: int64
+              example: 45678
+            status:
+              type: string
+              enum: [PENDING, PROCESSING, COMPLETED, FAILED, TIMEOUT]
+              example: PROCESSING
+            estimatedTime:
+              type: integer
+              description: Estimated processing time in seconds
+              example: 15
+
+    GenerationDetail:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - generationId
+            - imageId
+            - status
+          properties:
+            generationId:
+              type: integer
+              format: int64
+              example: 45678
+            imageId:
+              type: integer
+              format: int64
+              example: 12345
+            imageUrl:
+              type: string
+              format: uri
+              example: https://oss.yuaicode.com/uploads/user123/image.png
+            generatedCode:
+              type: string
+              example: "<!DOCTYPE html>\n<html>...</html>"
+            codeLanguage:
+              type: string
+              example: html
+            status:
+              type: string
+              enum: [PENDING, PROCESSING, COMPLETED, FAILED, TIMEOUT]
+              example: COMPLETED
+            aiProvider:
+              type: string
+              example: qwen-vl
+            processingTimeMs:
+              type: integer
+              example: 12500
+            qualityScore:
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
+              example: 0.87
+            errorMessage:
+              type: string
+              nullable: true
+              example: null
+            createdAt:
+              type: string
+              format: date-time
+              example: 2025-11-01T12:35:00Z
+
+    BatchGenerationResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - batchId
+            - totalImages
+            - status
+          properties:
+            batchId:
+              type: integer
+              format: int64
+              example: 789
+            totalImages:
+              type: integer
+              example: 5
+            status:
+              type: string
+              enum: [PENDING, PROCESSING, COMPLETED, PARTIAL_FAILED, FAILED]
+              example: PROCESSING
+            websocketUrl:
+              type: string
+              format: uri
+              example: wss://api.yuaicode.com/ws/batch/789
+              description: WebSocket endpoint for real-time progress updates
+
+    BatchStatusResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - batchId
+            - status
+            - totalImages
+            - completedCount
+            - failedCount
+          properties:
+            batchId:
+              type: integer
+              format: int64
+              example: 789
+            status:
+              type: string
+              enum: [PENDING, PROCESSING, COMPLETED, PARTIAL_FAILED, FAILED]
+              example: PROCESSING
+            totalImages:
+              type: integer
+              example: 5
+            completedCount:
+              type: integer
+              example: 3
+            failedCount:
+              type: integer
+              example: 0
+            items:
+              type: array
+              items:
+                type: object
+                required:
+                  - sequenceNumber
+                  - status
+                properties:
+                  sequenceNumber:
+                    type: integer
+                    example: 1
+                  generationId:
+                    type: integer
+                    format: int64
+                    example: 45678
+                  status:
+                    type: string
+                    enum: [PENDING, PROCESSING, COMPLETED, FAILED]
+                    example: COMPLETED
+                  filename:
+                    type: string
+                    example: screen1.png
+
+    HistoryResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - items
+            - pagination
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                required:
+                  - generationId
+                  - filename
+                  - status
+                  - createdAt
+                properties:
+                  generationId:
+                    type: integer
+                    format: int64
+                    example: 45678
+                  imageId:
+                    type: integer
+                    format: int64
+                    example: 12345
+                  filename:
+                    type: string
+                    example: homepage.png
+                  thumbnailUrl:
+                    type: string
+                    format: uri
+                    example: https://oss.yuaicode.com/thumbnails/image-thumb.png
+                  codeLanguage:
+                    type: string
+                    example: html
+                  status:
+                    type: string
+                    example: COMPLETED
+                  createdAt:
+                    type: string
+                    format: date-time
+                    example: 2025-11-01T12:35:00Z
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+
+    QuotaResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - dailyLimit
+            - usedToday
+            - remaining
+          properties:
+            dailyLimit:
+              type: integer
+              example: 100
+              description: Maximum generations per day
+            usedToday:
+              type: integer
+              example: 23
+              description: Generations used today
+            remaining:
+              type: integer
+              example: 77
+            resetAt:
+              type: string
+              format: date-time
+              example: 2025-11-02T00:00:00Z
+              description: When quota resets (midnight)
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - pageSize
+        - total
+        - totalPages
+      properties:
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 156
+          description: Total number of items
+        totalPages:
+          type: integer
+          example: 8
+
+    SuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Operation completed successfully
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - errorCode
+        - message
+      properties:
+        success:
+          type: boolean
+          example: false
+        errorCode:
+          type: string
+          example: IMAGE_TOO_LARGE
+          description: Machine-readable error code
+        message:
+          type: string
+          example: Image size exceeds 10MB limit. Please compress or resize your image.
+          description: Human-readable error message
+        details:
+          type: string
+          nullable: true
+          example: "Uploaded: 15.2MB, Maximum: 10MB"
+        timestamp:
+          type: string
+          format: date-time
+          example: 2025-11-01T12:34:56Z
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            errorCode: INVALID_FILE_TYPE
+            message: Unsupported file type. Please upload PNG, JPG, JPEG, or WebP images.
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            errorCode: UNAUTHORIZED
+            message: Please log in to use this feature.
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            errorCode: NOT_FOUND
+            message: The requested resource was not found.

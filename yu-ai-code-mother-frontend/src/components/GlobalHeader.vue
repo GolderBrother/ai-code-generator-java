@@ -103,6 +103,7 @@ import {
   AppstoreOutlined,
   TeamOutlined,
   FileTextOutlined,
+  PictureOutlined,
 } from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
@@ -155,6 +156,12 @@ const originItems = [
     icon: () => h(RocketOutlined),
     label: '快速上手',
     title: '快速上手',
+  },
+  {
+    key: '/image-to-code',
+    icon: () => h(PictureOutlined),
+    label: '图片转代码',
+    title: '图片转代码',
   },
   {
     key: 'docs',
