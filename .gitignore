@@ -51,3 +51,4 @@ yu-ai-code-mother-backend/pnpm-workspace.yaml
 
 example
 *.md
+!docs/*.md
