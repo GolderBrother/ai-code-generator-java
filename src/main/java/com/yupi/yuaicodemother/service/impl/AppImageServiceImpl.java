@@ -8,7 +8,9 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.yupi.yuaicodemother.constant.AppConstant;
 import com.yupi.yuaicodemother.exception.BusinessException;
 import com.yupi.yuaicodemother.exception.ErrorCode;
+import com.yupi.yuaicodemother.exception.ImageProcessingException;
 import com.yupi.yuaicodemother.exception.ThrowUtils;
+import com.yupi.yuaicodemother.manager.CosManager;
 import com.yupi.yuaicodemother.mapper.AppImageMapper;
 import com.yupi.yuaicodemother.model.entity.App;
 import com.yupi.yuaicodemother.model.entity.AppImage;
@@ -38,6 +40,9 @@ public class AppImageServiceImpl extends ServiceImpl<AppImageMapper, AppImage> i
 
     @Resource
     private AppService appService;
+
+    @Resource
+    private CosManager cosManager;
 
     // 支持的图片格式
     private static final List<String> ALLOWED_IMAGE_TYPES = Arrays.asList(
@@ -76,16 +81,45 @@ public class AppImageServiceImpl extends ServiceImpl<AppImageMapper, AppImage> i
         String filePath = imageDir + File.separator + fileName;
 
         try {
-            // 5. 保存文件
-            file.transferTo(new File(filePath));
+            // 5. 保存文件到本地目录
+            File localFile = new File(filePath);
+            file.transferTo(localFile);
+            
+            // 6. 尝试上传到 COS 并获取完整 URL（如果失败则降级到本地存储）
+            String imageUrl;
+            String cosKey = "images/" + appId + "/" + fileName;
+            
+            try {
+                imageUrl = cosManager.uploadFile(cosKey, localFile);
+                
+                // URL 验证
+                if (StrUtil.isBlank(imageUrl) || !imageUrl.startsWith("http")) {
+                    log.warn("COS上传返回的URL无效，降级使用本地存储: {}", imageUrl);
+                    imageUrl = null;
+                }
+                
+                if (imageUrl != null) {
+                    log.info("图片已上传到COS: {} -> {}", fileName, imageUrl);
+                }
+            } catch (Exception cosException) {
+                log.warn("COS上传失败（可能是账户欠费或网络问题），降级使用本地存储: {}", cosException.getMessage());
+                imageUrl = null;
+            }
+            
+            // 如果 COS 上传失败，使用本地存储 URL
+            if (imageUrl == null) {
+                // 构建本地访问 URL（通过静态文件服务提供）
+                imageUrl = "/api/app/image/" + appId + "/" + fileName;
+                log.info("使用本地存储URL: {} -> {}", fileName, imageUrl);
+            }
 
-            // 6. 保存到数据库
+            // 7. 保存到数据库
             AppImage appImage = new AppImage();
             appImage.setAppId(appId);
             appImage.setUserId(loginUser.getId());
             appImage.setImageName(originalFilename);
             appImage.setImagePath(filePath);
-            appImage.setImageUrl("/api/app/image/" + appId + "/" + fileName); // 相对URL
+            appImage.setImageUrl(imageUrl); // 使用完整的 COS URL
             appImage.setImageSize(file.getSize());
             appImage.setImageType(contentType);
             appImage.setDescription(description);
@@ -96,22 +130,26 @@ public class AppImageServiceImpl extends ServiceImpl<AppImageMapper, AppImage> i
             boolean saved = this.save(appImage);
             ThrowUtils.throwIf(!saved, ErrorCode.OPERATION_ERROR, "保存图片信息失败");
 
-            // 7. 构建返回结果
+            // 8. 构建返回结果
             ImageUploadVO result = new ImageUploadVO();
             result.setId(String.valueOf(appImage.getId()));
-            result.setUrl(appImage.getImageUrl());
+            result.setUrl(imageUrl); // 返回完整URL
             result.setName(originalFilename);
             result.setSize(file.getSize());
             result.setType(contentType);
 
-            log.info("用户 {} 成功上传图片到应用 {}: {}", loginUser.getId(), appId, originalFilename);
+            log.info("用户 {} 成功上传图片到应用 {}: {} (URL: {})", loginUser.getId(), appId, originalFilename, imageUrl);
             return result;
 
+        } catch (ImageProcessingException e) {
+            // 重新抛出图片处理异常
+            FileUtil.del(filePath);
+            throw e;
         } catch (Exception e) {
             log.error("图片上传失败", e);
             // 清理已创建的文件
             FileUtil.del(filePath);
-            throw new BusinessException(ErrorCode.OPERATION_ERROR, "图片上传失败: " + e.getMessage());
+            throw ImageProcessingException.uploadFailed(e.getMessage(), e);
         }
     }
 

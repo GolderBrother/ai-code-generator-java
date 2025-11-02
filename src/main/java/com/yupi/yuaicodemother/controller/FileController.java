@@ -37,9 +37,9 @@ public class FileController {
     );
 
     /**
-     * 文件大小限制（5MB）
+     * 文件大小限制（10MB）
      */
-    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
+    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
 
     /**
      * 上传图片文件
@@ -53,7 +53,7 @@ public class FileController {
 
         // 文件大小校验
         if (file.getSize() > MAX_FILE_SIZE) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件大小不能超过5MB");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件大小不能超过10MB");
         }
 
         // 文件类型校验

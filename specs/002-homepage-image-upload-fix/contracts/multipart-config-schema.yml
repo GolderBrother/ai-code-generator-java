@@ -1,0 +1,223 @@
+# Spring Boot Multipart Configuration Contract
+# This document defines the required configuration schema for file upload functionality
+
+---
+schema_version: "1.0"
+feature: "Homepage Image Upload and File Size Fix"
+applies_to:
+  - src/main/resources/application.yml
+  - src/main/resources/application-prod-sample.yml
+
+# Required Configuration Block
+required_config:
+  spring:
+    servlet:
+      multipart:
+        # Enable multipart file upload support
+        enabled: true
+        
+        # Maximum size allowed for uploaded files (per file)
+        # Must match frontend validation in ImageUploader.vue
+        # Supports high-resolution screenshots and UI mockups
+        max-file-size: 10MB
+        
+        # Maximum size allowed for multipart/form-data requests (all files combined)
+        # Allows up to 5 images × 10MB each
+        max-request-size: 50MB
+        
+        # Size threshold after which files are written to disk
+        # 0 = always write to disk (recommended for memory efficiency)
+        file-size-threshold: 0
+        
+        # Temporary directory for file uploads
+        # Default: ${java.io.tmpdir} (system temp directory)
+        # location: ${java.io.tmpdir}  # Optional, can be omitted
+        
+        # Whether to resolve multipart requests lazily
+        # false = parse immediately (default, recommended for validation)
+        # resolve-lazily: false  # Optional, can be omitted
+
+# Validation Rules
+validation:
+  max-file-size:
+    type: "file size string"
+    pattern: "^[0-9]+(KB|MB|GB)$"
+    allowed_values:
+      - "10MB"
+    rationale: "Must match frontend limit (ImageUploader.vue:maxFileSize)"
+    
+  max-request-size:
+    type: "file size string"
+    pattern: "^[0-9]+(KB|MB|GB)$"
+    minimum: "max-file-size"
+    allowed_values:
+      - "50MB"
+    rationale: "Must accommodate 5 concurrent file uploads (5 × 10MB)"
+    
+  enabled:
+    type: "boolean"
+    allowed_values:
+      - true
+    rationale: "Must be true to enable file uploads"
+    
+  file-size-threshold:
+    type: "file size string or integer"
+    allowed_values:
+      - 0
+      - "0"
+    rationale: "Always write to disk for consistent behavior and memory efficiency"
+
+# Cross-Reference Consistency
+consistency_requirements:
+  - name: "Frontend-Backend Size Limit Alignment"
+    files:
+      - "src/main/resources/application.yml (spring.servlet.multipart.max-file-size)"
+      - "yu-ai-code-mother-frontend/src/components/ImageUploader.vue (maxFileSize)"
+    rule: "Both must be 10MB (10485760 bytes)"
+    
+  - name: "Controller Validation Alignment"
+    files:
+      - "src/main/resources/application.yml (spring.servlet.multipart.max-file-size)"
+      - "src/main/java/com/yupi/yuaicodemother/controller/FileController.java (MAX_FILE_SIZE)"
+    rule: "Controller constant should match configuration (both 10MB)"
+    
+  - name: "Microservice Configuration Consistency"
+    files:
+      - "src/main/resources/application.yml (spring.servlet.multipart.*)"
+      - "yu-ai-code-mother-microservice/yu-ai-code-image/src/main/resources/application.yml (spring.servlet.multipart.*)"
+    rule: "Both applications should have identical multipart configuration"
+    
+  - name: "Exception Handler Message Accuracy"
+    files:
+      - "src/main/resources/application.yml (spring.servlet.multipart.max-file-size)"
+      - "yu-ai-code-mother-microservice/yu-ai-code-image/src/main/java/.../GlobalExceptionHandler.java"
+    rule: "Error message should reference actual configured limit (10MB)"
+
+# Environment-Specific Configuration
+environments:
+  development:
+    file: "src/main/resources/application.yml"
+    config:
+      spring.servlet.multipart.max-file-size: "10MB"
+      spring.servlet.multipart.max-request-size: "50MB"
+    
+  production:
+    file: "src/main/resources/application-prod-sample.yml"
+    config:
+      spring.servlet.multipart.max-file-size: "10MB"
+      spring.servlet.multipart.max-request-size: "50MB"
+    notes: "Same limits in production for consistent user experience"
+
+# Testing Requirements
+test_scenarios:
+  - scenario: "Upload file exactly at limit (10MB)"
+    expected: "Success (HTTP 200)"
+    test_type: "Integration Test"
+    
+  - scenario: "Upload file 1 byte over limit (10MB + 1)"
+    expected: "Failure with clear error (HTTP 413)"
+    test_type: "Integration Test"
+    
+  - scenario: "Upload 5 files totaling 50MB"
+    expected: "Success (HTTP 200)"
+    test_type: "Integration Test"
+    
+  - scenario: "Upload 5 files totaling 51MB"
+    expected: "Failure with request size error (HTTP 413)"
+    test_type: "Integration Test"
+    
+  - scenario: "Configuration loads on application startup"
+    expected: "No startup errors, config visible in actuator"
+    test_type: "Smoke Test"
+
+# Migration Checklist
+migration_steps:
+  - step: 1
+    action: "Add configuration to src/main/resources/application.yml"
+    location: "After spring.data.redis section"
+    
+  - step: 2
+    action: "Add configuration to src/main/resources/application-prod-sample.yml"
+    location: "After spring.data.redis section"
+    
+  - step: 3
+    action: "Update FileController.java MAX_FILE_SIZE constant"
+    change: "5 * 1024 * 1024 → 10 * 1024 * 1024"
+    
+  - step: 4
+    action: "Verify GlobalExceptionHandler error message accuracy"
+    check: "Message mentions '10MB' (matches new limit)"
+    
+  - step: 5
+    action: "Run integration tests"
+    command: "./mvnw -q test -Dtest=FileControllerIntegrationTest"
+    
+  - step: 6
+    action: "Restart application and verify configuration loaded"
+    check: "grep 'max-file-size' in startup logs or actuator endpoint"
+
+# Example Configuration Placement
+example_application_yml: |
+  spring:
+    application:
+      name: yu-ai-code-mother-backend
+    
+    # ... existing configuration ...
+    
+    data:
+      redis:
+        host: localhost
+        port: 6379
+        database: 0
+        password: 
+        ttl: 3600
+    
+    # ADD THIS SECTION HERE ↓
+    servlet:
+      multipart:
+        enabled: true
+        max-file-size: 10MB
+        max-request-size: 50MB
+        file-size-threshold: 0
+    # END OF NEW SECTION ↑
+    
+    profiles:
+      active: local
+
+# Troubleshooting
+common_issues:
+  - issue: "Configuration not taking effect"
+    symptoms: "Still getting 1MB limit error"
+    solutions:
+      - "Verify YAML indentation (2 spaces per level)"
+      - "Ensure 'servlet' is under 'spring', 'multipart' is under 'servlet'"
+      - "Restart application (config changes require restart)"
+      - "Check active profile matches file being edited"
+      
+  - issue: "YAML parsing error on startup"
+    symptoms: "Application fails to start with 'Error creating bean' or YAML parser exception"
+    solutions:
+      - "Validate YAML syntax (use online YAML validator)"
+      - "Check for tabs (use spaces only)"
+      - "Ensure space after colons: 'key: value' not 'key:value'"
+      
+  - issue: "Still getting errors with 5MB files"
+    symptoms: "Files between 1MB and 10MB fail"
+    solutions:
+      - "Verify configuration loaded: curl actuator/configprops"
+      - "Check FileController.MAX_FILE_SIZE hasn't been updated to 10MB"
+      - "Look for other size limits in nginx/proxy configurations"
+
+# References
+references:
+  spring_boot_docs: "https://docs.spring.io/spring-boot/docs/current/reference/html/application-properties.html#application-properties.web.spring.servlet.multipart"
+  existing_config: "yu-ai-code-mother-microservice/yu-ai-code-image/src/main/resources/application.yml:31-33"
+  frontend_validation: "yu-ai-code-mother-frontend/src/components/ImageUploader.vue (maxFileSize property)"
+  controller_validation: "src/main/java/com/yupi/yuaicodemother/controller/FileController.java:42"
+
+# Version History
+changelog:
+  - version: "1.0"
+    date: "2025-11-02"
+    changes: "Initial configuration contract definition"
+    author: "AI Planning Agent"

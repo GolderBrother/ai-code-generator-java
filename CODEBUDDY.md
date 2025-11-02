@@ -76,3 +76,10 @@ Documentation linkage:
 ## Lint/format
 
 - Java formatting/linting is handled by Maven plugins configured per module. If not present, rely on IDE inspections and formatters. No separate npm/yarn lint in this Java repo.
+
+## Active Technologies
+- Java 21 + Spring Boot 3.5.4, Spring Web MVC, Tencent Cloud COS SDK (002-homepage-image-upload-fix)
+- Tencent Cloud COS (Object Storage Service) (002-homepage-image-upload-fix)
+
+## Recent Changes
+- 002-homepage-image-upload-fix: Added Java 21 + Spring Boot 3.5.4, Spring Web MVC, Tencent Cloud COS SDK

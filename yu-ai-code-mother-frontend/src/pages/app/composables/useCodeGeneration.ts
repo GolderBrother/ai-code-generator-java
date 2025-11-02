@@ -28,6 +28,7 @@ export function useCodeGeneration() {
   ) => {
     let eventSource: EventSource | null = null
     let streamCompleted = false
+    let timeoutId: number | null = null
 
     try {
       // 获取axios配置的baseURL
@@ -57,9 +58,29 @@ export function useCodeGeneration() {
       currentAiMessageIndex.value = aiMessageIndex
 
       let fullContent = ''
+      
+      // 设置30秒超时
+      timeoutId = window.setTimeout(() => {
+        if (!streamCompleted) {
+          console.error('代码生成超时(30秒)')
+          streamCompleted = true
+          isGenerating.value = false
+          eventSource?.close()
+          currentEventSource.value = null
+          
+          const timeoutError = new Error('代码生成超时，请稍后重试或简化需求')
+          message.error('代码生成超时，请稍后重试')
+          onError(timeoutError)
+        }
+      }, 30000) // 30秒超时
 
       // 处理接收到的消息
       eventSource.onmessage = function (event) {
+        // 清除超时计时器(收到任何消息都表示连接正常)
+        if (timeoutId) {
+          window.clearTimeout(timeoutId)
+          timeoutId = null
+        }
         if (streamCompleted) return
 
         try {
@@ -95,6 +116,12 @@ export function useCodeGeneration() {
       eventSource.addEventListener('done', function () {
         if (streamCompleted) return
 
+        // 清除超时计时器
+        if (timeoutId) {
+          window.clearTimeout(timeoutId)
+          timeoutId = null
+        }
+
         streamCompleted = true
         isGenerating.value = false
         eventSource?.close()
@@ -106,6 +133,12 @@ export function useCodeGeneration() {
       // 处理business-error事件(后端限流等错误)
       eventSource.addEventListener('business-error', function (event: MessageEvent) {
         if (streamCompleted) return
+
+        // 清除超时计时器
+        if (timeoutId) {
+          window.clearTimeout(timeoutId)
+          timeoutId = null
+        }
 
         try {
           const errorData = JSON.parse(event.data)
@@ -129,6 +162,13 @@ export function useCodeGeneration() {
       // 处理错误
       eventSource.onerror = function () {
         if (streamCompleted || !isGenerating.value) return
+        
+        // 清除超时计时器
+        if (timeoutId) {
+          window.clearTimeout(timeoutId)
+          timeoutId = null
+        }
+        
         // 检查是否是正常的连接关闭
         if (eventSource?.readyState === EventSource.CONNECTING) {
           streamCompleted = true
@@ -138,11 +178,24 @@ export function useCodeGeneration() {
 
           onComplete()
         } else {
+          streamCompleted = true
+          isGenerating.value = false
+          eventSource?.close()
+          currentEventSource.value = null
+          
+          message.error('连接已断开，请重试')
           onError(new Error('SSE连接错误'))
         }
       }
     } catch (error) {
+      // 清除超时计时器
+      if (timeoutId) {
+        window.clearTimeout(timeoutId)
+        timeoutId = null
+      }
+      
       console.error('创建EventSource失败:', error)
+      isGenerating.value = false
       onError(error)
     }
   }

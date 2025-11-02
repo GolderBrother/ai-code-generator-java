@@ -1,9 +1,11 @@
 package com.yupi.yuaicodemother.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.yupi.yuaicodemother.ai.VisionAnalysisService;
 import com.yupi.yuaicodemother.exception.BusinessException;
 import com.yupi.yuaicodemother.exception.ErrorCode;
+import com.yupi.yuaicodemother.exception.ImageProcessingException;
 import com.yupi.yuaicodemother.mapper.AppImageMapper;
 import com.yupi.yuaicodemother.model.entity.AppImage;
 import com.yupi.yuaicodemother.service.ImageAnalysisService;
@@ -27,6 +29,12 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
     @Resource
     private AppImageMapper appImageMapper;
+    
+    /**
+     * 服务器基础URL（用于将相对路径转换为完整URL）
+     */
+    @org.springframework.beans.factory.annotation.Value("${app.base-url}")
+    private String baseUrl;
 
     /**
      * 图片分析提示词模板
@@ -98,10 +106,29 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             promptBuilder.append("\n\n");
             promptBuilder.append("请分析以下图片：\n\n");
             
-            // 添加图片URL
+            // 添加图片URL(将相对路径转换为完整URL)
             for (int i = 0; i < images.size(); i++) {
                 AppImage image = images.get(i);
                 String imageUrl = image.getImageUrl();
+                
+                // URL验证和转换
+                if (StrUtil.isBlank(imageUrl)) {
+                    throw ImageProcessingException.invalidUrl("图片URL为空");
+                }
+                
+                // 如果是相对路径，转换为完整URL
+                if (!imageUrl.startsWith("http://") && !imageUrl.startsWith("https://")) {
+                    // 去除开头的斜杠（如果有）
+                    String relativePath = imageUrl.startsWith("/") ? imageUrl.substring(1) : imageUrl;
+                    imageUrl = baseUrl + "/" + relativePath;
+                    log.info("相对路径已转换为完整URL: {} -> {}", image.getImageUrl(), imageUrl);
+                }
+                
+                // 最终URL验证
+                if (!imageUrl.startsWith("http://") && !imageUrl.startsWith("https://")) {
+                    log.error("URL转换后仍不是有效的HTTP/HTTPS地址: {}", imageUrl);
+                    throw ImageProcessingException.invalidUrl("图片URL必须是完整的HTTP/HTTPS地址: " + imageUrl);
+                }
                 
                 promptBuilder.append(String.format("图片 %d：%s\n", i + 1, imageUrl));
                 if (image.getDescription() != null && !image.getDescription().isEmpty()) {
@@ -109,23 +136,33 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
                 }
                 promptBuilder.append("\n");
                 
-                log.info("添加图片 {}: {}", i + 1, imageUrl);
+                log.info("添加图片 {} (已验证URL格式): {}", i + 1, imageUrl);
             }
 
             // 3. 调用视觉模型
             String prompt = promptBuilder.toString();
-            log.info("调用视觉模型分析图片，提示词长度: {} 字符", prompt.length());
+            log.info("调用视觉模型分析图片，imageIds={}, imageCount={}, promptLength={}", 
+                     imageIds, images.size(), prompt.length());
             
+            long startTime = System.currentTimeMillis();
             String analysisResult = visionAnalysisService.analyzeImage(prompt);
-            log.info("图片分析完成，结果长度: {} 字符", analysisResult.length());
+            long duration = System.currentTimeMillis() - startTime;
+            
+            log.info("图片分析完成: imageIds={}, duration={}ms, resultLength={}", 
+                     imageIds, duration, analysisResult.length());
             
             return analysisResult;
 
+        } catch (ImageProcessingException e) {
+            log.error("图片处理异常: imageIds={}, error={}", imageIds, e.getMessage());
+            throw e;
         } catch (BusinessException e) {
+            log.error("业务异常: imageIds={}, error={}", imageIds, e.getMessage());
             throw e;
         } catch (Exception e) {
-            log.error("图片分析失败", e);
-            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "图片分析失败：" + e.getMessage());
+            log.error("图片分析失败: imageIds={}, errorType={}, errorMessage={}", 
+                     imageIds, e.getClass().getSimpleName(), e.getMessage(), e);
+            throw ImageProcessingException.analysisFailed(e.getMessage(), e);
         }
     }
 

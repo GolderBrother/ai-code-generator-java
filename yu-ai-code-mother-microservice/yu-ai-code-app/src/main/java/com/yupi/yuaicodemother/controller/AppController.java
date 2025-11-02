@@ -79,7 +79,25 @@ public class AppController {
                                 .event("done")
                                 .data("")
                                 .build()
-                ));
+                ))
+                .onErrorResume(error -> {
+                    // 错误处理：发送业务错误事件
+                    log.error("代码生成失败: {}", error.getMessage(), error);
+                    Map<String, String> errorData = Map.of(
+                            "message", error.getMessage() != null ? error.getMessage() : "代码生成失败，请稍后重试"
+                    );
+                    String errorJson = JSONUtil.toJsonStr(errorData);
+                    return Flux.just(
+                            ServerSentEvent.<String>builder()
+                                    .event("business-error")
+                                    .data(errorJson)
+                                    .build(),
+                            ServerSentEvent.<String>builder()
+                                    .event("done")
+                                    .data("")
+                                    .build()
+                    );
+                });
     }
 
     /**

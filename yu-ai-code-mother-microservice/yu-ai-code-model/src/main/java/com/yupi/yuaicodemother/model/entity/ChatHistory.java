@@ -60,6 +60,12 @@ public class ChatHistory implements Serializable {
     private Long userId;
 
     /**
+     * 图片ID列表(逗号分隔)
+     */
+    @Column("imageIds")
+    private String imageIds;
+
+    /**
      * 创建时间
      */
     @Column("createTime")

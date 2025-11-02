@@ -188,3 +188,25 @@ export async function getProjectFiles(appId: string, options?: { [key: string]: 
     ...(options || {}),
   })
 }
+
+/** 上传应用图片 POST /app/upload/image */
+export async function uploadAppImage(
+  file: File,
+  appId: string,
+  description?: string,
+  options?: { [key: string]: any }
+) {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('appId', appId)
+  if (description) {
+    formData.append('description', description)
+  }
+
+  return request<any>('/app/upload/image', {
+    method: 'POST',
+    data: formData,
+    requestType: 'form',
+    ...(options || {}),
+  })
+}

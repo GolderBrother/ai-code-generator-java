@@ -29,6 +29,18 @@ public interface ChatHistoryService extends IService<ChatHistory> {
     boolean addChatMessage(Long appId, String message, String messageType, Long userId);
 
     /**
+     * 添加对话历史(支持图片)
+     *
+     * @param appId       应用 id
+     * @param message     消息
+     * @param messageType 消息类型
+     * @param userId      用户 id
+     * @param imageIds    图片ID列表(逗号分隔)
+     * @return 是否成功
+     */
+    boolean addChatMessage(Long appId, String message, String messageType, Long userId, String imageIds);
+
+    /**
      * 根据应用 id 删除对话历史
      *
      * @param appId

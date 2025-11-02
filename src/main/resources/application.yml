@@ -38,8 +38,20 @@ spring:
           auth: true
           starttls:
             enable: true
+  # 文件上传配置 - 支持上传最大10MB的截图文件
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 50MB
+      file-size-threshold: 0
   profiles:
     active: local
+# 应用配置
+app:
+  # 服务器基础URL（用于将相对路径转换为完整URL）
+  base-url: http://localhost:8123
+
 server:
   port: 8123
   servlet:
@@ -117,13 +129,14 @@ langchain4j:
       temperature: 0.3
       log-requests: true
       log-responses: true
-    # 视觉理解模型 - qwen-vl-max，用于图片识别和理解
+    # 视觉理解模型 - qwen-vl-max-2025-08-13，用于图片识别和理解
     vision-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
-      model-name: qwen-vl-max
+      model-name: qwen-vl-max-2025-08-13
       max-tokens: 4096
       temperature: 0.1
+      timeout: 30s
       log-requests: true
       log-responses: true
 # 添加 COS 对象存储配置（需要从腾讯云获取）

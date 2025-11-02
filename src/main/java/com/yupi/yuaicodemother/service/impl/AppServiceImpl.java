@@ -15,6 +15,7 @@ import com.yupi.yuaicodemother.core.builder.VueProjectBuilder;
 import com.yupi.yuaicodemother.core.handler.StreamHandlerExecutor;
 import com.yupi.yuaicodemother.exception.BusinessException;
 import com.yupi.yuaicodemother.exception.ErrorCode;
+import com.yupi.yuaicodemother.exception.ImageProcessingException;
 import com.yupi.yuaicodemother.exception.ThrowUtils;
 import com.yupi.yuaicodemother.model.dto.app.AppAddRequest;
 import com.yupi.yuaicodemother.model.dto.app.AppQueryRequest;
@@ -38,14 +39,17 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.io.File;
 import java.io.Serializable;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 /**
@@ -146,13 +150,39 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "应用代码生成类型错误");
         }
         
-        // 5. 使用视觉模型分析图片
+        // 5. 使用视觉模型分析图片 (支持超时和错误处理)
         String enhancedMessage = message;
         if (imageIds != null && !imageIds.isEmpty()) {
             try {
                 log.info("开始分析 {} 张图片...", imageIds.size());
-                // 调用图片分析服务
-                String imageAnalysisResult = imageAnalysisService.analyzeImages(imageIds);
+                
+                // 使用 Mono 包装图片分析，支持超时
+                String imageAnalysisResult = Mono.fromCallable(() -> {
+                            log.info("调用视觉模型分析服务...");
+                            return imageAnalysisService.analyzeImages(imageIds);
+                        })
+                        .timeout(Duration.ofSeconds(30)) // 30秒超时
+                        .doOnError(TimeoutException.class, e -> {
+                            log.error("图片分析超时(30秒)，图片数量: {}", imageIds.size());
+                        })
+                        .doOnError(ImageProcessingException.class, e -> {
+                            log.error("图片处理异常: {}", e.getMessage());
+                        })
+                        .onErrorResume(TimeoutException.class, e -> {
+                            // 超时时返回错误提示
+                            return Mono.error(ImageProcessingException.analysisTimeout());
+                        })
+                        .onErrorResume(ImageProcessingException.class, e -> {
+                            // 图片处理异常：返回降级提示而非报错
+                            log.warn("图片分析失败，降级为不使用图片分析: {}", e.getMessage());
+                            return Mono.just("注意：图片分析服务暂时不可用（可能是API账户欠费或网络问题），将根据您的文字描述生成代码。建议您提供更详细的设计要求。");
+                        })
+                        .onErrorResume(Exception.class, e -> {
+                            // 其他异常：同样降级处理
+                            log.warn("图片分析服务异常，降级为不使用图片分析: {}", e.getMessage());
+                            return Mono.just("注意：图片分析服务暂时不可用，将根据您的文字描述生成代码。建议您提供更详细的设计要求。");
+                        })
+                        .block(); // 阻塞等待结果
                 
                 // 将图片分析结果添加到用户消息中
                 StringBuilder messageBuilder = new StringBuilder();
@@ -167,10 +197,14 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
                 enhancedMessage = messageBuilder.toString();
                 log.info("图片分析完成，增强后的消息长度: {} 字符", enhancedMessage.length());
                 
+            } catch (ImageProcessingException e) {
+                log.error("图片分析失败: {}", e.getMessage());
+                // 抛出异常，让调用方处理并向前端返回错误
+                throw e;
             } catch (Exception e) {
-                log.error("图片分析失败，降级为纯文本模式", e);
-                // 图片分析失败时，降级为简单的图片ID提示
-                enhancedMessage = message + "\n\n[注意：用户上传了 " + imageIds.size() + " 张图片，但图片分析失败，请根据用户描述生成代码]";
+                log.error("图片分析失败，未知错误", e);
+                // 其他异常也包装为图片处理异常
+                throw ImageProcessingException.analysisFailed("未知错误: " + e.getMessage(), e);
             }
         }
         
@@ -236,7 +270,15 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         // 插入数据库
         boolean result = this.save(app);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
-        log.info("应用创建成功，ID: {}, 名称: {}, 类型: {}", app.getId(), app.getAppName(), app.getCodeGenType());
+        
+        // 记录图片信息（如果有）
+        if (CollUtil.isNotEmpty(appAddRequest.getImageIds())) {
+            log.info("应用创建成功，ID: {}, 名称: {}, 类型: {}, 包含图片: {} 张", 
+                     app.getId(), app.getAppName(), app.getCodeGenType(), appAddRequest.getImageIds().size());
+        } else {
+            log.info("应用创建成功，ID: {}, 名称: {}, 类型: {}", app.getId(), app.getAppName(), app.getCodeGenType());
+        }
+        
         return app.getId();
     }
 

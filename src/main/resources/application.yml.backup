@@ -1,0 +1,156 @@
+spring:
+  application:
+    name: yu-ai-code-mother-backend
+  # session 配置
+  session:
+    store-type: redis
+    # session 30 天过期
+    timeout: 2592000
+  # mysql
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/yu_ai_code_mother
+    username: root
+    # 本地
+    password: 123456
+    # 生产
+    # password: 12345678
+  # redis
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      # 本地
+      password: 
+      # 生产
+      # password: 12345678
+      ttl: 3600 # 缓存过期时间（秒）
+  # 邮件配置
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: 1204788939@qq.com  # 请替换为您的QQ邮箱
+    password: uaebxsgeyadsiggh  # 请替换为您的QQ邮箱授权码
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+  profiles:
+    active: local
+server:
+  port: 8123
+  servlet:
+    context-path: /api
+    # cookie 30 天过期
+    session:
+      cookie:
+        max-age: 2592000
+# springdoc-openapi
+springdoc:
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.yupi.yuaicodemother.controller
+# knife4j
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+# AI 模型配置 - 阿里云百炼平台 Qwen3 系列优化方案
+langchain4j:
+  open-ai:
+    # 主要代码生成模型 - qwen3-coder-flash-2025-07-28，专为代码生成优化
+    chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 8192
+      temperature: 0.1
+      log-requests: true
+      log-responses: true
+      max-retries: 3
+    # 流式代码生成模型 - 用于实时代码生成
+    streaming-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 8192
+      temperature: 0.1
+      log-requests: true
+      log-responses: true
+    # 复杂推理模型 - qwen3-coder-flash-2025-07-28，适合复杂代码分析和架构设计
+    reasoning-streaming-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 8192
+      temperature: 0.1
+      log-requests: true
+      log-responses: true
+    # 轻量级路由模型 - qwen3-coder-flash-2025-07-28，成本低，适合简单分类
+    routing-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 1000
+      temperature: 0.0
+      log-requests: true
+      log-responses: true
+    # 代码质量检查模型 - qwen3-coder-flash-2025-07-28，平衡性能和成本
+    quality-check-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 4096
+      temperature: 0.0
+      log-requests: true
+      log-responses: true
+    # 文档生成模型 - qwen3-coder-flash-2025-07-28，文档生成效果好
+    documentation-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen3-coder-flash-2025-07-28
+      max-tokens: 8192
+      temperature: 0.3
+      log-requests: true
+      log-responses: true
+    # 视觉理解模型 - qwen-vl-max，用于图片识别和理解
+    vision-chat-model:
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
+      model-name: qwen-vl-max
+      max-tokens: 4096
+      temperature: 0.1
+      log-requests: true
+      log-responses: true
+# 添加 COS 对象存储配置（需要从腾讯云获取）
+cos:
+  client:
+    host: https://ai-code-gen-java-1257320973.cos.ap-guangzhou.myqcloud.com
+    secretId: AKIDa5PXTCEY3d73qSO68TimeJm393pXOqvt
+    secretKey: tYzCCyX5Tl15zhBRTL1ThiV5RFuMbrwo
+    region: ap-guangzhou
+    bucket: ai-code-gen-java-1257320973
+# Pexels 图片搜索配置
+pexels:
+  api-key: <Your API Key>
+# 阿里云 DashScope 配置
+dashscope:
+  api-key: <Your API Key>
+  image-model: wan2.2-t2i-flash
+# 部署配置
+code:
+  deploy-host: http://localhost:8123
+
+# 监控
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always

@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { ExclamationCircleOutlined, SettingOutlined, AudioOutlined, PaperClipOutlined } from '@ant-design/icons-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
-import { addApp, listMyAppVoByPage, listGoodAppVoByPage, deleteApp } from '@/api/appController'
+import { addApp, listMyAppVoByPage, listGoodAppVoByPage, deleteApp, uploadAppImage } from '@/api/appController'
 import { getDeployUrl } from '@/config/env'
 import AppCard from '@/components/AppCard.vue'
 
@@ -16,10 +16,12 @@ const loginUserStore = useLoginUserStore()
 // 用户提示词
 const userPrompt = ref('')
 const creating = ref(false)
+const userImages = ref<any[]>([]) // 存储用户上传的图片
 
 const { userInput, isSending, handleKeydown, onImagesChange, onImagesUpload, send, attachedImages } = useChatInput({
-  onSend: async (text) => {
+  onSend: async (text, images) => {
     userPrompt.value = text
+    userImages.value = images
     await createApp()
   }
 })
@@ -188,8 +190,8 @@ const buildCreateAppRequest = () => {
  * 创建应用
  */
 const createApp = async () => {
-  if (!userPrompt.value.trim()) {
-    message.warning('请输入应用描述')
+  if (!userPrompt.value.trim() && userImages.value.length === 0) {
+    message.warning('请输入应用描述或上传图片')
     return
   }
 
@@ -201,12 +203,19 @@ const createApp = async () => {
 
   creating.value = true
   try {
+    // 1. 先创建应用
     const requestData = buildCreateAppRequest()
     const res = await addApp(requestData)
 
     if (res.data.code === 0 && res.data.data) {
-      message.success('应用创建成功')
       const appId = String(res.data.data)
+      
+      // 2. 如果有图片，上传图片到应用
+      if (userImages.value.length > 0) {
+        await uploadImagesForApp(appId, userImages.value)
+      }
+      
+      message.success('应用创建成功')
       await router.push(`/app/chat/${appId}`)
     } else {
       message.error('创建失败：' + res.data.message)
@@ -216,6 +225,39 @@ const createApp = async () => {
     message.error('创建失败，请重试')
   } finally {
     creating.value = false
+  }
+}
+
+/**
+ * 上传图片到应用
+ */
+const uploadImagesForApp = async (appId: string, images: any[]) => {
+  try {
+    const uploadPromises = images.map(async (img) => {
+      // 如果图片已经有serverId，说明已经上传过了
+      if (img.serverId) {
+        return img.serverId
+      }
+      
+      // 需要上传新图片
+      if (img.file) {
+        const uploadRes = await uploadAppImage(img.file, appId, img.name)
+        if (uploadRes.data.code === 0 && uploadRes.data.data) {
+          return uploadRes.data.data.id
+        }
+      }
+      return null
+    })
+    
+    const imageIds = await Promise.all(uploadPromises)
+    const validImageIds = imageIds.filter(id => id !== null)
+    
+    console.log(`已为应用 ${appId} 上传 ${validImageIds.length} 张图片`)
+    return validImageIds
+  } catch (error) {
+    console.error('上传图片失败：', error)
+    message.warning('部分图片上传失败，但应用已创建')
+    return []
   }
 }
 

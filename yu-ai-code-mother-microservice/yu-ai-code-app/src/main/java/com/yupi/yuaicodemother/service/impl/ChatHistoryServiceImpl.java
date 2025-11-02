@@ -42,6 +42,11 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
 
     @Override
     public boolean addChatMessage(Long appId, String message, String messageType, Long userId) {
+        return addChatMessage(appId, message, messageType, userId, null);
+    }
+
+    @Override
+    public boolean addChatMessage(Long appId, String message, String messageType, Long userId, String imageIds) {
         // 基础校验
         ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR, "应用ID不能为空");
         ThrowUtils.throwIf(StrUtil.isBlank(message), ErrorCode.PARAMS_ERROR, "消息内容不能为空");
@@ -56,8 +61,13 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
                 .message(message)
                 .messageType(messageType)
                 .userId(userId)
+                .imageIds(imageIds)
                 .build();
-        return this.save(chatHistory);
+        boolean saved = this.save(chatHistory);
+        if (saved && StrUtil.isNotBlank(imageIds)) {
+            log.info("保存聊天消息成功，包含图片: appId={}, imageIds={}", appId, imageIds);
+        }
+        return saved;
     }
 
     @Override
