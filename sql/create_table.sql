@@ -147,3 +147,23 @@ create table if not exists invite_record
     INDEX idx_inviteeId (inviteeId),
     INDEX idx_status (status)
 ) comment '邀请记录表' collate = utf8mb4_unicode_ci;
+
+-- 应用图片表
+create table if not exists app_image
+(
+    id          bigint auto_increment comment 'id' primary key,
+    appId       bigint                             not null comment '应用id',
+    userId      bigint                             not null comment '用户id',
+    imageName   varchar(256)                       not null comment '图片名称',
+    imagePath   varchar(512)                       not null comment '图片路径',
+    imageUrl    varchar(512)                       not null comment '图片URL',
+    imageSize   bigint                             not null comment '图片大小（字节）',
+    imageType   varchar(64)                        not null comment '图片类型',
+    description text                               null comment '图片描述',
+    createTime  datetime default CURRENT_TIMESTAMP not null comment '创建时间',
+    updateTime  datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '更新时间',
+    isDelete    tinyint  default 0                 not null comment '是否删除',
+    INDEX idx_appId (appId),
+    INDEX idx_userId (userId),
+    INDEX idx_createTime (createTime)
+) comment '应用图片' collate = utf8mb4_unicode_ci;
