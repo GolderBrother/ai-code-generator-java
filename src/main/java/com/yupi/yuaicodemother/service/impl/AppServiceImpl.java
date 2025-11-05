@@ -20,8 +20,11 @@ import com.yupi.yuaicodemother.exception.ThrowUtils;
 import com.yupi.yuaicodemother.model.dto.app.AppAddRequest;
 import com.yupi.yuaicodemother.model.dto.app.AppQueryRequest;
 import com.yupi.yuaicodemother.model.entity.App;
+import com.yupi.yuaicodemother.model.entity.AppImage;
 import com.yupi.yuaicodemother.mapper.AppMapper;
+import com.yupi.yuaicodemother.mapper.AppImageMapper;
 import com.yupi.yuaicodemother.model.entity.User;
+import static com.yupi.yuaicodemother.model.entity.table.AppImageTableDef.APP_IMAGE;
 import com.yupi.yuaicodemother.model.enums.ChatHistoryMessageTypeEnum;
 import com.yupi.yuaicodemother.model.enums.CodeGenTypeEnum;
 import com.yupi.yuaicodemother.model.vo.AppVO;
@@ -90,6 +93,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private ImageAnalysisService imageAnalysisService;
+
+    @Resource
+    private AppImageMapper appImageMapper;
 
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, User loginUser) {
@@ -403,6 +409,15 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             User user = userService.getById(userId);
             UserVO userVO = userService.getUserVO(user);
             appVO.setUser(userVO);
+        }
+        // 查询应用的图片IDs（用于首次生成代码）
+        List<AppImage> images = appImageMapper.selectListByQuery(
+            QueryWrapper.create()
+                .where(APP_IMAGE.APP_ID.eq(app.getId()))
+                .and(APP_IMAGE.IS_DELETE.eq(0))
+        );
+        if (CollUtil.isNotEmpty(images)) {
+            appVO.setImageIds(images.stream().map(AppImage::getId).collect(Collectors.toList()));
         }
         return appVO;
     }

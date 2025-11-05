@@ -17,7 +17,7 @@ NC='\033[0m' # No Color
 
 # 检查前端是否运行
 echo -e "${BLUE}[1/4] 检查前端服务...${NC}"
-if curl -s http://localhost:5173 > /dev/null; then
+if curl -s http://localhost:8000 > /dev/null; then
     echo -e "${GREEN}✅ 前端服务正在运行${NC}"
 else
     echo -e "${RED}❌ 前端服务未运行，请先启动前端${NC}"
@@ -66,7 +66,7 @@ echo -e "${GREEN}✅ 所有检查完成！${NC}"
 echo "======================================"
 echo ""
 echo -e "${BLUE}📋 测试步骤：${NC}"
-echo "1. 打开浏览器访问: http://localhost:5173"
+echo "1. 打开浏览器访问: http://localhost:8000"
 echo "2. 登录系统"
 echo "3. 创建或打开一个Vue项目类型的应用"
 echo "4. 发送消息生成Vue项目代码"

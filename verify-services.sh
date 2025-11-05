@@ -23,8 +23,8 @@ fi
 echo ""
 
 # 检查前端服务
-echo "2️⃣ 检查前端服务 (http://localhost:5173)"
-FRONTEND_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5173)
+echo "2️⃣ 检查前端服务 (http://localhost:8000)"
+FRONTEND_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000)
 if [ "$FRONTEND_STATUS" = "200" ]; then
     echo "   ✅ 前端服务正常运行"
 else
@@ -66,10 +66,10 @@ if [ "$BACKEND_STATUS" = "200" ] && [ "$FRONTEND_STATUS" = "200" ] && [ $TABLES 
     echo "🎉 所有服务运行正常！"
     echo ""
     echo "📱 访问地址："
-    echo "   - 前端首页: http://localhost:5173"
-    echo "   - 签到页面: http://localhost:5173/points/sign-in"
-    echo "   - 邀请页面: http://localhost:5173/points/invite"
-    echo "   - 积分明细: http://localhost:5173/points/detail"
+    echo "   - 前端首页: http://localhost:8000"
+    echo "   - 签到页面: http://localhost:8000/points/sign-in"
+    echo "   - 邀请页面: http://localhost:8000/points/invite"
+    echo "   - 积分明细: http://localhost:8000/points/detail"
     echo "   - API文档: http://localhost:8123/api/doc.html"
 else
     echo "⚠️  部分服务未运行，请检查上述提示"

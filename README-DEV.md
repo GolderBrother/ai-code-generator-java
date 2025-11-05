@@ -14,14 +14,14 @@
 ./start-frontend.sh
 ```
 
-前端会在 `http://localhost:5173` 启动，已通过 `vite.config.ts` 代理后端接口到 `http://localhost:8123`。
+前端会在 `http://localhost:8000` 启动，已通过 `vite.config.ts` 代理后端接口到 `http://localhost:8123`。
 
 ## 🌐 访问地址
 
 - **应用首页**: http://localhost:8123/api
 - **API文档**: http://localhost:8123/api/doc.html
 - **健康检查**: http://localhost:8123/api/actuator/health
- - **前端站点**: http://localhost:5173
+ - **前端站点**: http://localhost:8000
 
 ## 🧪 测试开发环境
 

@@ -152,18 +152,18 @@ create table if not exists invite_record
 create table if not exists app_image
 (
     id          bigint auto_increment comment 'id' primary key,
-    appId       bigint                             not null comment '应用id',
-    userId      bigint                             not null comment '用户id',
-    imageName   varchar(256)                       not null comment '图片名称',
-    imagePath   varchar(512)                       not null comment '图片路径',
-    imageUrl    varchar(512)                       not null comment '图片URL',
-    imageSize   bigint                             not null comment '图片大小（字节）',
-    imageType   varchar(64)                        not null comment '图片类型',
+    app_id      bigint                             not null comment '应用id',
+    user_id     bigint                             not null comment '用户id',
+    image_name  varchar(256)                       not null comment '图片名称',
+    image_path  varchar(512)                       not null comment '图片路径',
+    image_url   varchar(512)                       not null comment '图片URL',
+    image_size  bigint                             not null comment '图片大小（字节）',
+    image_type  varchar(64)                        not null comment '图片类型',
     description text                               null comment '图片描述',
-    createTime  datetime default CURRENT_TIMESTAMP not null comment '创建时间',
-    updateTime  datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '更新时间',
-    isDelete    tinyint  default 0                 not null comment '是否删除',
-    INDEX idx_appId (appId),
-    INDEX idx_userId (userId),
-    INDEX idx_createTime (createTime)
+    create_time datetime default CURRENT_TIMESTAMP not null comment '创建时间',
+    update_time datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '更新时间',
+    is_delete   tinyint  default 0                 not null comment '是否删除',
+    INDEX idx_app_id (app_id),
+    INDEX idx_user_id (user_id),
+    INDEX idx_create_time (create_time)
 ) comment '应用图片' collate = utf8mb4_unicode_ci;

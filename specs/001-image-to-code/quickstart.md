@@ -362,7 +362,7 @@ npm run openapi2ts -- \
 npm run dev
 ```
 
-Frontend will be available at: http://localhost:5173
+Frontend will be available at: http://localhost:8000
 
 ---
 
@@ -430,7 +430,7 @@ curl http://localhost:8083/api/v1/image-to-code/history?page=1&pageSize=10 \
 ## Frontend Manual Testing
 
 1. **Navigate to Feature Page**:
-   - Open browser: http://localhost:5173
+   - Open browser: http://localhost:8000
    - Login as test user
    - Navigate to "Image to Code" section
 
@@ -537,7 +537,7 @@ public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
-                .allowedOrigins("http://localhost:5173")
+                .allowedOrigins("http://localhost:8000")
                 .allowedMethods("*")
                 .allowCredentials(true);
     }

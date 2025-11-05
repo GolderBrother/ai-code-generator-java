@@ -4,11 +4,12 @@ import { useChatInput } from '@/composables/useChatInput'
 import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { ExclamationCircleOutlined, SettingOutlined, AudioOutlined, PaperClipOutlined } from '@ant-design/icons-vue'
+import { ExclamationCircleOutlined, SettingOutlined, AudioOutlined, PaperClipOutlined, ScissorOutlined } from '@ant-design/icons-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
 import { addApp, listMyAppVoByPage, listGoodAppVoByPage, deleteApp, uploadAppImage } from '@/api/appController'
 import { getDeployUrl } from '@/config/env'
 import AppCard from '@/components/AppCard.vue'
+import ImageUploader from '@/components/ImageUploader.vue'
 
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
@@ -17,6 +18,9 @@ const loginUserStore = useLoginUserStore()
 const userPrompt = ref('')
 const creating = ref(false)
 const userImages = ref<any[]>([]) // 存储用户上传的图片
+
+// 图片上传组件引用
+const imageUploaderRef = ref<InstanceType<typeof ImageUploader>>()
 
 const { userInput, isSending, handleKeydown, onImagesChange, onImagesUpload, send, attachedImages } = useChatInput({
   onSend: async (text, images) => {
@@ -44,6 +48,11 @@ const handleScreenshot = async () => {
   } else {
     message.info('请使用系统截图工具（如 Command+Shift+4）截图，然后在此处粘贴即可')
   }
+}
+
+// 触发图片上传
+const triggerImageUpload = () => {
+  imageUploaderRef.value?.triggerFileSelect()
 }
 
 // ==================== 常量配置 ====================
@@ -174,6 +183,7 @@ const buildCreateAppRequest = () => {
     initPrompt: string
     appName?: string
     codeGenType: string
+    imageIds?: number[]
   } = {
     initPrompt: userPrompt.value.trim(),
     codeGenType: getFinalCodeGenType(userPrompt.value, customAppForm.appType)
@@ -181,6 +191,13 @@ const buildCreateAppRequest = () => {
 
   if (customAppForm.appName?.trim()) {
     requestData.appName = customAppForm.appName.trim()
+  }
+
+  // 添加图片 IDs
+  if (userImages.value.length > 0) {
+    requestData.imageIds = userImages.value
+      .filter(img => img.serverId)
+      .map(img => Number(img.serverId))
   }
 
   return requestData
@@ -440,7 +457,13 @@ onMounted(() => {
       <!-- 用户提示词输入框 -->
       <div class="input-section">
         <div class="input-wrapper">
-          <ImageUploader :max-count="5" :max-size="10" @change="onImagesChange" @upload="onImagesUpload" />
+          <ImageUploader 
+            ref="imageUploaderRef"
+            :max-count="5" 
+            :max-size="10" 
+            @change="onImagesChange" 
+            @upload="onImagesUpload" 
+          />
           <a-textarea
             v-model:value="userInput"
             placeholder="请描述你想生成的网站，支持上传或粘贴图片"
@@ -451,10 +474,17 @@ onMounted(() => {
           />
           <div class="input-bottom">
             <div class="left-actions">
-              <a-tooltip title="截图">
-                <a-button type="text" shape="circle" class="action-btn" @click="handleScreenshot">
+              <a-tooltip title="添加附件">
+                <a-button type="text" shape="circle" class="action-btn" @click="triggerImageUpload">
                   <template #icon>
                     <PaperClipOutlined />
+                  </template>
+                </a-button>
+              </a-tooltip>
+              <a-tooltip title="截图生成前端应用">
+                <a-button type="text" shape="circle" class="action-btn screenshot-btn" @click="handleScreenshot">
+                  <template #icon>
+                    <ScissorOutlined />
                   </template>
                 </a-button>
               </a-tooltip>

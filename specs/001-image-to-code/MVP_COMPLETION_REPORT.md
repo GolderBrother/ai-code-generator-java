@@ -225,14 +225,14 @@ cd yu-ai-code-mother-frontend
 npm install  # First time only
 npm run dev
 
-# Frontend starts at http://localhost:5173
-# Navigate to http://localhost:5173/image-to-code
+# Frontend starts at http://localhost:8000
+# Navigate to http://localhost:8000/image-to-code
 ```
 
 ### Manual Test Workflow
 
 **Test Case 1: Upload and Generate Code**
-1. ✅ Navigate to http://localhost:5173/image-to-code
+1. ✅ Navigate to http://localhost:8000/image-to-code
 2. ✅ Drag an image file (PNG/JPG) into the upload area
 3. ✅ Verify image preview appears with filename, size, dimensions
 4. ✅ Click "Generate Code" button
