@@ -267,7 +267,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             }
             app.setCodeGenType(codeGenType);
         } else {
-            // 否则使用 AI 智能选择代码生成类型（多例模式）
+            // 使用 AI 智能选择代码生成类型（多例模式）
             AiCodeGenTypeRoutingService aiCodeGenTypeRoutingService = aiCodeGenTypeRoutingServiceFactory.createAiCodeGenTypeRoutingService();
             CodeGenTypeEnum selectedCodeGenType = aiCodeGenTypeRoutingService.routeCodeGenType(initPrompt);
             app.setCodeGenType(selectedCodeGenType.getValue());
@@ -279,7 +279,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         
         // 记录图片信息（如果有）
         if (CollUtil.isNotEmpty(appAddRequest.getImageIds())) {
-            log.info("应用创建成功，ID: {}, 名称: {}, 类型: {}, 包含图片: {} 张", 
+            log.info("应用创建成功，ID: {}, 名称: {}, 类型: {} (图片转代码模式), 包含图片: {} 张", 
                      app.getId(), app.getAppName(), app.getCodeGenType(), appAddRequest.getImageIds().size());
         } else {
             log.info("应用创建成功，ID: {}, 名称: {}, 类型: {}", app.getId(), app.getAppName(), app.getCodeGenType());
