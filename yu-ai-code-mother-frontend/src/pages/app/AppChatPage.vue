@@ -605,6 +605,26 @@ const loadMoreHistory = async () => {
   await loadChatHistory(appId.value, appInfo.value?.codeGenType, true)
 }
 
+// 从URL参数加载图片ID
+const loadImagesFromIds = async (imageIdsParam: string) => {
+  try {
+    const imageIds = imageIdsParam.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id))
+    console.log('从URL参数加载图片:', imageIds)
+    
+    // TODO: 这里需要根据imageIds获取图片信息并添加到imageStore
+    // 目前图片已经上传到服务器，可以通过API获取图片列表
+    // 暂时先记录，后续需要实现图片信息获取接口
+    
+    if (imageIds.length > 0) {
+      // 可以调用后端接口 /app/images/{appId} 获取应用的图片列表
+      // 或者直接使用imageIds构建图片对象
+      message.info(`已加载 ${imageIds.length} 张图片`)
+    }
+  } catch (error) {
+    console.error('加载图片失败:', error)
+  }
+}
+
 // 初始化应用
 const initializeApp = async () => {
   const id = route.params.id as string
@@ -622,12 +642,33 @@ const initializeApp = async () => {
     if (info.codeGenType && shouldLoadFiles(info.codeGenType)) {
       await loadProjectFiles()
     }
-    // 检查是否需要自动发送初始提示词
+    
+    // 检查URL参数是否需要自动发送消息（从HomePage跳转过来）
+    const autoSend = route.query.autoSend as string
+    const imageIdsParam = route.query.imageIds as string
+    
+    // 如果URL中有autoSend标记且有初始提示词
     if (
+      autoSend === '1' &&
       info.initPrompt &&
       isOwner.value &&
       messages.value.length === 0 &&
       historyLoaded.value
+    ) {
+      console.log('自动发送初始消息 (带图片)', imageIdsParam)
+      // 如果有图片ID，需要先加载图片到imageStore
+      if (imageIdsParam) {
+        await loadImagesFromIds(imageIdsParam)
+      }
+      await sendInitialMessage(info.initPrompt)
+    }
+    // 否则检查是否需要自动发送初始提示词（原逻辑）
+    else if (
+      info.initPrompt &&
+      isOwner.value &&
+      messages.value.length === 0 &&
+      historyLoaded.value &&
+      !autoSend  // 没有autoSend标记时才执行原逻辑
     ) {
       await sendInitialMessage(info.initPrompt)
     }

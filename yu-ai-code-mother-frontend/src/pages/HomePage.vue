@@ -169,11 +169,12 @@ const cancelCustomApp = () => {
 /**
  * 构建应用创建请求参数
  */
-const buildCreateAppRequest = () => {
+const buildCreateAppRequest = (imageIds?: number[]) => {
   const requestData: {
     initPrompt: string
     appName?: string
     codeGenType: string
+    imageIds?: number[]
   } = {
     initPrompt: userPrompt.value.trim(),
     codeGenType: getFinalCodeGenType(userPrompt.value, customAppForm.appType)
@@ -181,6 +182,16 @@ const buildCreateAppRequest = () => {
 
   if (customAppForm.appName?.trim()) {
     requestData.appName = customAppForm.appName.trim()
+  }
+
+  // 如果有图片ID,添加到请求中
+  if (imageIds && imageIds.length > 0) {
+    requestData.imageIds = imageIds
+    // 如果有图片且用户没有明确指定类型,强制使用vue_project类型
+    const detectedType = detectCodeGenType(userPrompt.value)
+    if (!detectedType && requestData.codeGenType === APP_TYPE_API_MAP[DEFAULT_APP_TYPE]) {
+      requestData.codeGenType = 'vue_project'
+    }
   }
 
   return requestData
@@ -203,20 +214,38 @@ const createApp = async () => {
 
   creating.value = true
   try {
-    // 1. 先创建应用
-    const requestData = buildCreateAppRequest()
+    let imageIds: number[] = []
+    
+    // 1. 如果有图片，先上传图片（使用临时appId=0）
+    if (userImages.value.length > 0) {
+      console.log('开始上传图片...', userImages.value.length, '张')
+      const uploadResults = await uploadImagesBeforeCreate(userImages.value)
+      imageIds = uploadResults.filter(id => id !== null) as number[]
+      console.log('图片上传完成，获得', imageIds.length, '个图片ID:', imageIds)
+    }
+    
+    // 2. 创建应用（包含imageIds）
+    const requestData = buildCreateAppRequest(imageIds)
+    console.log('创建应用请求参数:', requestData)
     const res = await addApp(requestData)
 
     if (res.data.code === 0 && res.data.data) {
       const appId = String(res.data.data)
-      
-      // 2. 如果有图片，上传图片到应用
-      if (userImages.value.length > 0) {
-        await uploadImagesForApp(appId, userImages.value)
-      }
+      console.log('应用创建成功，ID:', appId)
       
       message.success('应用创建成功')
-      await router.push(`/app/chat/${appId}`)
+      
+      // 3. 跳转到对话页面，携带参数指示自动发送
+      const query: Record<string, string> = {}
+      if (imageIds.length > 0) {
+        query.imageIds = imageIds.join(',')
+        query.autoSend = '1'
+      }
+      
+      await router.push({
+        path: `/app/chat/${appId}`,
+        query
+      })
     } else {
       message.error('创建失败：' + res.data.message)
     }
@@ -225,6 +254,44 @@ const createApp = async () => {
     message.error('创建失败，请重试')
   } finally {
     creating.value = false
+  }
+}
+
+/**
+ * 在创建应用前上传图片（使用临时appId）
+ */
+const uploadImagesBeforeCreate = async (images: any[]): Promise<(number | null)[]> => {
+  try {
+    const uploadPromises = images.map(async (img) => {
+      // 如果图片已经有serverId，说明已经上传过了
+      if (img.serverId) {
+        return img.serverId
+      }
+      
+      // 需要上传新图片，使用appId=0表示临时上传
+      if (img.file) {
+        try {
+          const uploadRes = await uploadAppImage(img.file, '0', img.name)
+          if (uploadRes.data.code === 0 && uploadRes.data.data) {
+            console.log('图片上传成功:', img.name, '-> ID:', uploadRes.data.data.id)
+            return parseInt(uploadRes.data.data.id)
+          } else {
+            console.error('图片上传失败:', img.name, uploadRes.data.message)
+            return null
+          }
+        } catch (error) {
+          console.error('上传图片异常:', img.name, error)
+          return null
+        }
+      }
+      return null
+    })
+    
+    return await Promise.all(uploadPromises)
+  } catch (error) {
+    console.error('批量上传图片失败:', error)
+    message.warning('部分图片上传失败')
+    return []
   }
 }
 

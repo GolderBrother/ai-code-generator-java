@@ -66,6 +66,11 @@ yu-ai-code-mother-frontend/.env.*.local
 .gradle/
 *.log
 
+### Logs ###
+# logs/
+# *.log
+# *.log.*
+
 ### Image Upload Storage ###
 upload/
 uploads/
