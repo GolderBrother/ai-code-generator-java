@@ -36,11 +36,35 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public BaseResponse<?> runtimeExceptionHandler(RuntimeException e) {
         log.error("RuntimeException", e);
+        
+        // 检查是否是 LangChain4j 的 API 调用异常
+        String errorMessage = e.getMessage();
+        int errorCode = ErrorCode.SYSTEM_ERROR.getCode();
+        String userMessage = "系统错误";
+        
+        if (errorMessage != null) {
+            // 阿里云百炼 API 欠费错误
+            if (errorMessage.contains("Arrearage") || errorMessage.contains("Access denied")) {
+                userMessage = "AI 服务账户欠费或权限不足，请联系管理员充值后重试";
+                errorCode = ErrorCode.OPERATION_ERROR.getCode();
+            }
+            // 阿里云 API 调用失败
+            else if (errorMessage.contains("InvalidRequestException")) {
+                userMessage = "AI 服务调用失败，请稍后重试或联系管理员";
+                errorCode = ErrorCode.OPERATION_ERROR.getCode();
+            }
+            // 网络超时
+            else if (errorMessage.contains("timeout") || errorMessage.contains("timed out")) {
+                userMessage = "AI 服务响应超时，请稍后重试";
+                errorCode = ErrorCode.OPERATION_ERROR.getCode();
+            }
+        }
+        
         // 尝试处理 SSE 请求
-        if (handleSseError(ErrorCode.SYSTEM_ERROR.getCode(), "系统错误")) {
+        if (handleSseError(errorCode, userMessage)) {
             return null;
         }
-        return ResultUtils.error(ErrorCode.SYSTEM_ERROR, "系统错误");
+        return ResultUtils.error(errorCode, userMessage);
     }
 
     /**

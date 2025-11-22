@@ -35,7 +35,7 @@ fi
 echo "使用包管理器：$PM"
 
 # Vite 默认端口
-PORT=5173
+PORT=8000
 echo "检查端口 $PORT 是否被占用..."
 PID=$(lsof -ti:$PORT)
 if [ ! -z "$PID" ]; then

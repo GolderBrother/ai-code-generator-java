@@ -15,7 +15,7 @@ NC='\033[0m' # No Color
 
 # 检查前端服务是否运行
 echo -e "${YELLOW}检查前端服务...${NC}"
-if curl -s http://localhost:5173 > /dev/null; then
+if curl -s http://localhost:8000 > /dev/null; then
     echo -e "${GREEN}✓ 前端服务正在运行${NC}"
 else
     echo -e "${RED}✗ 前端服务未运行${NC}"
@@ -34,7 +34,7 @@ echo ""
 echo "【问题1：管理员菜单测试】"
 echo ""
 echo "1. 以管理员身份登录系统"
-echo "   - 打开浏览器访问: http://localhost:5173"
+echo "   - 打开浏览器访问: http://localhost:8000"
 echo "   - 使用管理员账号登录"
 echo ""
 echo "2. 检查顶部导航栏"

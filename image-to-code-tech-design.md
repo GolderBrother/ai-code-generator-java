@@ -41,7 +41,7 @@
 
 #### 2.1 配置视觉理解模型
 
-**模型选择**：阿里云百炼 `qwen-vl-max`（视觉理解大模型）
+**模型选择**：阿里云百炼 `qwen-vl-max-2025-08-13`（视觉理解大模型）
 
 **配置位置**：`src/main/resources/application.yml`
 
@@ -49,11 +49,11 @@
 ```yaml
 langchain4j:
   open-ai:
-    # 视觉理解模型 - qwen-vl-max，用于图片识别和理解
+    # 视觉理解模型 - qwen-vl-max-2025-08-13，用于图片识别和理解
     vision-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
-      api-key: sk-9eb6a1ea55cb4799a850622455e7eeb5
-      model-name: qwen-vl-max
+      api-key: sk-7a4041098c9b4ad3926e56807dfdb985
+      model-name: qwen-vl-max-2025-08-13
       max-tokens: 4096
       temperature: 0.1
       log-requests: true
@@ -76,7 +76,7 @@ langchain4j:
 **功能**：
 - 接收图片ID列表
 - 从数据库获取图片URL
-- 调用qwen-vl-max模型分析图片
+- 调用qwen-vl-max-2025-08-13模型分析图片
 - 返回图片描述和设计要素
 
 **核心方法**：
@@ -201,7 +201,7 @@ GET /app/chat/gen/code
 ## 实现步骤
 
 ### 第一步：配置视觉模型
-1. 在 `application.yml` 中添加 `qwen-vl-max` 配置
+1. 在 `application.yml` 中添加 `qwen-vl-max-2025-08-13` 配置
 2. 创建 `VisionModelConfig.java` 配置类
 3. 注册 `visionChatModel` Bean
 
@@ -223,8 +223,8 @@ GET /app/chat/gen/code
 
 ## 注意事项
 
-1. **图片URL格式**：确保图片URL可公网访问，qwen-vl-max需要下载图片
-2. **模型限制**：qwen-vl-max单次最多支持10张图片
+1. **图片URL格式**：确保图片URL可公网访问，qwen-vl-max-2025-08-13需要下载图片
+2. **模型限制**：qwen-vl-max-2025-08-13单次最多支持10张图片
 3. **Token消耗**：图片分析会消耗较多Token，需要合理控制
 4. **错误处理**：图片分析失败时，应降级为纯文本模式
 5. **性能优化**：可以缓存图片分析结果，避免重复分析

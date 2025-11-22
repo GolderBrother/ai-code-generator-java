@@ -86,7 +86,7 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片ID列表不能为空");
         }
 
-        // 限制图片数量（qwen-vl-max最多支持10张）
+        // 限制图片数量（qwen-vl-max-2025-08-13最多支持10张）
         if (imageIds.size() > 10) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "最多支持分析10张图片");
         }
@@ -162,6 +162,22 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
         } catch (Exception e) {
             log.error("图片分析失败: imageIds={}, errorType={}, errorMessage={}", 
                      imageIds, e.getClass().getSimpleName(), e.getMessage(), e);
+            
+            // 解析异常信息，提供更友好的错误提示
+            String errorMsg = e.getMessage();
+            if (errorMsg != null) {
+                if (errorMsg.contains("Arrearage") || errorMsg.contains("Access denied")) {
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, 
+                        "AI 视觉服务账户欠费或权限不足，请联系管理员充值");
+                } else if (errorMsg.contains("InvalidRequestException")) {
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, 
+                        "AI 视觉服务调用失败，请检查图片格式或稍后重试");
+                } else if (errorMsg.contains("timeout") || errorMsg.contains("timed out")) {
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, 
+                        "AI 视觉服务响应超时，请稍后重试");
+                }
+            }
+            
             throw ImageProcessingException.analysisFailed(e.getMessage(), e);
         }
     }

@@ -676,11 +676,11 @@ const initializeApp = async () => {
 }
 
 // 发送初始消息
-const sendInitialMessage = async (prompt: string) => {
+const sendInitialMessage = async (prompt: string, imageIds: number[] = []) => {
   addUserMessage(prompt)
   const aiMessageIndex = addAiMessagePlaceholder()
   isGenerating.value = true
-  await startGeneration(prompt, [], aiMessageIndex)
+  await startGeneration(prompt, imageIds, aiMessageIndex)
 }
 
 // 处理键盘事件

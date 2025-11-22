@@ -165,7 +165,7 @@ CREATE TABLE `app_image` (
 
 ### 配置要求
 - 需要配置阿里云百炼 API Key
-- 支持多模态模型（如 qwen-vl-max）
+- 支持多模态模型（如 qwen-vl-max-2025-08-13）
 - 配置图片识别相关参数
 
 ### 调用流程

@@ -90,20 +90,22 @@ public class AiCodeGeneratorFacade {
         // 根据 appId 获取相应的 AI 服务实例
         AiCodeGeneratorService aiCodeGeneratorService = aiCodeGeneratorServiceFactory.getAiCodeGeneratorService(appId, codeGenTypeEnum);
         
+        // 注意：userMessage 此时已经包含了图片分析结果（在 AppServiceImpl.chatToGenCodeWithImages 中处理）
+        // 所以这里只需要正常调用各类型的代码生成方法即可
         return switch (codeGenTypeEnum) {
             case HTML -> {
-                // HTML 类型暂时使用文本方式处理图片信息
+                // HTML 类型：使用包含图片分析结果的 userMessage 生成代码
                 Flux<String> codeStream = aiCodeGeneratorService.generateHtmlCodeStream(userMessage);
                 yield processCodeStream(codeStream, CodeGenTypeEnum.HTML, appId);
             }
             case MULTI_FILE -> {
-                // 多文件类型暂时使用文本方式处理图片信息
+                // 多文件类型：使用包含图片分析结果的 userMessage 生成代码
                 Flux<String> codeStream = aiCodeGeneratorService.generateMultiFileCodeStream(userMessage);
                 yield processCodeStream(codeStream, CodeGenTypeEnum.MULTI_FILE, appId);
             }
             case VUE_PROJECT -> {
-                // Vue 项目支持图片识别
-                TokenStream tokenStream = aiCodeGeneratorService.generateVueProjectCodeStreamWithImages(appId, userMessage, imageIds);
+                // Vue 项目：使用包含图片分析结果的 userMessage 生成代码
+                TokenStream tokenStream = aiCodeGeneratorService.generateVueProjectCodeStream(appId, userMessage);
                 yield processTokenStream(tokenStream, appId);
             }
             default -> {

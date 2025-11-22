@@ -20,8 +20,11 @@ import com.yupi.yuaicodemother.exception.ThrowUtils;
 import com.yupi.yuaicodemother.model.dto.app.AppAddRequest;
 import com.yupi.yuaicodemother.model.dto.app.AppQueryRequest;
 import com.yupi.yuaicodemother.model.entity.App;
+import com.yupi.yuaicodemother.model.entity.AppImage;
 import com.yupi.yuaicodemother.mapper.AppMapper;
+import com.yupi.yuaicodemother.mapper.AppImageMapper;
 import com.yupi.yuaicodemother.model.entity.User;
+import static com.yupi.yuaicodemother.model.entity.table.AppImageTableDef.APP_IMAGE;
 import com.yupi.yuaicodemother.model.enums.ChatHistoryMessageTypeEnum;
 import com.yupi.yuaicodemother.model.enums.CodeGenTypeEnum;
 import com.yupi.yuaicodemother.model.vo.AppVO;
@@ -90,6 +93,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private ImageAnalysisService imageAnalysisService;
+
+    @Resource
+    private AppImageMapper appImageMapper;
 
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, User loginUser) {
@@ -261,7 +267,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             }
             app.setCodeGenType(codeGenType);
         } else {
-            // 否则使用 AI 智能选择代码生成类型（多例模式）
+            // 使用 AI 智能选择代码生成类型（多例模式）
             AiCodeGenTypeRoutingService aiCodeGenTypeRoutingService = aiCodeGenTypeRoutingServiceFactory.createAiCodeGenTypeRoutingService();
             CodeGenTypeEnum selectedCodeGenType = aiCodeGenTypeRoutingService.routeCodeGenType(initPrompt);
             app.setCodeGenType(selectedCodeGenType.getValue());
@@ -273,7 +279,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         
         // 记录图片信息（如果有）
         if (CollUtil.isNotEmpty(appAddRequest.getImageIds())) {
-            log.info("应用创建成功，ID: {}, 名称: {}, 类型: {}, 包含图片: {} 张", 
+            log.info("应用创建成功，ID: {}, 名称: {}, 类型: {} (图片转代码模式), 包含图片: {} 张", 
                      app.getId(), app.getAppName(), app.getCodeGenType(), appAddRequest.getImageIds().size());
         } else {
             log.info("应用创建成功，ID: {}, 名称: {}, 类型: {}", app.getId(), app.getAppName(), app.getCodeGenType());
@@ -403,6 +409,15 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             User user = userService.getById(userId);
             UserVO userVO = userService.getUserVO(user);
             appVO.setUser(userVO);
+        }
+        // 查询应用的图片IDs（用于首次生成代码）
+        List<AppImage> images = appImageMapper.selectListByQuery(
+            QueryWrapper.create()
+                .where(APP_IMAGE.APP_ID.eq(app.getId()))
+                .and(APP_IMAGE.IS_DELETE.eq(0))
+        );
+        if (CollUtil.isNotEmpty(images)) {
+            appVO.setImageIds(images.stream().map(AppImage::getId).collect(Collectors.toList()));
         }
         return appVO;
     }

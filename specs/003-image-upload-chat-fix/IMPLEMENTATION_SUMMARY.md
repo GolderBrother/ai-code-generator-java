@@ -266,7 +266,7 @@ export async function uploadAppImage(
 **根本原因**:
 - AppImageServiceImpl 保存的是相对路径 `/api/app/image/{appId}/{filename}`
 - 前端直接使用该路径作为 `<img src>`
-- 浏览器请求 `http://localhost:5173/api/app/image/...` → 404
+- 浏览器请求 `http://localhost:8000/api/app/image/...` → 404
 
 **解决方案**:
 - 上传图片到 COS

@@ -4,6 +4,7 @@ import lombok.Data;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 应用封装类
@@ -70,6 +71,11 @@ public class AppVO implements Serializable {
      * 创建用户信息
      */
     private UserVO user;
+
+    /**
+     * 图片ID列表（用于首次生成代码）
+     */
+    private List<Long> imageIds;
 
     private static final long serialVersionUID = 1L;
 } 
