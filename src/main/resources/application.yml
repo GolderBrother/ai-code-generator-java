@@ -15,6 +15,12 @@ spring:
     password: 123456
     # 生产
     # password: 12345678
+  # HTTP客户端超时配置 - 用于视觉模型API调用
+  http:
+    client:
+      timeout:
+        connect: 10s    # 连接超时：10秒
+        read: 90s       # 读取超时：90秒（视觉模型图片分析需要）
   # redis
   data:
     redis:
@@ -74,11 +80,11 @@ knife4j:
 # AI 模型配置 - 阿里云百炼平台 Qwen3 系列优化方案
 langchain4j:
   open-ai:
-    # 主要代码生成模型 - qwen3-coder-flash-2025-07-28，专为代码生成优化
+    # 主要代码生成模型 - qwen3-coder-plus-2025-09-23，专为代码生成优化
     chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-flash-2025-07-28
+      model-name: qwen3-coder-plus-2025-09-23
       max-tokens: 8192
       temperature: 0.1
       log-requests: true
@@ -88,65 +94,65 @@ langchain4j:
     streaming-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-flash-2025-07-28
+      model-name: qwen3-coder-plus-2025-09-23
       max-tokens: 8192
       temperature: 0.1
       log-requests: true
       log-responses: true
-    # 复杂推理模型 - qwen3-coder-flash-2025-07-28，适合复杂代码分析和架构设计
+    # 复杂推理模型 - qwen3-coder-plus-2025-09-23，适合复杂代码分析和架构设计
     reasoning-streaming-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-flash-2025-07-28
+      model-name: qwen3-coder-plus-2025-09-23
       max-tokens: 8192
       temperature: 0.1
       log-requests: true
       log-responses: true
-    # 轻量级路由模型 - qwen3-coder-flash-2025-07-28，成本低，适合简单分类
+    # 轻量级路由模型 - qwen3-coder-plus-2025-09-23，成本低，适合简单分类
     routing-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-flash-2025-07-28
+      model-name: qwen3-coder-plus-2025-09-23
       max-tokens: 1000
       temperature: 0.0
       log-requests: true
       log-responses: true
-    # 代码质量检查模型 - qwen3-coder-flash-2025-07-28，平衡性能和成本
+    # 代码质量检查模型 - qwen3-coder-plus-2025-09-23，平衡性能和成本
     quality-check-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-flash-2025-07-28
+      model-name: qwen3-coder-plus-2025-09-23
       max-tokens: 4096
       temperature: 0.0
       log-requests: true
       log-responses: true
-    # 文档生成模型 - qwen3-coder-flash-2025-07-28，文档生成效果好
+    # 文档生成模型 - qwen3-coder-plus-2025-09-23，文档生成效果好
     documentation-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-flash-2025-07-28
+      model-name: qwen3-coder-plus-2025-09-23
       max-tokens: 8192
       temperature: 0.3
       log-requests: true
       log-responses: true
-    # 视觉理解模型 - qwen-vl-max-2025-08-13-2025-08-13，用于图片识别和理解
+    # 视觉理解模型 - qwen-vl-max，支持URL图片访问，用于图片识别和理解
     vision-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen-vl-max-2025-08-13-2025-08-13
+      model-name: qwen-vl-max
       max-tokens: 4096
       temperature: 0.1
-      timeout: 30s
+      timeout: 90s  # 从30s增加到90s，与HTTP客户端超时一致，为视觉模型图片分析预留充足时间
       log-requests: true
       log-responses: true
 # 添加 COS 对象存储配置（需要从腾讯云获取）
 cos:
   client:
-    host: https://ai-code-gen-java-1257320973.cos.ap-guangzhou.myqcloud.com
-    secretId: AKIDa5PXTCEY3d73qSO68TimeJm393pXOqvt
-    secretKey: tYzCCyX5Tl15zhBRTL1ThiV5RFuMbrwo
+    host: https://ai-code-gen-java2-1257320973.cos.ap-guangzhou.myqcloud.com
+    secretId: AKIDxvxsdM2fAVfcP0OZZMwJUVcdZHlEWmy3
+    secretKey: 03yjIfonnfKly2EIIA0mV1SuFPN8g075
     region: ap-guangzhou
-    bucket: ai-code-gen-java-1257320973
+    bucket: ai-code-gen-java2-1257320973
 # Pexels 图片搜索配置
 pexels:
   api-key: <Your API Key>

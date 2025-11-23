@@ -167,26 +167,16 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
                             log.info("调用视觉模型分析服务...");
                             return imageAnalysisService.analyzeImages(imageIds);
                         })
-                        .timeout(Duration.ofSeconds(30)) // 30秒超时
+                        .timeout(Duration.ofSeconds(120)) // 120秒超时（兜底保护，确保LangChain4j的90秒超时优先触发）
                         .doOnError(TimeoutException.class, e -> {
-                            log.error("图片分析超时(30秒)，图片数量: {}", imageIds.size());
+                            log.error("图片分析超时(120秒)，图片数量: {}", imageIds.size());
                         })
                         .doOnError(ImageProcessingException.class, e -> {
                             log.error("图片处理异常: {}", e.getMessage());
                         })
                         .onErrorResume(TimeoutException.class, e -> {
-                            // 超时时返回错误提示
+                            // 超时时转换为 ImageProcessingException
                             return Mono.error(ImageProcessingException.analysisTimeout());
-                        })
-                        .onErrorResume(ImageProcessingException.class, e -> {
-                            // 图片处理异常：返回降级提示而非报错
-                            log.warn("图片分析失败，降级为不使用图片分析: {}", e.getMessage());
-                            return Mono.just("注意：图片分析服务暂时不可用（可能是API账户欠费或网络问题），将根据您的文字描述生成代码。建议您提供更详细的设计要求。");
-                        })
-                        .onErrorResume(Exception.class, e -> {
-                            // 其他异常：同样降级处理
-                            log.warn("图片分析服务异常，降级为不使用图片分析: {}", e.getMessage());
-                            return Mono.just("注意：图片分析服务暂时不可用，将根据您的文字描述生成代码。建议您提供更详细的设计要求。");
                         })
                         .block(); // 阻塞等待结果
                 

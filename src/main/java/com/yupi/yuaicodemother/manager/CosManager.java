@@ -3,6 +3,7 @@ package com.yupi.yuaicodemother.manager;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.model.PutObjectRequest;
 import com.qcloud.cos.model.PutObjectResult;
+import com.qcloud.cos.model.ObjectMetadata; // 需导入该类
 import com.yupi.yuaicodemother.config.CosClientConfig;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -23,15 +24,38 @@ public class CosManager {
     @Resource
     private COSClient cosClient;
 
+    // /**
+    // * 上传对象
+    // *
+    // * @param key 唯一键
+    // * @param file 文件
+    // * @return 上传结果
+    // */
+    // public PutObjectResult putObject(String key, File file) {
+    // PutObjectRequest putObjectRequest = new
+    // PutObjectRequest(cosClientConfig.getBucket(), key, file);
+    // return cosClient.putObject(putObjectRequest);
+    // }
+
     /**
-     * 上传对象
+     * 上传对象（新增Content-Disposition: inline配置）
      *
-     * @param key  唯一键
+     * @param key  唯一键（如 "images/2024/xxx.jpg"）
      * @param file 文件
      * @return 上传结果
      */
     public PutObjectResult putObject(String key, File file) {
-        PutObjectRequest putObjectRequest = new PutObjectRequest(cosClientConfig.getBucket(), key, file);
+        // 1. 构建对象元数据，设置自定义HTTP头
+        ObjectMetadata metadata = new ObjectMetadata();
+        // 设置Content-Disposition为inline（浏览器预览）
+        metadata.setContentDisposition("inline");
+
+        // 2. 构建PutObjectRequest，传入元数据
+        PutObjectRequest putObjectRequest = new PutObjectRequest(
+            cosClientConfig.getBucket(),
+            key,
+            file).withMetadata(metadata); // 关键：关联元数据
+
         return cosClient.putObject(putObjectRequest);
     }
 

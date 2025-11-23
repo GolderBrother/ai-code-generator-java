@@ -56,13 +56,16 @@ public class AppImageServiceImpl extends ServiceImpl<AppImageMapper, AppImage> i
     public ImageUploadVO uploadImage(MultipartFile file, Long appId, String description, User loginUser) {
         // 1. 参数校验
         ThrowUtils.throwIf(file == null || file.isEmpty(), ErrorCode.PARAMS_ERROR, "图片文件不能为空");
-        ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR, "应用ID无效");
+        ThrowUtils.throwIf(appId == null || appId < 0, ErrorCode.PARAMS_ERROR, "应用ID无效");
         ThrowUtils.throwIf(loginUser == null, ErrorCode.NOT_LOGIN_ERROR);
 
         // 2. 验证应用是否存在且用户有权限
-        App app = this.getMapper().selectOneById(appId) == null ? appService.getById(appId) : appService.getById(appId);
-        ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR, "应用不存在");
-        ThrowUtils.throwIf(!app.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限上传图片到该应用");
+        // appId=0 表示临时上传（从首页上传图片，应用尚未创建），跳过应用验证
+        if (appId > 0) {
+            App app = this.getMapper().selectOneById(appId) == null ? appService.getById(appId) : appService.getById(appId);
+            ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR, "应用不存在");
+            ThrowUtils.throwIf(!app.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限上传图片到该应用");
+        }
 
         // 3. 验证文件类型和大小
         String contentType = file.getContentType();

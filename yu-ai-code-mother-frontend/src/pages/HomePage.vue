@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * HomePage.vue - AI应用生成平台首页
+ * 
+ * 图片上传流程（OpenSpec: unify-homepage-image-upload）:
+ * 1. 用户选择图片 → 立即上传到服务器（appId=0）
+ * 2. 上传状态存储在 imageStore 中
+ * 3. 用户创建应用 → 使用已上传的 imageIds
+ * 4. 跳转到聊天页面 → imageStore 自动持久化
+ * 
+ * 此流程与 AppChatPage.vue 保持一致
+ */
 import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { useChatInput } from '@/composables/useChatInput'
 import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
@@ -6,26 +17,26 @@ import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { ExclamationCircleOutlined, SettingOutlined, AudioOutlined, PaperClipOutlined, ScissorOutlined } from '@ant-design/icons-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
-import { addApp, listMyAppVoByPage, listGoodAppVoByPage, deleteApp, uploadAppImage } from '@/api/appController'
-import { getDeployUrl } from '@/config/env'
+import { addApp, listMyAppVoByPage, listGoodAppVoByPage, deleteApp } from '@/api/appController'
+import { getDeployUrl, API_BASE_URL } from '@/config/env'
 import AppCard from '@/components/AppCard.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
+import { useImageStore, type ImageItem } from '@/stores/imageStore'
 
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
+const imageStore = useImageStore()
 
 // 用户提示词
 const userPrompt = ref('')
 const creating = ref(false)
-const userImages = ref<any[]>([]) // 存储用户上传的图片
 
 // 图片上传组件引用
 const imageUploaderRef = ref<InstanceType<typeof ImageUploader>>()
 
-const { userInput, isSending, handleKeydown, onImagesChange, onImagesUpload, send, attachedImages } = useChatInput({
+const { userInput, isSending, handleKeydown, onImagesChange, send, attachedImages } = useChatInput({
   onSend: async (text, images) => {
     userPrompt.value = text
-    userImages.value = images
     await createApp()
   }
 })
@@ -53,6 +64,51 @@ const handleScreenshot = async () => {
 // 触发图片上传
 const triggerImageUpload = () => {
   imageUploaderRef.value?.triggerFileSelect()
+}
+
+// 处理图片上传 - 立即上传到服务器
+const handleImagesUpload = async (newImages: ImageItem[]) => {
+  imageStore.addImages(newImages)
+  for (const image of newImages) {
+    try {
+      imageStore.updateImageStatus(image.id, 'uploading', 0)
+      await uploadImageToServer(image)
+    } catch (error) {
+      console.error('图片上传失败:', error)
+      imageStore.updateImageStatus(image.id, 'error')
+      message.error(`图片 ${image.name} 上传失败`)
+    }
+  }
+}
+
+// 上传图片到服务器
+const uploadImageToServer = async (image: ImageItem) => {
+  const formData = new FormData()
+  formData.append('file', image.file)
+  formData.append('appId', '0') // 使用临时appId=0，因为还没有创建应用
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/app/upload/image`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    })
+
+    if (!response.ok) {
+      throw new Error(`上传失败: ${response.status}`)
+    }
+
+    const result = await response.json()
+    if (result.code === 0 && result.data) {
+      imageStore.updateImageServerInfo(image.id, result.data.id, result.data.url)
+      imageStore.updateImageStatus(image.id, 'success', 100)
+    } else {
+      throw new Error(result.message || '上传失败')
+    }
+  } catch (error) {
+    imageStore.updateImageStatus(image.id, 'error')
+    throw error
+  }
 }
 
 // ==================== 常量配置 ====================
@@ -210,7 +266,10 @@ const buildCreateAppRequest = (imageIds?: number[]) => {
  * 创建应用
  */
 const createApp = async () => {
-  if (!userPrompt.value.trim() && userImages.value.length === 0) {
+  // 从imageStore获取已上传的图片
+  const uploadedImages = imageStore.getUploadedImages()
+  
+  if (!userPrompt.value.trim() && uploadedImages.length === 0) {
     message.warning('请输入应用描述或上传图片')
     return
   }
@@ -221,17 +280,20 @@ const createApp = async () => {
     return
   }
 
+  // 检查是否有上传中的图片
+  if (imageStore.hasUploadingImages()) {
+    message.warning('请等待图片上传完成后再创建应用')
+    return
+  }
+
   creating.value = true
   try {
-    let imageIds: number[] = []
+    // 1. 从imageStore获取已上传图片的服务器ID
+    const imageIds = uploadedImages
+      .map(img => img.serverId)
+      .filter(id => id != null) as number[]
     
-    // 1. 如果有图片，先上传图片（使用临时appId=0）
-    if (userImages.value.length > 0) {
-      console.log('开始上传图片...', userImages.value.length, '张')
-      const uploadResults = await uploadImagesBeforeCreate(userImages.value)
-      imageIds = uploadResults.filter(id => id !== null) as number[]
-      console.log('图片上传完成，获得', imageIds.length, '个图片ID:', imageIds)
-    }
+    console.log('使用已上传的图片IDs:', imageIds)
     
     // 2. 创建应用（包含imageIds）
     const requestData = buildCreateAppRequest(imageIds)
@@ -244,16 +306,9 @@ const createApp = async () => {
       
       message.success('应用创建成功')
       
-      // 3. 跳转到对话页面，携带参数指示自动发送
-      const query: Record<string, string> = {}
-      if (imageIds.length > 0) {
-        query.imageIds = imageIds.join(',')
-        query.autoSend = '1'
-      }
-      
+      // 3. 跳转到对话页面 - imageStore会自动持久化
       await router.push({
-        path: `/app/chat/${appId}`,
-        query
+        path: `/app/chat/${appId}`
       })
     } else {
       message.error('创建失败：' + res.data.message)
@@ -266,76 +321,6 @@ const createApp = async () => {
   }
 }
 
-/**
- * 在创建应用前上传图片（使用临时appId）
- */
-const uploadImagesBeforeCreate = async (images: any[]): Promise<(number | null)[]> => {
-  try {
-    const uploadPromises = images.map(async (img) => {
-      // 如果图片已经有serverId，说明已经上传过了
-      if (img.serverId) {
-        return img.serverId
-      }
-      
-      // 需要上传新图片，使用appId=0表示临时上传
-      if (img.file) {
-        try {
-          const uploadRes = await uploadAppImage(img.file, '0', img.name)
-          if (uploadRes.data.code === 0 && uploadRes.data.data) {
-            console.log('图片上传成功:', img.name, '-> ID:', uploadRes.data.data.id)
-            return parseInt(uploadRes.data.data.id)
-          } else {
-            console.error('图片上传失败:', img.name, uploadRes.data.message)
-            return null
-          }
-        } catch (error) {
-          console.error('上传图片异常:', img.name, error)
-          return null
-        }
-      }
-      return null
-    })
-    
-    return await Promise.all(uploadPromises)
-  } catch (error) {
-    console.error('批量上传图片失败:', error)
-    message.warning('部分图片上传失败')
-    return []
-  }
-}
-
-/**
- * 上传图片到应用
- */
-const uploadImagesForApp = async (appId: string, images: any[]) => {
-  try {
-    const uploadPromises = images.map(async (img) => {
-      // 如果图片已经有serverId，说明已经上传过了
-      if (img.serverId) {
-        return img.serverId
-      }
-      
-      // 需要上传新图片
-      if (img.file) {
-        const uploadRes = await uploadAppImage(img.file, appId, img.name)
-        if (uploadRes.data.code === 0 && uploadRes.data.data) {
-          return uploadRes.data.data.id
-        }
-      }
-      return null
-    })
-    
-    const imageIds = await Promise.all(uploadPromises)
-    const validImageIds = imageIds.filter(id => id !== null)
-    
-    console.log(`已为应用 ${appId} 上传 ${validImageIds.length} 张图片`)
-    return validImageIds
-  } catch (error) {
-    console.error('上传图片失败：', error)
-    message.warning('部分图片上传失败，但应用已创建')
-    return []
-  }
-}
 
 // ==================== 应用列表加载 ====================
 /**
@@ -521,7 +506,7 @@ onMounted(() => {
             :max-count="5" 
             :max-size="10" 
             @change="onImagesChange" 
-            @upload="onImagesUpload" 
+            @upload="handleImagesUpload" 
           />
           <a-textarea
             v-model:value="userInput"

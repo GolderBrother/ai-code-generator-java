@@ -13,8 +13,8 @@ public interface VisionAnalysisService {
     /**
      * 分析图片内容
      * 
-     * @param prompt 分析提示词（包含图片URL）
+     * @param userMessage 包含文本提示词和图片URL的多模态消息
      * @return 分析结果
      */
-    String analyzeImage(@UserMessage String prompt);
+    String analyzeImage(@UserMessage dev.langchain4j.data.message.UserMessage userMessage);
 }

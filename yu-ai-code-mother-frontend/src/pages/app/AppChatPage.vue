@@ -754,8 +754,15 @@ const sendMessage = async () => {
     displayMessage += elementContext
   }
 
+  // 确保图片使用COS URLs（而不是blob URLs）
+  const imagesWithCosUrls = uploadedImages.map(img => ({
+    ...img,
+    id: String(img.serverId || img.id), // 使用服务器ID
+    url: img.cosUrl || img.url, // 优先使用COS URL
+  }))
+
   // 添加用户消息
-  addUserMessage(displayMessage, uploadedImages)
+  addUserMessage(displayMessage, imagesWithCosUrls)
 
   // 发送消息后,清除选中元素并退出编辑模式
   if (selectedElementInfo.value) {
@@ -1035,12 +1042,15 @@ const uploadImageToServer = async (image: ImageItem) => {
 
     const result = await response.json()
     if (result.code === 0 && result.data) {
-      imageStore.updateImageServerInfo(image.id, result.data.id, result.data.url)
-      imageStore.updateImageStatus(image.id, 'success', 100)
+      const { id: serverId, url: cosUrl } = result.data
+      // 更新图片为COS URL
+      imageStore.updateImageUrl(image.id, cosUrl, serverId)
+      console.log(`[ImageUpload] Updated image URL: ${image.id} -> ${cosUrl} (serverId: ${serverId})`)
     } else {
       throw new Error(result.message || '上传失败')
     }
   } catch (error) {
+    console.error('[ImageUpload] Upload failed:', error)
     imageStore.updateImageStatus(image.id, 'error')
     throw error
   }

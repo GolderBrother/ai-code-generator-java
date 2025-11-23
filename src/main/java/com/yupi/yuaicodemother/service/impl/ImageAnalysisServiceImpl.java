@@ -9,10 +9,15 @@ import com.yupi.yuaicodemother.exception.ImageProcessingException;
 import com.yupi.yuaicodemother.mapper.AppImageMapper;
 import com.yupi.yuaicodemother.model.entity.AppImage;
 import com.yupi.yuaicodemother.service.ImageAnalysisService;
+import dev.langchain4j.data.message.Content;
+import dev.langchain4j.data.message.ImageContent;
+import dev.langchain4j.data.message.TextContent;
+import dev.langchain4j.data.message.UserMessage;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -23,6 +28,9 @@ import java.util.List;
 @Service
 @Slf4j
 public class ImageAnalysisServiceImpl implements ImageAnalysisService {
+
+    private static final int MAX_RETRIES = 3;
+    private static final long RETRY_DELAY_MS = 1000;
 
     @Resource
     private VisionAnalysisService visionAnalysisService;
@@ -37,47 +45,16 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
     private String baseUrl;
 
     /**
-     * 图片分析提示词模板
+     * 图片分析提示词模板（简化版，减少token消耗）
      */
     private static final String ANALYSIS_PROMPT = """
-            请详细分析以下网页设计图片，提取关键的设计要素，用于生成网站代码。
-            
-            请按照以下结构进行分析：
-            
-            1. **整体布局**：
-               - 页面类型（首页/详情页/列表页等）
-               - 布局方式（单栏/双栏/多栏/网格等）
-               - 主要区域划分（头部/导航/内容区/侧边栏/底部等）
-            
-            2. **设计风格**：
-               - 主色调和配色方案
-               - 设计风格（现代/简约/商务/创意等）
-               - 视觉特点
-            
-            3. **组件清单**：
-               - 导航栏（位置、样式、菜单项）
-               - 按钮（样式、颜色、位置）
-               - 卡片/列表（布局、内容结构）
-               - 表单（输入框、选择器等）
-               - 图片/图标（位置、大小）
-               - 其他UI组件
-            
-            4. **交互元素**：
-               - 可点击元素
-               - 悬停效果
-               - 动画效果
-            
-            5. **内容结构**：
-               - 标题层级
-               - 文本内容
-               - 图片内容
-               - 数据展示方式
-            
-            6. **响应式设计**：
-               - 是否需要响应式
-               - 移动端适配要点
-            
-            请用清晰、结构化的方式描述，便于AI理解并生成相应的代码。
+            请分析以下网页设计图片，提取关键设计要素用于生成代码：
+            1. 布局：页面类型、布局方式、区域划分
+            2. 风格：配色方案、设计风格、视觉特点
+            3. 组件：导航栏、按钮、卡片、表单、图标等UI组件
+            4. 交互：可点击元素、悬停效果、动画
+            5. 内容：标题层级、文本、图片、数据展示
+            6. 响应式：是否需要响应式、移动端适配
             """;
 
     @Override
@@ -100,13 +77,14 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
 
             log.info("开始分析 {} 张图片", images.size());
 
-            // 2. 构建分析提示词（包含图片URL）
-            StringBuilder promptBuilder = new StringBuilder();
-            promptBuilder.append(ANALYSIS_PROMPT);
-            promptBuilder.append("\n\n");
-            promptBuilder.append("请分析以下图片：\n\n");
+            // 2. 构建多模态消息内容
+            List<Content> contents = new ArrayList<>();
             
-            // 添加图片URL(将相对路径转换为完整URL)
+            // 2.1 添加文本提示词
+            TextContent textContent = TextContent.from(ANALYSIS_PROMPT);
+            contents.add(textContent);
+            
+            // 2.2 添加图片内容
             for (int i = 0; i < images.size(); i++) {
                 AppImage image = images.get(i);
                 String imageUrl = image.getImageUrl();
@@ -130,28 +108,29 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
                     throw ImageProcessingException.invalidUrl("图片URL必须是完整的HTTP/HTTPS地址: " + imageUrl);
                 }
                 
-                promptBuilder.append(String.format("图片 %d：%s\n", i + 1, imageUrl));
-                if (image.getDescription() != null && !image.getDescription().isEmpty()) {
-                    promptBuilder.append("用户描述：").append(image.getDescription()).append("\n");
-                }
-                promptBuilder.append("\n");
+                // 添加图片内容（关键修改）
+                ImageContent imageContent = ImageContent.from(imageUrl);
+                contents.add(imageContent);
                 
-                log.info("添加图片 {} (已验证URL格式): {}", i + 1, imageUrl);
+                log.info("添加图片 {} 到多模态消息: {}", i + 1, imageUrl);
+                
+                // 如果有用户描述，作为额外的文本内容添加
+                if (image.getDescription() != null && !image.getDescription().isEmpty()) {
+                    TextContent descContent = TextContent.from(
+                        String.format("图片 %d 用户描述：%s", i + 1, image.getDescription())
+                    );
+                    contents.add(descContent);
+                }
             }
 
-            // 3. 调用视觉模型
-            String prompt = promptBuilder.toString();
-            log.info("调用视觉模型分析图片，imageIds={}, imageCount={}, promptLength={}", 
-                     imageIds, images.size(), prompt.length());
+            // 2.3 构建UserMessage
+            UserMessage userMessage = UserMessage.from(contents);
+
+            // 3. 调用视觉模型（带重试逻辑）
+            log.info("调用视觉模型分析图片，imageIds={}, imageCount={}, contentCount={}", 
+                     imageIds, images.size(), contents.size());
             
-            long startTime = System.currentTimeMillis();
-            String analysisResult = visionAnalysisService.analyzeImage(prompt);
-            long duration = System.currentTimeMillis() - startTime;
-            
-            log.info("图片分析完成: imageIds={}, duration={}ms, resultLength={}", 
-                     imageIds, duration, analysisResult.length());
-            
-            return analysisResult;
+            return callVisionModelWithRetry(userMessage, imageIds);
 
         } catch (ImageProcessingException e) {
             log.error("图片处理异常: imageIds={}, error={}", imageIds, e.getMessage());
@@ -179,6 +158,120 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             }
             
             throw ImageProcessingException.analysisFailed(e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 调用视觉模型（带重试逻辑）
+     */
+    private String callVisionModelWithRetry(UserMessage userMessage, List<Long> imageIds) {
+        int retryCount = 0;
+        Exception lastException = null;
+        
+        while (retryCount < MAX_RETRIES) {
+            try {
+                long startTime = System.currentTimeMillis();
+                String analysisResult = visionAnalysisService.analyzeImage(userMessage);
+                long duration = System.currentTimeMillis() - startTime;
+                
+                // 验证响应内容
+                validateVisionModelResponse(analysisResult, imageIds);
+                
+                log.info("图片分析完成: imageIds={}, duration={}ms, resultLength={}, retries={}", 
+                         imageIds, duration, analysisResult.length(), retryCount);
+                
+                return analysisResult;
+                
+            } catch (Exception e) {
+                lastException = e;
+                retryCount++;
+                
+                String errorMsg = e.getMessage();
+                
+                // 配额错误 - 不重试
+                if (errorMsg != null && (errorMsg.contains("insufficient_quota") || 
+                                       errorMsg.contains("Arrearage") ||
+                                       errorMsg.contains("Access denied"))) {
+                    log.error("Vision model quota exhausted: {}", errorMsg);
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, 
+                        "AI 视觉服务配额已用尽，请联系管理员充值或稍后重试");
+                }
+                
+                // 响应验证错误 - 可能重试
+                if (e instanceof BusinessException && 
+                    e.getMessage().contains("无法访问图片")) {
+                    log.warn("Vision model cannot access image, retry {}/{}: {}", 
+                            retryCount, MAX_RETRIES, errorMsg);
+                    if (retryCount >= MAX_RETRIES) {
+                        throw new BusinessException(ErrorCode.OPERATION_ERROR,
+                            "AI 无法访问图片，请检查图片格式和网络连接");
+                    }
+                }
+                
+                // 超时错误 - 重试
+                if (errorMsg != null && (errorMsg.contains("timeout") || 
+                                        errorMsg.contains("timed out") ||
+                                        errorMsg.contains("connection"))) {
+                    log.warn("Vision model timeout/connection error, retry {}/{}: {}", 
+                            retryCount, MAX_RETRIES, errorMsg);
+                    if (retryCount >= MAX_RETRIES) {
+                        throw new BusinessException(ErrorCode.OPERATION_ERROR, 
+                            "AI 服务响应超时，请稍后重试");
+                    }
+                } else if (retryCount >= MAX_RETRIES) {
+                    // 其他错误且达到最大重试次数
+                    break;
+                }
+                
+                // 指数退避
+                try {
+                    long delay = RETRY_DELAY_MS * retryCount;
+                    log.info("等待 {}ms 后重试...", delay);
+                    Thread.sleep(delay);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, "图片分析被中断");
+                }
+            }
+        }
+        
+        // 所有重试都失败
+        log.error("Vision analysis failed after {} retries: {}", 
+                 MAX_RETRIES, lastException.getMessage());
+        throw ImageProcessingException.analysisFailed(
+            "图片分析失败，请检查图片格式或稍后重试", lastException);
+    }
+    
+    /**
+     * 验证视觉模型响应内容
+     */
+    private void validateVisionModelResponse(String analysisResult, List<Long> imageIds) {
+        if (analysisResult == null || analysisResult.trim().isEmpty()) {
+            log.error("Vision model returned empty response for imageIds={}", imageIds);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, 
+                "图片分析结果为空，请重试");
+        }
+        
+        // 检测错误短语
+        String lowerResult = analysisResult.toLowerCase();
+        if (lowerResult.contains("无法直接查看或分析图片") ||
+            lowerResult.contains("cannot view the image") ||
+            lowerResult.contains("i cannot") ||
+            lowerResult.contains("unable to view")) {
+            
+            String preview = analysisResult.substring(0, Math.min(200, analysisResult.length()));
+            log.warn("Vision model returned error response for imageIds={}: {}", 
+                    imageIds, preview);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, 
+                "AI 无法访问图片，请检查图片格式和网络连接");
+        }
+        
+        // 检测异常短响应（可能是错误）
+        if (analysisResult.length() < 100) {
+            log.warn("Vision model returned suspiciously short response ({} chars) for imageIds={}: {}", 
+                    analysisResult.length(), imageIds, analysisResult);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, 
+                "图片分析结果异常，请重新上传图片或稍后重试");
         }
     }
 

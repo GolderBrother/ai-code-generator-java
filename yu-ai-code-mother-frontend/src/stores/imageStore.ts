@@ -5,13 +5,15 @@ import { ref } from 'vue'
 export interface ImageItem {
   id: string
   name: string
-  url: string
+  url: string // 显示URL（上传前为blob，上传后为COS URL）
+  previewUrl?: string // 本地预览URL（blob URL）
   file: File
   size: number
+  type?: string // 图片类型
   uploadStatus?: 'pending' | 'uploading' | 'success' | 'error'
   uploadProgress?: number
-  serverId?: string // 服务器返回的图片ID
-  serverUrl?: string // 服务器返回的图片URL
+  serverId?: number // 服务器返回的图片数据库ID
+  cosUrl?: string // COS永久URL（上传成功后）
 }
 
 export const useImageStore = defineStore('image', () => {
@@ -60,14 +62,25 @@ export const useImageStore = defineStore('image', () => {
     }
   }
 
-  // 更新图片服务器信息
-  const updateImageServerInfo = (imageId: string, serverId: string, serverUrl: string) => {
+  // 更新图片URL为COS URL
+  const updateImageUrl = (imageId: string, cosUrl: string, serverId: number) => {
     const image = images.value.find(img => img.id === imageId)
     if (image) {
+      // 保存原始blob URL作为预览URL（如果还没保存）
+      if (!image.previewUrl && image.url.startsWith('blob:')) {
+        image.previewUrl = image.url
+      }
+      // 更新为COS URL
+      image.cosUrl = cosUrl
+      image.url = cosUrl  // 主URL更新为COS URL
       image.serverId = serverId
-      image.serverUrl = serverUrl
       image.uploadStatus = 'success'
     }
+  }
+
+  // 更新图片服务器信息（兼容旧代码）
+  const updateImageServerInfo = (imageId: string, serverId: number, cosUrl: string) => {
+    updateImageUrl(imageId, cosUrl, serverId)
   }
 
   // 获取所有已上传成功的图片
@@ -97,6 +110,7 @@ export const useImageStore = defineStore('image', () => {
     removeImage,
     clearImages,
     updateImageStatus,
+    updateImageUrl,
     updateImageServerInfo,
     getUploadedImages,
     getImageCount,
