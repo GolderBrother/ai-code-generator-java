@@ -88,4 +88,12 @@ public class ImageProcessingException extends RuntimeException {
     public static ImageProcessingException notFound(Long imageId) {
         return new ImageProcessingException(ErrorCode.NOT_FOUND_ERROR, "图片不存在: " + imageId);
     }
+
+    /**
+     * 创建图片下载失败异常
+     */
+    public static ImageProcessingException downloadFailed(String url, Throwable cause) {
+        return new ImageProcessingException(ErrorCode.OPERATION_ERROR, 
+            "图片下载失败，请检查网络连接或重新上传: " + url, cause);
+    }
 }

@@ -17,7 +17,12 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 
 /**
@@ -84,7 +89,7 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             TextContent textContent = TextContent.from(ANALYSIS_PROMPT);
             contents.add(textContent);
             
-            // 2.2 添加图片内容
+            // 2.2 添加图片内容（使用Base64编码）
             for (int i = 0; i < images.size(); i++) {
                 AppImage image = images.get(i);
                 String imageUrl = image.getImageUrl();
@@ -108,11 +113,31 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
                     throw ImageProcessingException.invalidUrl("图片URL必须是完整的HTTP/HTTPS地址: " + imageUrl);
                 }
                 
-                // 添加图片内容（关键修改）
-                ImageContent imageContent = ImageContent.from(imageUrl);
-                contents.add(imageContent);
-                
-                log.info("添加图片 {} 到多模态消息: {}", i + 1, imageUrl);
+                try {
+                    // NEW: 下载图片到内存
+                    byte[] imageBytes = downloadImageFromUrl(imageUrl);
+                    
+                    // NEW: 检测MIME类型
+                    String mimeType = detectMimeType(imageUrl);
+                    
+                    // NEW: Base64编码
+                    String base64Data = encodeToBase64(imageBytes);
+                    
+                    // NEW: 构建Data URL
+                    String dataUrl = createDataUrl(mimeType, base64Data);
+                    
+                    // MODIFIED: 使用Data URL而不是HTTP URL
+                    ImageContent imageContent = ImageContent.from(dataUrl);
+                    contents.add(imageContent);
+                    
+                    log.info("添加Base64编码图片 {}/{}: url={}, size={}bytes, base64Length={}, mimeType={}", 
+                             i + 1, images.size(), imageUrl, imageBytes.length, 
+                             base64Data.length(), mimeType);
+                    
+                } catch (IOException e) {
+                    log.error("下载或编码图片失败: url={}, error={}", imageUrl, e.getMessage());
+                    throw ImageProcessingException.downloadFailed(imageUrl, e);
+                }
                 
                 // 如果有用户描述，作为额外的文本内容添加
                 if (image.getDescription() != null && !image.getDescription().isEmpty()) {
@@ -127,7 +152,7 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             UserMessage userMessage = UserMessage.from(contents);
 
             // 3. 调用视觉模型（带重试逻辑）
-            log.info("调用视觉模型分析图片，imageIds={}, imageCount={}, contentCount={}", 
+            log.info("调用视觉模型分析图片（Base64模式），imageIds={}, imageCount={}, contentCount={}", 
                      imageIds, images.size(), contents.size());
             
             return callVisionModelWithRetry(userMessage, imageIds);
@@ -273,6 +298,104 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             throw new BusinessException(ErrorCode.OPERATION_ERROR, 
                 "图片分析结果异常，请重新上传图片或稍后重试");
         }
+    }
+
+    /**
+     * 从URL下载图片到内存
+     * 
+     * @param imageUrl COS图片URL
+     * @return 图片字节数组
+     * @throws IOException 下载失败
+     */
+    private byte[] downloadImageFromUrl(String imageUrl) throws IOException {
+        log.info("开始下载图片: {}", imageUrl);
+        
+        URL url = new URL(imageUrl);
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        
+        try {
+            // 设置超时（避免长时间等待）
+            connection.setConnectTimeout(10000); // 10秒
+            connection.setReadTimeout(30000);    // 30秒
+            
+            // 检查响应码
+            int responseCode = connection.getResponseCode();
+            if (responseCode != 200) {
+                throw new IOException(String.format(
+                    "下载图片失败: HTTP %d for %s", responseCode, imageUrl));
+            }
+            
+            // 检查Content-Type
+            String contentType = connection.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                throw new IOException(String.format(
+                    "URL不是图片: Content-Type=%s, url=%s", contentType, imageUrl));
+            }
+            
+            // 检查Content-Length（避免超大文件）
+            long contentLength = connection.getContentLengthLong();
+            if (contentLength > 10 * 1024 * 1024) { // 10MB限制
+                throw new IOException(String.format(
+                    "图片文件过大: %d bytes (max 10MB)", contentLength));
+            }
+            
+            // 读取图片数据
+            try (InputStream inputStream = connection.getInputStream()) {
+                byte[] imageBytes = inputStream.readAllBytes();
+                log.info("图片下载成功: url={}, size={} bytes", imageUrl, imageBytes.length);
+                return imageBytes;
+            }
+            
+        } finally {
+            connection.disconnect();
+        }
+    }
+    
+    /**
+     * 根据URL扩展名检测MIME类型
+     * 
+     * @param imageUrl 图片URL
+     * @return MIME类型字符串（如 "image/png"）
+     */
+    private String detectMimeType(String imageUrl) {
+        String lowerUrl = imageUrl.toLowerCase();
+        
+        if (lowerUrl.endsWith(".png")) {
+            return "image/png";
+        } else if (lowerUrl.endsWith(".jpg") || lowerUrl.endsWith(".jpeg")) {
+            return "image/jpeg";
+        } else if (lowerUrl.endsWith(".gif")) {
+            return "image/gif";
+        } else if (lowerUrl.endsWith(".webp")) {
+            return "image/webp";
+        } else if (lowerUrl.endsWith(".bmp")) {
+            return "image/bmp";
+        } else {
+            // 默认返回 PNG（最通用）
+            log.warn("无法检测图片类型，默认使用 image/png: {}", imageUrl);
+            return "image/png";
+        }
+    }
+    
+    /**
+     * 将图片字节数组编码为Base64字符串
+     * 
+     * @param imageBytes 图片字节数组
+     * @return Base64编码字符串
+     */
+    private String encodeToBase64(byte[] imageBytes) {
+        return Base64.getEncoder().encodeToString(imageBytes);
+    }
+    
+    /**
+     * 构建Data URL
+     * 
+     * @param mimeType MIME类型（如 "image/png"）
+     * @param base64Data Base64编码的图片数据
+     * @return Data URL字符串
+     */
+    private String createDataUrl(String mimeType, String base64Data) {
+        return String.format("data:%s;base64,%s", mimeType, base64Data);
     }
 
     @Override
