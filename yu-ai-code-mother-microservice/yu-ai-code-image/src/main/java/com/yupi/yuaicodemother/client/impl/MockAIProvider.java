@@ -4,8 +4,6 @@ import com.yupi.yuaicodemother.client.CodeGenerationProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.io.InputStream;
-
 /**
  * Mock AI Provider for Development/Testing
  * Returns sample HTML code without calling real AI service
@@ -15,8 +13,8 @@ import java.io.InputStream;
 public class MockAIProvider implements CodeGenerationProvider {
 
     @Override
-    public CodeGenerationResult generateCode(InputStream imageData, GenerationOptions options) {
-        log.info("Mock AI Provider generating code...");
+    public CodeGenerationResult generateCode(String imageUrl, GenerationOptions options) {
+        log.info("Mock AI Provider: Would analyze image at {}", imageUrl);
         
         // Simulate processing time
         try {
@@ -41,6 +39,11 @@ public class MockAIProvider implements CodeGenerationProvider {
     @Override
     public String getProviderName() {
         return "mock-ai-provider";
+    }
+    
+    @Override
+    public boolean isAvailable() {
+        return true; // Mock is always available
     }
 
     private String generateSampleCode(String language) {

@@ -9,6 +9,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.yupi.yuaicodemother.ai.AiCodeGenTypeRoutingService;
 import com.yupi.yuaicodemother.ai.AiCodeGenTypeRoutingServiceFactory;
+import com.yupi.yuaicodemother.ai.guardrail.PromptSafetyInputGuardrail;
 import com.yupi.yuaicodemother.constant.AppConstant;
 import com.yupi.yuaicodemother.core.AiCodeGeneratorFacade;
 import com.yupi.yuaicodemother.core.builder.VueProjectBuilder;
@@ -37,6 +38,8 @@ import com.yupi.yuaicodemother.service.ImageAnalysisService;
 import com.yupi.yuaicodemother.service.ScreenshotService;
 import com.yupi.yuaicodemother.service.VersionService;
 import com.yupi.yuaicodemother.service.UserService;
+import dev.langchain4j.data.message.UserMessage;
+import dev.langchain4j.guardrail.InputGuardrailResult;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -156,6 +159,29 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "应用代码生成类型错误");
         }
         
+        // 4.1 验证用户输入（在图片分析之前，使用严格限制）
+        if (imageIds != null && !imageIds.isEmpty()) {
+            PromptSafetyInputGuardrail userInputGuardrail = 
+                new PromptSafetyInputGuardrail(PromptSafetyInputGuardrail.ValidationMode.USER_INPUT);
+            
+            UserMessage userOnlyMessage = UserMessage.from(message);
+            InputGuardrailResult validationResult = userInputGuardrail.validate(userOnlyMessage);
+            
+            if (validationResult.result() != dev.langchain4j.guardrail.GuardrailResult.Result.SUCCESS) {
+                // 从 failures 列表中获取第一个错误消息
+                String errorMessage = validationResult.failures().isEmpty() 
+                    ? "输入验证失败" 
+                    : validationResult.failures().get(0).message();
+                    
+                log.warn("用户输入未通过安全检查: userId={}, appId={}, messageLength={}, reason={}", 
+                         loginUser.getId(), appId, message.length(), errorMessage);
+                return Flux.error((Throwable) new BusinessException(ErrorCode.PARAMS_ERROR, errorMessage));
+            }
+            
+            log.info("用户输入验证通过: userId={}, appId={}, messageLength={}, imageCount={}", 
+                     loginUser.getId(), appId, message.length(), imageIds.size());
+        }
+        
         // 5. 使用视觉模型分析图片 (支持超时和错误处理)
         String enhancedMessage = message;
         if (imageIds != null && !imageIds.isEmpty()) {
@@ -191,7 +217,8 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
                 messageBuilder.append("确保生成的代码能够还原图片中的设计要素、布局结构和视觉风格。");
                 
                 enhancedMessage = messageBuilder.toString();
-                log.info("图片分析完成，增强后的消息长度: {} 字符", enhancedMessage.length());
+                log.info("图片分析完成，增强后的消息长度: {} 字符 (原始消息: {} 字符, 分析结果: {} 字符, 图片数量: {})", 
+                         enhancedMessage.length(), message.length(), imageAnalysisResult.length(), imageIds.size());
                 
             } catch (ImageProcessingException e) {
                 log.error("图片分析失败: {}", e.getMessage());
@@ -217,6 +244,12 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         
         // 8. 调用 AI 生成代码（流式），使用增强后的消息
         Flux<String> codeStream = aiCodeGeneratorFacade.generateAndSaveCodeStreamWithImages(enhancedMessage, codeGenTypeEnum, appId, imageIds);
+        
+        // 8.1 如果有图片分析，先发送状态事件
+        if (imageIds != null && !imageIds.isEmpty()) {
+            String statusEvent = "event: status\ndata: {\"type\":\"STATUS\",\"content\":\"图片分析完成，开始生成代码...\"}\n\n";
+            codeStream = Flux.just(statusEvent).concatWith(codeStream);
+        }
         
         // 9. 收集 AI 响应的内容，并且在完成后保存记录到对话历史
         return streamHandlerExecutor.doExecute(codeStream, chatHistoryService, appId, loginUser, codeGenTypeEnum)

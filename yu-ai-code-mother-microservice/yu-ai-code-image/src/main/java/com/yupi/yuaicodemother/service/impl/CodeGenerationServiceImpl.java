@@ -16,10 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.FileInputStream;
-import java.io.InputStream;
-import java.nio.file.Paths;
-
 /**
  * Code Generation Service Implementation
  */
@@ -72,12 +68,13 @@ public class CodeGenerationServiceImpl implements CodeGenerationService {
         CodeGeneration saved = codeGenerationRepository.save(generation);
         
         try {
-            // Get image file
-            InputStream imageStream = getImageInputStream(imageUpload.getStoragePath());
+            // Get COS image URL directly from database
+            String cosImageUrl = imageUpload.getStorageUrl();
+            log.info("Using COS image URL for code generation: {}", cosImageUrl);
             
             // Call AI service
             long startTime = System.currentTimeMillis();
-            CodeGenerationResult result = codeGenerationProvider.generateCode(imageStream, options);
+            CodeGenerationResult result = codeGenerationProvider.generateCode(cosImageUrl, options);
             long processingTime = System.currentTimeMillis() - startTime;
             
             if (!result.isSuccess()) {
@@ -120,16 +117,5 @@ public class CodeGenerationServiceImpl implements CodeGenerationService {
         generation.setDeleted(true);
         codeGenerationRepository.save(generation);
         log.info("Generation {} soft deleted by user {}", generationId, userId);
-    }
-
-    private InputStream getImageInputStream(String storagePath) {
-        try {
-            // For local storage, read from file system
-            // For OSS, would use OSS client to get input stream
-            String basePath = "./upload/images";
-            return new FileInputStream(Paths.get(basePath, storagePath).toFile());
-        } catch (Exception e) {
-            throw new AIServiceException("Failed to read image file: " + e.getMessage(), e);
-        }
     }
 }

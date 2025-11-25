@@ -57,6 +57,9 @@ spring:
 app:
   # 服务器基础URL（用于将相对路径转换为完整URL）
   base-url: http://localhost:8123
+  # 临时文件目录（用于视觉模型图片分析时的本地文件存储）
+  # 默认使用系统临时目录/ai-code-gen，可自定义为其他路径
+  temp-dir: ${java.io.tmpdir}/ai-code-gen
 
 server:
   port: 8123

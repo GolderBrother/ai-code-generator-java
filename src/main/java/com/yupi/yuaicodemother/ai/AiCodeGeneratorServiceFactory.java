@@ -115,7 +115,7 @@ public class AiCodeGeneratorServiceFactory {
                                     "Error: there is no tool called " + toolExecutionRequest.name());
                         })
                         .maxSequentialToolsInvocations(15)  // 减少最大工具调用次数，避免过长的调用链
-                        .inputGuardrails(new PromptSafetyInputGuardrail()) // 添加输入护轨
+                        .inputGuardrails(new PromptSafetyInputGuardrail(PromptSafetyInputGuardrail.ValidationMode.SYSTEM_ENHANCED)) // 添加输入护轨（系统增强模式，支持图片分析结果）
 //                        .outputGuardrails(new RetryOutputGuardrail()) // 添加输出护轨，为了流式输出，这里不使用
                         .build();
             }
@@ -127,7 +127,7 @@ public class AiCodeGeneratorServiceFactory {
                         .chatModel(chatModel)
                         .streamingChatModel(openAiStreamingChatModel)
                         .chatMemory(chatMemory)
-                        .inputGuardrails(new PromptSafetyInputGuardrail()) // 添加输入护轨
+                        .inputGuardrails(new PromptSafetyInputGuardrail(PromptSafetyInputGuardrail.ValidationMode.SYSTEM_ENHANCED)) // 添加输入护轨（系统增强模式，支持图片分析结果）
 //                        .outputGuardrails(new RetryOutputGuardrail()) // 添加输出护轨，为了流式输出，这里不使用
                         .build();
             }

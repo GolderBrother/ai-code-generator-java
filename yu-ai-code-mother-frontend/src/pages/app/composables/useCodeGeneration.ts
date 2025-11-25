@@ -59,29 +59,42 @@ export function useCodeGeneration() {
 
       let fullContent = ''
       
-      // 设置30秒超时
+      // 设置180秒超时（支持长时间图片分析）
       timeoutId = window.setTimeout(() => {
         if (!streamCompleted) {
-          console.error('代码生成超时(30秒)')
+          console.error('代码生成超时(180秒)')
           streamCompleted = true
           isGenerating.value = false
           eventSource?.close()
           currentEventSource.value = null
           
-          const timeoutError = new Error('代码生成超时，请稍后重试或简化需求')
-          message.error('代码生成超时，请稍后重试')
+          const timeoutError = new Error('代码生成超时，请稍后重试或减少图片数量')
+          message.error('代码生成超时，请稍后重试或减少图片数量')
           onError(timeoutError)
         }
-      }, 30000) // 30秒超时
+      }, 180000) // 180秒超时（3分钟，支持多图片分析）
 
       // 处理接收到的消息
       eventSource.onmessage = function (event) {
-        // 清除超时计时器(收到任何消息都表示连接正常)
+        if (streamCompleted) return
+
+        // 重置超时计时器（收到任何消息都表示连接正常，重新开始计时）
         if (timeoutId) {
           window.clearTimeout(timeoutId)
-          timeoutId = null
+          timeoutId = window.setTimeout(() => {
+            if (!streamCompleted) {
+              console.error('代码生成超时(180秒)')
+              streamCompleted = true
+              isGenerating.value = false
+              eventSource?.close()
+              currentEventSource.value = null
+              
+              const timeoutError = new Error('代码生成超时，请稍后重试或减少图片数量')
+              message.error('代码生成超时，请稍后重试或减少图片数量')
+              onError(timeoutError)
+            }
+          }, 180000) // 每次收到消息后重新设置180秒超时
         }
-        if (streamCompleted) return
 
         try {
           // 解析JSON包装的数据
@@ -111,6 +124,36 @@ export function useCodeGeneration() {
           onError(error)
         }
       }
+
+      // 处理status事件（可选，用于显示处理进度）
+      eventSource.addEventListener('status', function (event: MessageEvent) {
+        if (streamCompleted) return
+        
+        try {
+          const statusData = JSON.parse(event.data)
+          console.log('Processing status:', statusData.content || statusData.type)
+          
+          // 收到状态更新，重置超时计时器
+          if (timeoutId) {
+            window.clearTimeout(timeoutId)
+            timeoutId = window.setTimeout(() => {
+              if (!streamCompleted) {
+                console.error('代码生成超时(180秒)')
+                streamCompleted = true
+                isGenerating.value = false
+                eventSource?.close()
+                currentEventSource.value = null
+                
+                const timeoutError = new Error('代码生成超时，请稍后重试或减少图片数量')
+                message.error('代码生成超时，请稍后重试或减少图片数量')
+                onError(timeoutError)
+              }
+            }, 180000) // 重置180秒超时
+          }
+        } catch (e) {
+          console.warn('Failed to parse status event:', e)
+        }
+      })
 
       // 处理done事件
       eventSource.addEventListener('done', function () {

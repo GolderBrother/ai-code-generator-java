@@ -17,6 +17,8 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -24,9 +26,22 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
+import jakarta.annotation.PostConstruct;
 
 /**
  * 图片分析服务实现
+ * 
+ * 使用本地临时文件存储方式处理图片，避免base64编码导致的payload过大问题：
+ * 1. 从COS URL下载图片到本地临时文件
+ * 2. 将文件路径转换为file:// URI
+ * 3. 发送给视觉模型进行分析
+ * 4. 分析完成后自动清理临时文件（finally块保证）
+ * 
+ * 优势：
+ * - 消除base64编码33%的大小增长，避免超过API输入长度限制（129024字符）
+ * - 支持分析更大的图片（最大10MB）
+ * - 降低内存使用（不需要在内存中保存大字符串）
  * 
  * @author <a href="https://github.com/GolderBrother">James</a>
  */
@@ -48,6 +63,12 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
      */
     @org.springframework.beans.factory.annotation.Value("${app.base-url}")
     private String baseUrl;
+    
+    /**
+     * 临时文件目录（用于视觉模型图片分析）
+     */
+    @org.springframework.beans.factory.annotation.Value("${app.temp-dir}")
+    private String tempDirPath;
 
     /**
      * 图片分析提示词模板（简化版，减少token消耗）
@@ -73,6 +94,9 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "最多支持分析10张图片");
         }
 
+        // 临时文件列表，用于清理
+        List<File> tempFiles = new ArrayList<>();
+        
         try {
             // 1. 获取图片信息
             List<AppImage> images = appImageMapper.selectListByIds(imageIds);
@@ -80,7 +104,7 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
                 throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "未找到图片信息");
             }
 
-            log.info("开始分析 {} 张图片", images.size());
+            log.info("开始分析 {} 张图片（本地文件模式）", images.size());
 
             // 2. 构建多模态消息内容
             List<Content> contents = new ArrayList<>();
@@ -89,7 +113,7 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             TextContent textContent = TextContent.from(ANALYSIS_PROMPT);
             contents.add(textContent);
             
-            // 2.2 添加图片内容（使用Base64编码）
+            // 2.2 添加图片内容（使用本地文件）
             for (int i = 0; i < images.size(); i++) {
                 AppImage image = images.get(i);
                 String imageUrl = image.getImageUrl();
@@ -114,28 +138,26 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
                 }
                 
                 try {
-                    // NEW: 下载图片到内存
-                    byte[] imageBytes = downloadImageFromUrl(imageUrl);
-                    
-                    // NEW: 检测MIME类型
+                    // 检测MIME类型
                     String mimeType = detectMimeType(imageUrl);
                     
-                    // NEW: Base64编码
-                    String base64Data = encodeToBase64(imageBytes);
+                    // 下载图片到本地临时文件
+                    File tempFile = downloadToLocalFile(imageUrl, mimeType);
+                    tempFiles.add(tempFile);
                     
-                    // NEW: 构建Data URL
-                    String dataUrl = createDataUrl(mimeType, base64Data);
+                    // 创建文件URI
+                    String fileUri = createFileUri(tempFile);
                     
-                    // MODIFIED: 使用Data URL而不是HTTP URL
-                    ImageContent imageContent = ImageContent.from(dataUrl);
+                    // 使用文件URI创建ImageContent
+                    ImageContent imageContent = ImageContent.from(fileUri);
                     contents.add(imageContent);
                     
-                    log.info("添加Base64编码图片 {}/{}: url={}, size={}bytes, base64Length={}, mimeType={}", 
-                             i + 1, images.size(), imageUrl, imageBytes.length, 
-                             base64Data.length(), mimeType);
+                    log.info("添加本地文件图片 {}/{}: url={}, localFile={}, fileUri={}, size={}bytes, mimeType={}", 
+                             i + 1, images.size(), imageUrl, tempFile.getAbsolutePath(), 
+                             fileUri, tempFile.length(), mimeType);
                     
                 } catch (IOException e) {
-                    log.error("下载或编码图片失败: url={}, error={}", imageUrl, e.getMessage());
+                    log.error("下载图片到本地文件失败: url={}, error={}", imageUrl, e.getMessage());
                     throw ImageProcessingException.downloadFailed(imageUrl, e);
                 }
                 
@@ -152,8 +174,8 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             UserMessage userMessage = UserMessage.from(contents);
 
             // 3. 调用视觉模型（带重试逻辑）
-            log.info("调用视觉模型分析图片（Base64模式），imageIds={}, imageCount={}, contentCount={}", 
-                     imageIds, images.size(), contents.size());
+            log.info("调用视觉模型分析图片（本地文件模式），imageIds={}, imageCount={}, contentCount={}, tempFiles={}", 
+                     imageIds, images.size(), contents.size(), tempFiles.size());
             
             return callVisionModelWithRetry(userMessage, imageIds);
 
@@ -183,6 +205,9 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
             }
             
             throw ImageProcessingException.analysisFailed(e.getMessage(), e);
+        } finally {
+            // 确保临时文件被清理（无论成功还是失败）
+            cleanupTempFiles(tempFiles);
         }
     }
 
@@ -303,10 +328,12 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
     /**
      * 从URL下载图片到内存
      * 
+     * @deprecated 已废弃，改用 downloadToLocalFile() 下载到本地文件以避免base64编码的大小限制
      * @param imageUrl COS图片URL
      * @return 图片字节数组
      * @throws IOException 下载失败
      */
+    @Deprecated
     private byte[] downloadImageFromUrl(String imageUrl) throws IOException {
         log.info("开始下载图片: {}", imageUrl);
         
@@ -380,9 +407,11 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
     /**
      * 将图片字节数组编码为Base64字符串
      * 
+     * @deprecated 已废弃，新实现直接使用本地文件，不需要base64编码
      * @param imageBytes 图片字节数组
      * @return Base64编码字符串
      */
+    @Deprecated
     private String encodeToBase64(byte[] imageBytes) {
         return Base64.getEncoder().encodeToString(imageBytes);
     }
@@ -390,10 +419,12 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
     /**
      * 构建Data URL
      * 
+     * @deprecated 已废弃，新实现使用file://协议的文件URI
      * @param mimeType MIME类型（如 "image/png"）
      * @param base64Data Base64编码的图片数据
      * @return Data URL字符串
      */
+    @Deprecated
     private String createDataUrl(String mimeType, String base64Data) {
         return String.format("data:%s;base64,%s", mimeType, base64Data);
     }
@@ -401,5 +432,188 @@ public class ImageAnalysisServiceImpl implements ImageAnalysisService {
     @Override
     public String analyzeImage(Long imageId) {
         return analyzeImages(List.of(imageId));
+    }
+    
+    /**
+     * 启动时清理孤儿临时文件
+     * 用于清理上次运行时可能遗留的临时文件（如服务器崩溃导致的）
+     */
+    @PostConstruct
+    public void init() {
+        try {
+            File tempDir = new File(tempDirPath, "vision-analysis");
+            if (tempDir.exists() && tempDir.isDirectory()) {
+                File[] files = tempDir.listFiles();
+                int count = 0;
+                if (files != null) {
+                    for (File file : files) {
+                        if (file.isFile() && file.delete()) {
+                            count++;
+                        }
+                    }
+                }
+                log.info("启动清理完成: 已删除 {} 个孤儿临时文件 from {}", count, tempDir.getAbsolutePath());
+            } else {
+                log.info("临时目录不存在或为空，跳过启动清理: {}", tempDir.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            log.warn("启动清理临时文件失败（非致命错误，继续启动）: {}", e.getMessage());
+        }
+    }
+    
+    /**
+     * 下载图片到本地临时文件
+     * 
+     * @param imageUrl COS图片URL
+     * @param mimeType MIME类型（用于确定文件扩展名）
+     * @return 本地临时文件对象
+     * @throws IOException 下载或保存失败
+     */
+    private File downloadToLocalFile(String imageUrl, String mimeType) throws IOException {
+        log.info("开始下载图片到本地文件: url={}, mimeType={}", imageUrl, mimeType);
+        
+        // 1. 确保临时目录存在
+        File tempDir = new File(tempDirPath, "vision-analysis");
+        if (!tempDir.exists()) {
+            boolean created = tempDir.mkdirs();
+            if (!created) {
+                throw new IOException("无法创建临时目录: " + tempDir.getAbsolutePath());
+            }
+            log.info("创建临时目录: {}", tempDir.getAbsolutePath());
+        }
+        
+        // 2. 生成唯一文件名（UUID + 扩展名）
+        String extension = getExtensionFromMimeType(mimeType);
+        String filename = UUID.randomUUID().toString() + "." + extension;
+        File tempFile = new File(tempDir, filename);
+        
+        // 3. 下载图片
+        URL url = new URL(imageUrl);
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        
+        try {
+            // 设置超时
+            connection.setConnectTimeout(10000); // 10秒
+            connection.setReadTimeout(30000);    // 30秒
+            
+            // 检查响应码
+            int responseCode = connection.getResponseCode();
+            if (responseCode != 200) {
+                throw new IOException(String.format(
+                    "下载图片失败: HTTP %d for %s", responseCode, imageUrl));
+            }
+            
+            // 检查Content-Type
+            String contentType = connection.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                throw new IOException(String.format(
+                    "URL不是图片: Content-Type=%s, url=%s", contentType, imageUrl));
+            }
+            
+            // 检查Content-Length（避免超大文件）
+            long contentLength = connection.getContentLengthLong();
+            if (contentLength > 10 * 1024 * 1024) { // 10MB限制
+                throw new IOException(String.format(
+                    "图片文件过大: %d bytes (max 10MB)", contentLength));
+            }
+            
+            // 4. 保存到本地文件
+            try (InputStream inputStream = connection.getInputStream();
+                 FileOutputStream outputStream = new FileOutputStream(tempFile)) {
+                
+                byte[] buffer = new byte[8192];
+                int bytesRead;
+                long totalBytes = 0;
+                
+                while ((bytesRead = inputStream.read(buffer)) != -1) {
+                    outputStream.write(buffer, 0, bytesRead);
+                    totalBytes += bytesRead;
+                }
+                
+                log.info("图片下载成功: url={}, localFile={}, size={} bytes", 
+                         imageUrl, tempFile.getAbsolutePath(), totalBytes);
+                
+                return tempFile;
+            }
+            
+        } catch (IOException e) {
+            // 下载失败时删除可能创建的临时文件
+            if (tempFile.exists()) {
+                tempFile.delete();
+            }
+            throw e;
+        } finally {
+            connection.disconnect();
+        }
+    }
+    
+    /**
+     * 根据MIME类型获取文件扩展名
+     */
+    private String getExtensionFromMimeType(String mimeType) {
+        if (mimeType == null) {
+            return "png";
+        }
+        
+        return switch (mimeType.toLowerCase()) {
+            case "image/png" -> "png";
+            case "image/jpeg", "image/jpg" -> "jpg";
+            case "image/gif" -> "gif";
+            case "image/webp" -> "webp";
+            case "image/bmp" -> "bmp";
+            default -> "png";
+        };
+    }
+    
+    /**
+     * 创建文件URI（file://协议）
+     * 
+     * @param file 本地文件对象
+     * @return 文件URI字符串
+     */
+    private String createFileUri(File file) {
+        // 获取绝对路径并转换为URI格式
+        String absolutePath = file.getAbsolutePath();
+        
+        // Windows路径处理：将反斜杠替换为正斜杠
+        String uriPath = absolutePath.replace("\\", "/");
+        
+        // 添加file://协议前缀
+        // 注意：Unix路径已经以/开头，Windows路径如C:/...也符合URI规范
+        String fileUri = "file://" + (uriPath.startsWith("/") ? "" : "/") + uriPath;
+        
+        log.debug("创建文件URI: {} -> {}", absolutePath, fileUri);
+        
+        return fileUri;
+    }
+    
+    /**
+     * 清理临时文件列表
+     * 
+     * @param tempFiles 需要清理的临时文件列表
+     */
+    private void cleanupTempFiles(List<File> tempFiles) {
+        if (tempFiles == null || tempFiles.isEmpty()) {
+            return;
+        }
+        
+        int deletedCount = 0;
+        int failedCount = 0;
+        
+        for (File file : tempFiles) {
+            if (file != null && file.exists()) {
+                boolean deleted = file.delete();
+                if (deleted) {
+                    deletedCount++;
+                    log.debug("已删除临时文件: {}", file.getAbsolutePath());
+                } else {
+                    failedCount++;
+                    log.warn("删除临时文件失败: {}", file.getAbsolutePath());
+                }
+            }
+        }
+        
+        log.info("临时文件清理完成: 成功={}, 失败={}, 总数={}", 
+                 deletedCount, failedCount, tempFiles.size());
     }
 }

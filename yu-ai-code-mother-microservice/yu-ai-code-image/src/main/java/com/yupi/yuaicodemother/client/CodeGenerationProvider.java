@@ -1,25 +1,37 @@
 package com.yupi.yuaicodemother.client;
 
-import java.io.InputStream;
-
 /**
  * Code Generation Provider Interface
  * Supports multiple AI vision providers (Qwen-VL, Wenxin, GPT-4 Vision)
+ * 
+ * IMPORTANT: Implementations should use image URLs (HTTP/HTTPS), not local files,
+ * since cloud vision APIs cannot access local filesystems. Images must be publicly
+ * accessible URLs (e.g., from COS/S3/OSS).
  */
 public interface CodeGenerationProvider {
     
     /**
-     * Generate code from image
-     * @param imageData image input stream
-     * @param options generation options
-     * @return generated code result
+     * Generate code from image URL
+     * 
+     * @param imageUrl Public HTTP/HTTPS URL of the uploaded image
+     *                 (typically from COS/S3/OSS). Cloud vision models will
+     *                 fetch the image directly from this URL.
+     * @param options  Generation options (language, style, etc.)
+     * @return Generated code result with metadata
      */
-    CodeGenerationResult generateCode(InputStream imageData, GenerationOptions options);
+    CodeGenerationResult generateCode(String imageUrl, GenerationOptions options);
     
     /**
-     * Get provider name
+     * Get provider name for logging and monitoring
      */
     String getProviderName();
+    
+    /**
+     * Check if provider is available (API key configured, quota available)
+     * 
+     * @return true if provider is ready to generate code, false otherwise
+     */
+    boolean isAvailable();
     
     /**
      * Generation options
