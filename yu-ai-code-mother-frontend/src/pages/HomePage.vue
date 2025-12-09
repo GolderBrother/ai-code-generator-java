@@ -494,7 +494,7 @@ onMounted(() => {
     <div class="container">
       <!-- 网站标题和描述 -->
       <div class="hero-section">
-        <h1 class="hero-title">AI 应用生成平台</h1>
+        <h1 class="hero-title">Idea</h1>
         <p class="hero-description">让创意瞬间变为现实，AI助力你的每一个想法</p>
       </div>
 
@@ -1105,7 +1105,7 @@ onMounted(() => {
 /* 桌面端 - 大屏幕 */
 @media (min-width: 1200px) {
   .container {
-    max-width: 1800px;
+    max-width: 2100px;
     padding: 24px;
   }
 

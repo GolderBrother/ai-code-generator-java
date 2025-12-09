@@ -736,10 +736,9 @@ const sendMessage = async () => {
     messageText += `[用户上传了 ${uploadedImages.length} 张图片,请根据图片内容生成相应的网站代码]`
   }
 
-  // 清空输入框
+  // 保存原始输入内容
   const originalText = userInput.value.trim()
-  userInput.value = ''
-
+  
   // 构建显示用的消息内容
   let displayMessage = hasText ? originalText : '[发送了图片]'
   if (selectedElementInfo.value) {
@@ -772,14 +771,27 @@ const sendMessage = async () => {
     }
   }
 
-  // 清空图片(发送后清除)
+  // 清空输入框和图片（在添加消息后立即清空，让用户看到消息已发送）
+  userInput.value = ''
   imageUploaderRef.value?.clearImages()
   imageStore.clearImages()
 
   // 添加AI消息占位符
   const aiMessageIndex = addAiMessagePlaceholder()
   isGenerating.value = true
-  await startGeneration(messageText, uploadedImages, aiMessageIndex)
+  
+  try {
+    await startGeneration(messageText, uploadedImages, aiMessageIndex)
+  } catch (error) {
+    // 如果发送失败，恢复输入框内容
+    userInput.value = originalText
+    // 移除失败的AI消息占位符
+    if (messages.value[aiMessageIndex] && messages.value[aiMessageIndex].loading) {
+      messages.value.splice(aiMessageIndex, 1)
+    }
+    isGenerating.value = false
+    throw error
+  }
 }
 
 // 注意：代码解析函数已移至 utils/codeParser.ts

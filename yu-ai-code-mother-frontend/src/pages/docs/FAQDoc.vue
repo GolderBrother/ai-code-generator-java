@@ -62,7 +62,7 @@
 
       <a-collapse :bordered="false">
         <a-collapse-panel key="1" header="积分系统是什么？">
-          <p>JAgent 使用积分系统来管理代码生成次数：</p>
+          <p>Idea 使用积分系统来管理代码生成次数：</p>
           <ul>
             <li>不同类型的应用消耗不同积分</li>
             <li>积分不足时无法生成代码</li>
@@ -243,7 +243,7 @@
 
       <a-collapse :bordered="false">
         <a-collapse-panel key="1" header="平台完全免费吗？">
-          <p>JAgent 是一个开源项目，代码完全开放：</p>
+          <p>Idea 是一个开源项目，代码完全开放：</p>
           <ul>
             <li>可以自行部署使用</li>
             <li>使用积分系统管理资源</li>

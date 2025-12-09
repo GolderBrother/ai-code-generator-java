@@ -182,8 +182,14 @@ const columns = [
 const data = ref<API.AppVO[]>([])
 const total = ref(0)
 
-// 搜索条件
-const searchParams = reactive<API.AppQueryRequest>({
+// 搜索条件（userId 使用 string 类型以便绑定到输入框）
+const searchParams = reactive<{
+  pageNum?: number
+  pageSize?: number
+  appName?: string
+  userId?: string | number
+  codeGenType?: string
+}>({
   pageNum: 1,
   pageSize: 10,
 })
@@ -191,9 +197,29 @@ const searchParams = reactive<API.AppQueryRequest>({
 // 获取数据
 const fetchData = async () => {
   try {
-    const res = await listAppVoByPageByAdmin({
-      ...searchParams,
-    })
+    // 构建请求参数，处理 userId 类型转换
+    const requestParams: API.AppQueryRequest = {
+      pageNum: searchParams.pageNum,
+      pageSize: searchParams.pageSize,
+      appName: searchParams.appName,
+      codeGenType: searchParams.codeGenType,
+    }
+    
+    // 如果 userId 存在，尝试转换为数字
+    if (searchParams.userId !== undefined && searchParams.userId !== null && searchParams.userId !== '') {
+      const userIdValue = searchParams.userId
+      if (typeof userIdValue === 'string') {
+        const parsedUserId = Number.parseInt(userIdValue.trim(), 10)
+        if (!Number.isNaN(parsedUserId) && parsedUserId > 0) {
+          requestParams.userId = parsedUserId
+        }
+        // 如果不是有效数字，不添加 userId 字段（后端会忽略）
+      } else if (typeof userIdValue === 'number') {
+        requestParams.userId = userIdValue
+      }
+    }
+    
+    const res = await listAppVoByPageByAdmin(requestParams)
     if (res.data.data) {
       data.value = res.data.data.records ?? []
       total.value = res.data.data.totalRow ?? 0

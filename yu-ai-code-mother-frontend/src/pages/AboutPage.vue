@@ -4,7 +4,7 @@
       <!-- 页面标题 -->
       <div class="page-header">
         <h1 class="page-title">关于我们</h1>
-        <p class="page-subtitle">让AI技术赋能每一个创意想法</p>
+        <p class="page-subtitle">Idea - 让创意瞬间变为现实</p>
       </div>
 
       <!-- 公司介绍 -->

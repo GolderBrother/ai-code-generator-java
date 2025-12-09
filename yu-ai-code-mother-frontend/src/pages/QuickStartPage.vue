@@ -4,7 +4,7 @@
       <!-- 页面标题 -->
       <div class="page-header">
         <h1 class="page-title">快速上手</h1>
-        <p class="page-subtitle">3分钟掌握AI应用生成平台的使用方法</p>
+        <p class="page-subtitle">3分钟掌握 Idea 的使用方法</p>
       </div>
 
       <!-- 步骤指南 -->

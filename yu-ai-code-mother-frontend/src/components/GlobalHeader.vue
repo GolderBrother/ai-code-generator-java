@@ -1,13 +1,13 @@
 <template>
   <a-layout-header class="header" :class="{ 'scroll': isSticky }">
     <div class="header-container">
-      <a-row :wrap="false">
+      <a-row :wrap="false" style="width: 100%;">
         <!-- 左侧：Logo和标题 -->
-        <a-col flex="200px">
+        <a-col flex="200px" style="justify-content: flex-start;">
           <RouterLink to="/">
             <div class="header-left">
-              <img class="logo" src="@/assets/aiAvatar.png" alt="JAgent" />
-              <h1 class="site-title">JAgent</h1>
+              <img class="logo" src="@/assets/aiAvatar.png" alt="Idea" />
+              <h1 class="site-title">Idea</h1>
             </div>
           </RouterLink>
         </a-col>
@@ -21,7 +21,7 @@
           />
         </a-col>
         <!-- 右侧：用户操作区域 -->
-        <a-col>
+        <a-col style="justify-content: flex-end;">
           <div class="user-login-status">
             <a-dropdown placement="bottomRight">
               <a-button type="text" class="theme-btn" title="主题">
@@ -442,7 +442,7 @@ const doLogout = async () => {
 /* 桌面端 - 大屏幕 */
 @media (min-width: 1200px) {
   .header-container {
-    max-width: 1800px;
+    max-width: 2100px;
     padding: 0 32px;
   }
 

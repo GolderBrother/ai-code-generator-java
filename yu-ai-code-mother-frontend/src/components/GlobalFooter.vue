@@ -3,8 +3,8 @@
     <div class="footer-content">
       <div class="footer-main">
         <div class="footer-section">
-          <h4 class="footer-title">AI应用生成平台</h4>
-          <p class="footer-desc">让AI技术赋能每一个创意想法，轻松创建属于自己的数字作品</p>
+          <h4 class="footer-title">Idea</h4>
+          <p class="footer-desc">让创意瞬间变为现实，AI助力你的每一个想法</p>
         </div>
 
         <div class="footer-section">
@@ -30,7 +30,7 @@
       <div class="footer-bottom">
         <div class="footer-copyright">
           <p class="copyright">
-            © {{ new Date().getFullYear() }} AI应用生成平台. All rights reserved.
+            © {{ new Date().getFullYear() }} Idea. All rights reserved.
           </p>
           <p class="author-info">
             Powered by

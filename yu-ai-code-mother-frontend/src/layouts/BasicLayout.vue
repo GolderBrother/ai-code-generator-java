@@ -6,14 +6,23 @@
     <a-layout-content class="main-content">
       <router-view />
     </a-layout-content>
-    <!-- 底部版权信息 -->
-    <GlobalFooter />
+    <!-- 底部版权信息 (对话页面不显示) -->
+    <GlobalFooter v-if="!isChatPage" />
   </a-layout>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import GlobalHeader from '@/components/GlobalHeader.vue'
 import GlobalFooter from '@/components/GlobalFooter.vue'
+
+const route = useRoute()
+
+// 判断是否为对话页面
+const isChatPage = computed(() => {
+  return route.path.startsWith('/app/chat/')
+})
 </script>
 
 <style scoped>

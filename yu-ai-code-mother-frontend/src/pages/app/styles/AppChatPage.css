@@ -1,7 +1,7 @@
 /* AppChatPage 样式文件 */
 
 #appChatPage {
-  height: 100vh;
+  height: calc(100vh - 64px); /* 减去header高度 */
   display: flex;
   flex-direction: column;
   padding: 16px;
