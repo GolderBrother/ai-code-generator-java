@@ -262,6 +262,7 @@
 
 .input-wrapper {
   position: relative;
+  width: 100%;
   background: #ffffff;
   border-radius: 12px;
   border: 1px solid #e8eaed;
@@ -326,12 +327,12 @@
   gap: 8px;
 }
 
-.input-toolbar,
+/* .input-toolbar,
 .input-toolbar :deep(.ant-btn),
 .input-toolbar :deep(.anticon),
 .input-toolbar .loading-icon {
   color: var(--text-secondary);
-}
+} */
 
 :global(.theme-dark) .input-toolbar,
 :global(.theme-dark) .input-toolbar :deep(.ant-btn),
@@ -439,6 +440,15 @@
   align-items: center;
   justify-content: center;
   transition: all 0.2s ease;
+}
+
+.stop-btn :deep(.ant-btn),
+.stop-btn :deep(.ant-btn-dangerous),
+.stop-btn :deep(.ant-btn-dangerous:hover),
+.stop-btn :deep(.ant-btn-dangerous:focus),
+.stop-btn :deep(.ant-btn-dangerous:active) {
+  border: none !important;
+  border-color: transparent !important;
 }
 
 .stop-btn .anticon {

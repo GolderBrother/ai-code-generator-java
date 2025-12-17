@@ -9,7 +9,9 @@
 export function filterHtmlContent(content: string): string {
   if (!content) return ''
   // 移除代码块标记,只保留文本说明
-  return content.replace(/```[\s\S]*?```/g, '').trim()
+  const filtered = content.replace(/```[\s\S]*?```/g, '').trim()
+  // 如果过滤后为空，返回一个提示信息
+  return filtered || '已生成 HTML 代码，请在右侧代码预览区查看。'
 }
 
 /**
@@ -17,7 +19,9 @@ export function filterHtmlContent(content: string): string {
  */
 export function filterOutCodeBlocks(content: string): string {
   if (!content) return ''
-  return content.replace(/```[\s\S]*?```/g, '').trim()
+  const filtered = content.replace(/```[\s\S]*?```/g, '').trim()
+  // 如果过滤后为空，返回一个提示信息
+  return filtered || '已生成代码文件，请在右侧代码预览区查看。'
 }
 
 /**
@@ -26,7 +30,9 @@ export function filterOutCodeBlocks(content: string): string {
 export function formatVueProjectContent(content: string): string {
   if (!content) return ''
   // 移除代码块,只保留说明文字
-  return content.replace(/```[\s\S]*?```/g, '').trim()
+  const filtered = content.replace(/```[\s\S]*?```/g, '').trim()
+  // 如果过滤后为空，返回一个提示信息
+  return filtered || '已生成 Vue 项目代码，请在右侧代码预览区查看。'
 }
 
 /**

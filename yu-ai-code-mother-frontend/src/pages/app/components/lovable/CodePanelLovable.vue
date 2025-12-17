@@ -50,7 +50,7 @@
           <div class="file-list">
             <!-- HTML 单文件 -->
             <div
-              v-if="codeGenType === 'HTML' && simpleCodeFile"
+              v-if="codeGenType === 'html' && simpleCodeFile"
               class="file-item active"
             >
               <FileTextOutlined class="file-icon" />
@@ -85,7 +85,7 @@
         <div v-if="hasFiles" class="file-tabs">
           <!-- HTML 单文件 -->
           <div
-            v-if="codeGenType === 'HTML' && simpleCodeFile"
+            v-if="codeGenType === 'html' && simpleCodeFile"
             class="file-tab active"
           >
             <FileTextOutlined class="tab-icon" />
@@ -109,7 +109,7 @@
         <!-- 代码编辑器主体 -->
         <div class="editor-main">
           <!-- HTML 单文件 -->
-          <div v-if="codeGenType === 'HTML' && simpleCodeFile" class="editor-container">
+          <div v-if="codeGenType === 'html' && simpleCodeFile" class="editor-container">
             <!-- 工具栏 -->
             <div class="editor-toolbar">
               <div class="file-info">
@@ -381,11 +381,11 @@ const startResize = (e: MouseEvent) => {
   isResizing.value = true
   startX.value = e.clientX
   startWidth.value = explorerWidth.value
-  
+
   // 设置拖拽样式
   document.body.style.cursor = 'col-resize'
   document.body.style.userSelect = 'none'
-  
+
   // 创建遮罩层防止iframe捕获鼠标事件
   const overlay = document.createElement('div')
   overlay.id = 'code-resize-overlay'
@@ -414,17 +414,17 @@ const startResize = (e: MouseEvent) => {
       e.preventDefault()
       e.stopPropagation()
     }
-    
+
     isResizing.value = false
     document.body.style.cursor = ''
     document.body.style.userSelect = ''
-    
+
     // 移除遮罩层
     const overlay = document.getElementById('code-resize-overlay')
     if (overlay) {
       overlay.remove()
     }
-    
+
     document.removeEventListener('mousemove', onMouseMove, true)
     document.removeEventListener('mouseup', onMouseUp, true)
   }
@@ -451,32 +451,40 @@ const projectName = computed(() => {
 
 // 实际使用的文件列表(优先使用真实数据,否则使用mock)
 const displayFiles = computed(() => {
-  // HTML 单文件
-  if (props.codeGenType === 'html' && props.simpleCodeFile) {
+  // HTML 单文件模式：不显示文件树，返回空数组
+  // HTML 模式应该只显示 simpleCodeFile，不应该显示文件树
+  if (props.codeGenType === 'html') {
     return []
   }
-  
-  // 多文件项目
+
+  // 多文件项目：使用真实的多文件数据
   if ((props.codeGenType === 'multi_file' || props.codeGenType === 'vue_project') && props.multiFiles && props.multiFiles.length > 0) {
     return props.multiFiles
   }
-  
-  // 如果没有真实数据,使用 mock 数据
+
+  // 如果没有真实数据且不是 HTML 模式,使用 mock 数据（仅用于开发测试）
+  // 注意：HTML 模式不应该使用 mock 数据，应该只依赖 simpleCodeFile
   return mockFiles.value
 })
 
 // 是否有文件
 const hasFiles = computed(() => {
-  return (props.codeGenType === 'html' && props.simpleCodeFile) ||
-         (props.codeGenType === 'multi_file' && displayFiles.value.length > 0) ||
-         (props.codeGenType === 'vue_project' && displayFiles.value.length > 0) ||
-         displayFiles.value.length > 0
+  // HTML 单文件模式：检查是否有 simpleCodeFile
+  if (props.codeGenType === 'html') {
+    return !!props.simpleCodeFile
+  }
+  // 多文件项目模式：检查是否有文件
+  if (props.codeGenType === 'multi_file' || props.codeGenType === 'vue_project') {
+    return displayFiles.value.length > 0
+  }
+  // 其他情况（兜底）：检查是否有文件
+  return displayFiles.value.length > 0
 })
 
 // 当前文件
 const currentFile = computed(() => {
   // HTML 单文件
-  if (props.codeGenType === 'HTML' && props.simpleCodeFile) {
+  if (props.codeGenType === 'html' && props.simpleCodeFile) {
     return props.simpleCodeFile
   }
   // 多文件项目

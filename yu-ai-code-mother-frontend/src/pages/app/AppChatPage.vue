@@ -557,7 +557,7 @@ const activeFileKey = ref('')
 // 加载项目文件列表
 const loadProjectFiles = async () => {
   if (!appId.value) return
-  
+
   const files = await loadProjectFilesUtil(appId.value)
   if (files.length > 0) {
     multiFiles.value = files
@@ -610,11 +610,11 @@ const loadImagesFromIds = async (imageIdsParam: string) => {
   try {
     const imageIds = imageIdsParam.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id))
     console.log('从URL参数加载图片:', imageIds)
-    
+
     // TODO: 这里需要根据imageIds获取图片信息并添加到imageStore
     // 目前图片已经上传到服务器，可以通过API获取图片列表
     // 暂时先记录，后续需要实现图片信息获取接口
-    
+
     if (imageIds.length > 0) {
       // 可以调用后端接口 /app/images/{appId} 获取应用的图片列表
       // 或者直接使用imageIds构建图片对象
@@ -632,21 +632,37 @@ const initializeApp = async () => {
   if (info) {
     // 加载对话历史
     await loadChatHistory(appId.value, appInfo.value?.codeGenType)
-    // 如果有对话记录,尝试展示对应的网站
-    if (messages.value.length > 0) {
+
+    // 如果有对话记录,尝试恢复代码数据
+    if (messages.value.length > 0 && info.codeGenType) {
+      // 从最后一条 AI 消息中恢复代码数据
+      const lastAiMessage = [...messages.value].reverse().find(msg => msg.type === 'ai' && msg.rawContent)
+      if (lastAiMessage && lastAiMessage.rawContent) {
+        const parsed = parseCodeByType(lastAiMessage.rawContent, info.codeGenType)
+        if (parsed.simpleFile) {
+          simpleCodeFile.value = parsed.simpleFile
+        }
+        if (parsed.multiFiles && parsed.multiFiles.length > 0) {
+          multiFiles.value = parsed.multiFiles
+          activeFileKey.value = parsed.multiFiles[0].id
+        }
+      }
+
+      // 尝试展示对应的网站
       updatePreview()
       await nextTick()
       scrollToBottom()
     }
-    // 如果需要加载文件列表
+
+    // 如果需要加载文件列表（多文件项目从后端加载）
     if (info.codeGenType && shouldLoadFiles(info.codeGenType)) {
       await loadProjectFiles()
     }
-    
+
     // 检查URL参数是否需要自动发送消息（从HomePage跳转过来）
     const autoSend = route.query.autoSend as string
     const imageIdsParam = route.query.imageIds as string
-    
+
     // 如果URL中有autoSend标记且有初始提示词
     if (
       autoSend === '1' &&
@@ -738,7 +754,7 @@ const sendMessage = async () => {
 
   // 保存原始输入内容
   const originalText = userInput.value.trim()
-  
+
   // 构建显示用的消息内容
   let displayMessage = hasText ? originalText : '[发送了图片]'
   if (selectedElementInfo.value) {
@@ -772,6 +788,8 @@ const sendMessage = async () => {
   }
 
   // 清空输入框和图片（在添加消息后立即清空，让用户看到消息已发送）
+  // 使用 nextTick 确保 Vue 响应式更新完成后再清空
+  await nextTick()
   userInput.value = ''
   imageUploaderRef.value?.clearImages()
   imageStore.clearImages()
@@ -779,7 +797,7 @@ const sendMessage = async () => {
   // 添加AI消息占位符
   const aiMessageIndex = addAiMessagePlaceholder()
   isGenerating.value = true
-  
+
   try {
     await startGeneration(messageText, uploadedImages, aiMessageIndex)
   } catch (error) {
@@ -822,14 +840,17 @@ const startGeneration = async (userMessage: string, images: ImageItem[], aiMessa
     },
     // onComplete
     async () => {
-      const content = messages.value[aiMessageIndex].content
+      const message = messages.value[aiMessageIndex]
+      const content = message.content
       updateAiMessage(aiMessageIndex, content, false)
 
-      // 解析生成的代码文件
+      // 解析生成的代码文件（使用原始内容，确保包含代码块）
       const codeGenType = appInfo.value?.codeGenType
-      
+
       if (codeGenType) {
-        const parsed = parseCodeByType(content, codeGenType)
+        // 使用 rawContent（如果存在）或 content 来解析代码
+        const rawContent = message.rawContent || content
+        const parsed = parseCodeByType(rawContent, codeGenType)
         if (parsed.simpleFile) {
           simpleCodeFile.value = parsed.simpleFile
         }
@@ -929,11 +950,11 @@ const startResize = (e: MouseEvent) => {
   isResizing.value = true
   startX.value = e.clientX
   startWidth.value = chatSectionWidth.value
-  
+
   // 设置拖拽样式
   document.body.style.cursor = 'col-resize'
   document.body.style.userSelect = 'none'
-  
+
   // 创建遮罩层防止iframe捕获鼠标事件
   const overlay = document.createElement('div')
   overlay.id = 'resize-overlay'
@@ -971,11 +992,11 @@ const stopResize = (e?: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
   }
-  
+
   isResizing.value = false
   document.body.style.cursor = ''
   document.body.style.userSelect = ''
-  
+
   // 移除遮罩层
   const overlay = document.getElementById('resize-overlay')
   if (overlay) {

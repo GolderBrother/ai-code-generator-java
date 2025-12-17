@@ -13,7 +13,8 @@ import {
 export interface Message {
   id?: number // 消息ID(用于删除)
   type: 'user' | 'ai'
-  content: string
+  content: string // 显示用的内容（可能被过滤）
+  rawContent?: string // 原始内容（包含代码块，用于恢复代码数据）
   images?: ImageItem[]
   loading?: boolean
   createTime?: string
@@ -66,21 +67,26 @@ export function useChatMessages() {
           // 将对话历史转换为消息格式,并按时间正序排列
           const historyMessages: Message[] = chatHistories
             .map((chat) => {
-              let content = chat.message || ''
-              // 如果是AI消息,根据项目类型过滤掉代码相关信息
+              const rawContent = chat.message || ''
+              let displayContent = rawContent
+
+              // 如果是AI消息,根据项目类型过滤掉代码相关信息用于显示
+              // 但保留原始内容用于恢复代码数据
               if (chat.messageType === 'ai') {
                 if (codeGenType === CodeGenTypeEnum.HTML) {
-                  content = filterHtmlContent(content)
+                  displayContent = filterHtmlContent(rawContent)
                 } else if (codeGenType === CodeGenTypeEnum.MULTI_FILE) {
-                  content = filterOutCodeBlocks(content)
+                  displayContent = filterOutCodeBlocks(rawContent)
                 } else if (codeGenType === CodeGenTypeEnum.VUE_PROJECT) {
-                  content = formatVueProjectContent(content)
+                  displayContent = formatVueProjectContent(rawContent)
                 }
               }
+
               return {
                 id: chat.id, // 保存消息ID
                 type: (chat.messageType === 'user' ? 'user' : 'ai') as 'user' | 'ai',
-                content: content,
+                content: displayContent, // 显示用的过滤后内容
+                rawContent: rawContent, // 保存原始内容（包含代码块）
                 createTime: chat.createTime,
                 timestamp: chat.createTime ? new Date(chat.createTime).getTime() : Date.now(),
               }
@@ -159,6 +165,7 @@ export function useChatMessages() {
   const updateAiMessage = (index: number, content: string, loading = false) => {
     if (messages.value[index]) {
       messages.value[index].content = content
+      messages.value[index].rawContent = content // 同时保存原始内容
       messages.value[index].loading = loading
     }
   }
