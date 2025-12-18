@@ -12,9 +12,9 @@ spring:
     url: jdbc:mysql://localhost:3306/yu_ai_code_mother
     username: root
     # 本地
-    password: 123456
+    # password: 123456
     # 生产
-    # password: 12345678
+    password: 12345678
   # HTTP客户端超时配置 - 用于视觉模型API调用
   http:
     client:
@@ -28,9 +28,9 @@ spring:
       port: 6379
       database: 0
       # 本地
-      password: 
+      # password: 
       # 生产
-      # password: 12345678
+      password: 12345678
       ttl: 3600 # 缓存过期时间（秒）
   # 邮件配置
   mail:
@@ -83,11 +83,11 @@ knife4j:
 # AI 模型配置 - 阿里云百炼平台 Qwen3 系列优化方案
 langchain4j:
   open-ai:
-    # 主要代码生成模型 - qwen3-coder-plus-2025-09-23，专为代码生成优化
+    # 主要代码生成模型 - qwen3-max，专为代码生成优化
     chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-plus-2025-09-23
+      model-name: qwen3-max
       max-tokens: 8192
       temperature: 0.1
       log-requests: true
@@ -97,43 +97,43 @@ langchain4j:
     streaming-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-plus-2025-09-23
+      model-name: qwen3-max
       max-tokens: 8192
       temperature: 0.1
       log-requests: true
       log-responses: true
-    # 复杂推理模型 - qwen3-coder-plus-2025-09-23，适合复杂代码分析和架构设计
+    # 复杂推理模型 - qwen3-max，适合复杂代码分析和架构设计
     reasoning-streaming-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-plus-2025-09-23
+      model-name: qwen3-max
       max-tokens: 8192
       temperature: 0.1
       log-requests: true
       log-responses: true
-    # 轻量级路由模型 - qwen3-coder-plus-2025-09-23，成本低，适合简单分类
+    # 轻量级路由模型 - qwen3-max，成本低，适合简单分类
     routing-chat-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-plus-2025-09-23
+      model-name: qwen3-max
       max-tokens: 1000
       temperature: 0.0
       log-requests: true
       log-responses: true
-    # 代码质量检查模型 - qwen3-coder-plus-2025-09-23，平衡性能和成本
+    # 代码质量检查模型 - qwen3-max，平衡性能和成本
     quality-check-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-plus-2025-09-23
+      model-name: qwen3-max
       max-tokens: 4096
       temperature: 0.0
       log-requests: true
       log-responses: true
-    # 文档生成模型 - qwen3-coder-plus-2025-09-23，文档生成效果好
+    # 文档生成模型 - qwen3-max，文档生成效果好
     documentation-model:
       base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       api-key: sk-7a4041098c9b4ad3926e56807dfdb985
-      model-name: qwen3-coder-plus-2025-09-23
+      model-name: qwen3-max
       max-tokens: 8192
       temperature: 0.3
       log-requests: true
