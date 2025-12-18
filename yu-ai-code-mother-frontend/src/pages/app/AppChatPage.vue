@@ -9,7 +9,13 @@
         </a-tag>
       </div>
       <div class="header-right">
-        <a-button type="default" @click="openVersionDrawer(appId)"> 版本 </a-button>
+        <a-button
+          type="default"
+          @click="openVersionDrawer(appId)"
+          :disabled="!hasCodeFiles || isGenerating || !isOwner"
+        >
+          版本
+        </a-button>
         <a-button type="default" @click="showAppDetail">
           <template #icon>
             <InfoCircleOutlined />
@@ -21,14 +27,19 @@
           ghost
           @click="downloadCode(appId)"
           :loading="downloading"
-          :disabled="!isOwner"
+          :disabled="!isOwner || !hasCodeFiles || isGenerating"
         >
           <template #icon>
             <DownloadOutlined />
           </template>
           下载代码
         </a-button>
-        <a-button type="primary" @click="deployApp(appId)" :loading="deploying">
+        <a-button
+          type="primary"
+          @click="deployApp(appId)"
+          :loading="deploying"
+          :disabled="!hasCodeFiles || isGenerating || !isOwner"
+        >
           <template #icon>
             <CloudUploadOutlined />
           </template>
@@ -426,7 +437,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick, onUnmounted, watch } from 'vue'
+import { ref, onMounted, nextTick, onUnmounted, watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
@@ -553,6 +564,24 @@ const showBackToBottom = ref(false)
 const simpleCodeFile = ref<GeneratedFile | null>(null)
 const multiFiles = ref<GeneratedFile[]>([])
 const activeFileKey = ref('')
+
+// 判断是否有代码文件（用于控制按钮状态）
+const hasCodeFiles = computed(() => {
+  const codeGenType = appInfo.value?.codeGenType
+  if (!codeGenType) return false
+
+  // HTML 模式：检查是否有 simpleCodeFile
+  if (codeGenType === 'html') {
+    return !!simpleCodeFile.value && !!simpleCodeFile.value.content
+  }
+
+  // 多文件模式：检查是否有文件
+  if (codeGenType === 'multi_file' || codeGenType === 'vue_project') {
+    return multiFiles.value.length > 0 && multiFiles.value.some(f => f.content)
+  }
+
+  return false
+})
 
 // 加载项目文件列表
 const loadProjectFiles = async () => {
@@ -836,6 +865,16 @@ const startGeneration = async (userMessage: string, images: ImageItem[], aiMessa
     // onChunk - 实时更新内容
     (content: string) => {
       updateAiMessage(aiMessageIndex, content, true)
+
+      // 实时解析代码（用于HTML模式，确保代码预览能及时显示）
+      const codeGenType = appInfo.value?.codeGenType
+      if (codeGenType === 'html') {
+        const parsed = parseCodeByType(content, codeGenType)
+        if (parsed.simpleFile && parsed.simpleFile.content) {
+          simpleCodeFile.value = parsed.simpleFile
+        }
+      }
+
       throttledScroll()
     },
     // onComplete

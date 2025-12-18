@@ -103,7 +103,6 @@ import {
   AppstoreOutlined,
   TeamOutlined,
   FileTextOutlined,
-  PictureOutlined,
 } from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
@@ -158,31 +157,25 @@ const originItems = [
     title: '快速上手',
   },
   {
-    key: '/image-to-code',
-    icon: () => h(PictureOutlined),
-    label: '图片转代码',
-    title: '图片转代码',
-  },
-  {
-    key: 'docs',
-    icon: () => h(FileTextOutlined),
-    label: '使用文档',
-    title: '使用文档',
+    key: 'points-submenu',
+    icon: () => h('span', '💰'),
+    label: '积分中心',
+    title: '积分中心',
     children: [
       {
-        key: '/docs/quick-start',
-        label: '快速开始',
-        title: '快速开始',
+        key: '/points/sign-in',
+        label: '每日签到',
+        title: '每日签到',
       },
       {
-        key: '/docs/api',
-        label: 'API文档',
-        title: 'API文档',
+        key: '/points/invite',
+        label: '邀请好友',
+        title: '邀请好友',
       },
       {
-        key: '/docs/faq',
-        label: '常见问题',
-        title: '常见问题',
+        key: '/points/detail',
+        label: '积分明细',
+        title: '积分明细',
       },
     ],
   },
@@ -199,25 +192,25 @@ const originItems = [
     title: '更多',
     children: [
       {
-        key: 'points-submenu',
-        icon: () => h('span', '💰'),
-        label: '积分中心',
-        title: '积分中心',
+        key: 'docs',
+        icon: () => h(FileTextOutlined),
+        label: '使用文档',
+        title: '使用文档',
         children: [
           {
-            key: '/points/sign-in',
-            label: '每日签到',
-            title: '每日签到',
+            key: '/docs/quick-start',
+            label: '快速开始',
+            title: '快速开始',
           },
           {
-            key: '/points/invite',
-            label: '邀请好友',
-            title: '邀请好友',
+            key: '/docs/api',
+            label: 'API文档',
+            title: 'API文档',
           },
           {
-            key: '/points/detail',
-            label: '积分明细',
-            title: '积分明细',
+            key: '/docs/faq',
+            label: '常见问题',
+            title: '常见问题',
           },
         ],
       },
@@ -253,7 +246,7 @@ const deepCloneMenus = (menus: any[]): any[] => {
 const filterMenus = (menus: any[]): any[] => {
   return menus.filter((menu) => {
     const menuKey = menu?.key as string
-    
+
     // 过滤管理员菜单
     if (menuKey?.startsWith('/admin')) {
       const loginUser = loginUserStore.loginUser
@@ -261,7 +254,7 @@ const filterMenus = (menus: any[]): any[] => {
         return false
       }
     }
-    
+
     // 递归过滤子菜单
     if (menu.children && menu.children.length > 0) {
       menu.children = filterMenus(menu.children)
@@ -270,7 +263,7 @@ const filterMenus = (menus: any[]): any[] => {
         return false
       }
     }
-    
+
     return true
   })
 }
