@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomePage from '@/pages/HomePage.vue'
+import ModernHomePage from '@/pages/ModernHomePage.vue'
 import QuickStartPage from '@/pages/QuickStartPage.vue'
 import AboutPage from '@/pages/AboutPage.vue'
 import PersonalCenterPage from '@/pages/PersonalCenterPage.vue'
@@ -37,7 +37,7 @@ const router = createRouter({
     {
       path: '/',
       name: '主页',
-      component: HomePage,
+      component: ModernHomePage,
     },
     {
       path: '/quick-start',

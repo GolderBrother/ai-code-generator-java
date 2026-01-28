@@ -1,169 +1,207 @@
 <script setup lang="ts">
-import BasicLayout from '@/layouts/BasicLayout.vue'
+import { onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useThemeStore } from '@/stores/theme'
-import { theme as antdTheme } from 'ant-design-vue'
+import ModernLayout from '@/layouts/ModernLayout.vue'
 
 const themeStore = useThemeStore()
-const { isDark } = storeToRefs(themeStore)
+const { isDark, mode } = storeToRefs(themeStore)
+const route = useRoute()
+
+// Apply theme to document
+const applyTheme = () => {
+  const html = document.documentElement
+  
+  if (isDark.value) {
+    html.setAttribute('data-theme', 'dark')
+    html.classList.add('theme-dark')
+  } else {
+    html.setAttribute('data-theme', 'light')
+    html.classList.remove('theme-dark')
+  }
+}
+
+// Watch for theme changes
+watch(isDark, applyTheme, { immediate: true })
+
+// Initialize theme on mount
+onMounted(() => {
+  applyTheme()
+})
 </script>
 
 <template>
-  <a-config-provider 
-    :theme="{
-      algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-      token: {
-        colorPrimary: isDark ? '#60a5fa' : '#6366f1',
-        colorInfo: isDark ? '#60a5fa' : '#6366f1',
-        colorBgContainer: isDark ? '#1e293b' : '#ffffff',
-        colorBgElevated: isDark ? '#1e293b' : '#ffffff',
-        colorBgLayout: isDark ? '#0b1220' : '#f7f8fa',
-        colorBorder: isDark ? '#334155' : '#e5e7eb',
-        colorBorderSecondary: isDark ? '#1f2937' : '#f1f5f9',
-        colorText: isDark ? '#e5e7eb' : '#1f2328',
-        colorTextBase: isDark ? '#e5e7eb' : '#1f2328',
-        colorTextSecondary: isDark ? '#cbd5e1' : '#475569',
-        colorTextTertiary: isDark ? '#94a3b8' : '#64748b',
-        colorTextQuaternary: isDark ? '#64748b' : '#94a3b8',
-        colorTextPlaceholder: isDark ? '#64748b' : '#94a3b8',
-        colorBgBase: isDark ? '#0b1220' : '#ffffff',
-        colorBgSpotlight: isDark ? '#1e293b' : '#ffffff',
-        colorFillSecondary: isDark ? '#334155' : '#f7f8fa',
-        colorFillTertiary: isDark ? '#1e293b' : '#e5e7eb',
-        colorFillQuaternary: isDark ? '#1f2937' : '#f1f5f9',
-        colorSplit: isDark ? '#334155' : '#e5e7eb',
-        borderRadius: 8
-      }
-    }">
-    <BasicLayout />
-  </a-config-provider>
+  <ModernLayout />
 </template>
 
 <style>
-/* 全局样式优化 */
+/* Import modern design system */
+@import './assets/styles/modern-design.css';
+
+/* Base styles */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
-html.theme-dark {
-  color-scheme: dark;
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   margin: 0;
   padding: 0;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell',
-    'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  font-family: var(--font-sans);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
   transition: background-color 0.3s ease, color 0.3s ease;
-  color: var(--text);
 }
 
-html.theme-dark body {
-  background-color: var(--bg);
-  color: var(--text);
+/* Dark mode overrides - ensure dark theme is applied correctly */
+html[data-theme="dark"] body {
+  background-color: #0a0a0f;
+  color: #f8fafc;
 }
 
-html.theme-dark a {
-  color: #93c5fd;
+html[data-theme="dark"] {
+  color-scheme: dark;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-html {
-  overflow-x: hidden;
+/* Ant Design Vue Overrides */
+.ant-btn {
+  border-radius: var(--radius-lg);
+  font-weight: 500;
+  transition: all 0.2s ease;
 }
 
-
-
-
-
-/* 添加全局动画效果 */
-@keyframes gradientShift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+.ant-btn-primary {
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
+  border: none;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
 }
 
-body {
-  background-size: 200% 200%;
-  animation: gradientShift 15s ease infinite;
+.ant-btn-primary:hover {
+  background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
 }
 
-/* 增强卡片效果 */
-:deep(.ant-card) {
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.08);
-  border: 1px solid rgba(99, 102, 241, 0.15);
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(10px);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+.ant-input,
+.ant-input-affix-wrapper {
+  border-radius: var(--radius-lg);
+  border-color: var(--border-medium);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
-:deep(.ant-card:hover) {
-  box-shadow: 0 12px 32px rgba(99, 102, 241, 0.2);
-  transform: translateY(-4px) scale(1.02);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  background: rgba(255, 255, 255, 0.95);
+.ant-input:focus,
+.ant-input-affix-wrapper:focus {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
 }
 
-html.theme-dark :deep(.ant-card) {
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(96, 165, 250, 0.15);
-  box-shadow: 0 4px 12px rgba(96, 165, 250, 0.08);
+.ant-card {
+  border-radius: var(--radius-xl);
+  border-color: var(--border-light);
+  background: var(--bg-elevated);
 }
 
-html.theme-dark :deep(.ant-card:hover) {
-  background: rgba(30, 41, 59, 0.95);
-  box-shadow: 0 12px 32px rgba(96, 165, 250, 0.2);
+.ant-modal-content {
+  border-radius: var(--radius-2xl);
+  background: var(--bg-elevated);
 }
 
-
-
-/* 输入框焦点效果 */
-:deep(.ant-input:focus) {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+.ant-modal-header {
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  background: var(--bg-elevated);
+  border-bottom-color: var(--border-light);
 }
 
-:deep(.ant-input-affix-wrapper:focus) {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+.ant-modal-title {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.ant-dropdown-menu {
+  border-radius: var(--radius-xl);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-xl);
+}
+
+.ant-dropdown-menu-item {
+  color: var(--text-secondary);
+}
+
+.ant-dropdown-menu-item:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.ant-message-notice-content {
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Pagination */
+.ant-pagination-item {
+  border-radius: var(--radius-md);
+  border-color: var(--border-light);
+  background: var(--bg-elevated);
+}
+
+.ant-pagination-item-active {
+  border-color: var(--primary-500);
+  background: var(--primary-500);
+}
+
+.ant-pagination-item-active a {
+  color: white;
+}
+
+/* Avatar */
+.ant-avatar {
+  border: 2px solid var(--border-light);
+}
+
+/* Tooltip */
+.ant-tooltip-inner {
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Selection */
+::selection {
+  background: rgba(99, 102, 241, 0.3);
+  color: var(--text-primary);
 }
 </style>
