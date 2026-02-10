@@ -4,10 +4,10 @@
 import {CodeGenTypeEnum} from "@/utils/codeGenTypes.ts";
 
 // 应用部署域名（仅用于显示），实际拼接优先使用 API_BASE_URL 的 origin 以避免端口不一致
-export const DEPLOY_DOMAIN = import.meta.env.VITE_DEPLOY_DOMAIN || 'http://localhost:8123'
+export const DEPLOY_DOMAIN = import.meta.env.VITE_DEPLOY_DOMAIN || 'http://localhost:8000'
 
-// API 基础地址
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8123/api'
+// API 基础地址 - 开发时使用 /api 代理到后端 8125，生产时使用环境变量
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 
 // 静态资源地址
 export const STATIC_BASE_URL = `${API_BASE_URL}/static`

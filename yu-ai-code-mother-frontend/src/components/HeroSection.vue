@@ -9,8 +9,10 @@ import {
   ScissorOutlined,
   AudioOutlined,
   SettingOutlined,
-  DownOutlined
+  DownOutlined,
+  ApiOutlined
 } from '@ant-design/icons-vue'
+import ExtensionMenu from './extension/ExtensionMenu.vue'
 
 const props = defineProps<{
   userInput: string
@@ -24,12 +26,14 @@ const emit = defineEmits<{
   'screenshot': []
   'voiceInput': [transcript: string]
   'appTypeChange': [type: string, appName?: string]
+  'openMcpConfig': []
 }>()
 
 const isFocused = ref(false)
 const heroRef = ref<HTMLElement>()
 const isListening = ref(false)
 const customDropdownVisible = ref(false)
+const extensionMenuVisible = ref(false)
 const selectedAppType = ref('HTML')
 const appName = ref('')
 
@@ -143,6 +147,27 @@ const resetSettings = () => {
   selectedAppType.value = 'HTML'
 }
 
+// Extension menu
+const toggleExtensionMenu = () => {
+  extensionMenuVisible.value = !extensionMenuVisible.value
+}
+
+const handleExtensionSelect = (type: 'mcp' | 'knowledge' | 'rules' | 'skills') => {
+  extensionMenuVisible.value = false
+  if (type === 'mcp') {
+    emit('openMcpConfig')
+  }
+  // 其他扩展类型后续实现
+}
+
+// 点击外部关闭扩展菜单
+const handleClickOutside = (event: MouseEvent) => {
+  const target = event.target as HTMLElement
+  if (!target.closest('.extension-btn-wrapper')) {
+    extensionMenuVisible.value = false
+  }
+}
+
 // Mouse follow effect for gradient
 onMounted(() => {
   const hero = heroRef.value
@@ -157,6 +182,9 @@ onMounted(() => {
   }
 
   hero.addEventListener('mousemove', handleMouseMove, { passive: true })
+  
+  // 添加点击外部关闭菜单
+  document.addEventListener('click', handleClickOutside)
 })
 </script>
 
@@ -209,6 +237,22 @@ onMounted(() => {
 
           <!-- Bottom Left Actions -->
           <div class="input-actions-left">
+            <!-- Extension Menu -->
+            <div class="extension-btn-wrapper">
+              <button
+                class="action-btn extension-btn"
+                :class="{ active: extensionMenuVisible }"
+                @click.stop="toggleExtensionMenu"
+                title="扩展能力"
+              >
+                <ApiOutlined />
+              </button>
+              <ExtensionMenu
+                :visible="extensionMenuVisible"
+                @select="handleExtensionSelect"
+              />
+            </div>
+
             <!-- Image Upload -->
             <button
               class="action-btn"
@@ -554,6 +598,19 @@ onMounted(() => {
 .action-btn:hover {
   background: rgba(99, 102, 241, 0.1);
   transform: translateY(-1px);
+}
+
+.action-btn.extension-btn {
+  color: var(--primary-500);
+}
+
+.action-btn.extension-btn.active {
+  background: rgba(139, 92, 246, 0.15);
+  color: #a855f7;
+}
+
+.extension-btn-wrapper {
+  position: relative;
 }
 
 .action-btn.custom-btn {

@@ -58,11 +58,14 @@ const formattedDate = computed(() => {
   })
 })
 
+// 默认封面的 SVG 数据 URI
+const DEFAULT_COVER_SVG = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2VlZWUiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZm9udC1zaXplPSIxOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iIGZpbGw9IiM5OTkiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4='
+
 const coverImageUrl = computed(() => {
   if (props.app.coverImage) {
     return props.app.coverImage
   }
-  return '/default-cover.svg'
+  return DEFAULT_COVER_SVG
 })
 
 const isDeployed = computed(() => !!props.app.deployKey)
@@ -76,7 +79,6 @@ const isDeployed = computed(() => !!props.app.deployKey)
         :src="coverImageUrl" 
         :alt="app.appName || '未命名应用'"
         class="cover-image"
-        @error="$event.target.src = '/default-cover.svg'"
       />
       <div class="cover-overlay">
         <div class="overlay-actions">

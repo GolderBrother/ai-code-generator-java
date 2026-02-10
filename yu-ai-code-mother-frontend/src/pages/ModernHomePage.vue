@@ -8,6 +8,7 @@ import { useImageStore, type ImageItem } from '@/stores/imageStore'
 import { API_BASE_URL } from '@/config/env'
 import HeroSection from '@/components/HeroSection.vue'
 import ModernAppCard from '@/components/ModernAppCard.vue'
+import McpConfigDrawer from '@/components/extension/mcp/McpConfigDrawer.vue'
 import { useScreenCapture } from '@/composables/useScreenCapture'
 import {
   ThunderboltOutlined,
@@ -32,6 +33,9 @@ const deleteAppData = ref<API.AppVO | null>(null)
 const deleteLoading = ref(false)
 const selectedCodeGenType = ref('html')
 const appName = ref('')
+
+// MCP Config
+const mcpConfigVisible = ref(false)
 
 // Screen capture
 const { capture } = useScreenCapture()
@@ -63,6 +67,11 @@ const handleAppTypeChange = (type: string, name?: string) => {
   if (name !== undefined) {
     appName.value = name
   }
+}
+
+// MCP config handler
+const handleOpenMcpConfig = () => {
+  mcpConfigVisible.value = true
 }
 
 // Features list
@@ -230,7 +239,11 @@ onMounted(() => {
       @screenshot="handleScreenshot"
       @voice-input="handleVoiceInput"
       @app-type-change="handleAppTypeChange"
+      @open-mcp-config="handleOpenMcpConfig"
     />
+
+    <!-- MCP Config Drawer -->
+    <McpConfigDrawer v-model:visible="mcpConfigVisible" />
 
     <!-- Features Section -->
     <section class="features-section">
