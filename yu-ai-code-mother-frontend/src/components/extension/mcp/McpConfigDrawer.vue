@@ -49,9 +49,41 @@ watch(() => props.visible, async (val) => {
 const hasServers = computed(() => mcpStore.servers.length > 0)
 const connectedCount = computed(() => mcpStore.connectedServerCount)
 
-// 筛选已添加的模板
+// 筛选已添加的模板（支持 templateKey 和 name 匹配）
 const addedTemplateKeys = computed(() => {
-  return new Set(mcpStore.servers.map(s => s.templateKey).filter(Boolean))
+  const addedKeys = new Set<string>()
+  
+  mcpStore.servers.forEach(server => {
+    // 1. 如果 server 有 templateKey，直接添加
+    if (server.templateKey) {
+      addedKeys.add(server.templateKey)
+    }
+    
+    // 2. 如果 server 没有 templateKey，尝试通过名称匹配模板
+    // 这处理了后端返回的旧 MCP（templateKey 为 null）的情况
+    if (!server.templateKey && server.name) {
+      const serverName = server.name.toLowerCase()
+      const template = mcpStore.templates.find(t => 
+        t.name?.toLowerCase().includes(serverName) ||
+        serverName.includes(t.templateKey?.toLowerCase() || '')
+      )
+      if (template?.templateKey) {
+        addedKeys.add(template.templateKey)
+      }
+    }
+  })
+  
+  return addedKeys
+})
+
+// 筛选的"我的 MCP"列表（支持搜索）
+const filteredServers = computed(() => {
+  if (!searchKeyword.value) return mcpStore.servers
+  const keyword = searchKeyword.value.toLowerCase()
+  return mcpStore.servers.filter(s =>
+    s.name?.toLowerCase().includes(keyword) ||
+    s.description?.toLowerCase().includes(keyword)
+  )
 })
 
 // 筛选的模板列表
@@ -68,7 +100,6 @@ const filteredTemplates = computed(() => {
 const handleRefresh = async () => {
   await mcpStore.fetchServers()
   await mcpStore.fetchTemplates()
-  message.success('已刷新')
 }
 
 // 从模板添加 MCP
@@ -90,10 +121,16 @@ const handleAddFromTemplate = async (template: API.McpTemplateVO) => {
     const id = await mcpStore.addServer(addRequest)
     if (id) {
       message.success(`已添加 ${template.name}`)
-      // 刷新服务器列表，保持在【选择MCP】Tab下
-      await mcpStore.fetchServers()
     } else {
-      message.error(mcpStore.error || '添加失败')
+      // 处理"已存在"错误（50001）
+      const errorMsg = mcpStore.error || '添加失败'
+      if (errorMsg.includes('already exists')) {
+        // MCP Server 已存在，由 addServer 中的 fetchServers 已刷新列表
+        // 此时 addedTemplateKeys 会自动更新，按钮会显示为"已添加"
+        message.info('此 MCP Server 已添加')
+      } else {
+        message.error(errorMsg)
+      }
     }
   } finally {
     addingTemplates.value.delete(template.templateKey)
@@ -102,7 +139,18 @@ const handleAddFromTemplate = async (template: API.McpTemplateVO) => {
 
 // 取消选择（移除已添加的 MCP）
 const handleCancelTemplate = (template: API.McpTemplateVO) => {
-  const server = mcpStore.servers.find(s => s.templateKey === template.templateKey)
+  // 支持 templateKey 匹配和名称匹配
+  let server = mcpStore.servers.find(s => s.templateKey === template.templateKey)
+  
+  // 如果没有找到（templateKey 为 null），尝试通过名称匹配
+  if (!server && template.name) {
+    const templateName = template.name.toLowerCase()
+    server = mcpStore.servers.find(s => 
+      s.name?.toLowerCase().includes(templateName) ||
+      templateName.includes(s.templateKey?.toLowerCase() || '')
+    )
+  }
+  
   if (server?.id) {
     Modal.confirm({
       title: '确认取消',
@@ -210,7 +258,7 @@ const getTemplateIconStyle = (category?: string) => {
     <!-- Header -->
     <div class="drawer-header">
       <div class="header-left">
-        <h3 class="drawer-title">选择MCP</h3>
+        <h3 class="drawer-title">{{ activeTab === 'select-mcp' ? '选择MCP' : '我的MCP' }}</h3>
         <span class="server-count">
           {{ connectedCount }} / {{ mcpStore.servers.length }} 已连接
         </span>
@@ -225,8 +273,8 @@ const getTemplateIconStyle = (category?: string) => {
       </div>
     </div>
 
-    <!-- Search Bar -->
-    <div class="search-bar">
+    <!-- Search Bar - Only show in "select-mcp" tab -->
+    <div v-if="activeTab === 'select-mcp'" class="search-bar">
       <SearchOutlined class="search-icon" />
       <input
         v-model="searchKeyword"
@@ -234,7 +282,7 @@ const getTemplateIconStyle = (category?: string) => {
         placeholder="搜索MCP"
         class="search-input"
       />
-      <button class="add-btn">添加</button>
+      <button class="add-btn disabled-btn" disabled title="在下方选择要添加的MCP">选择</button>
     </div>
 
     <!-- Tabs -->
@@ -344,6 +392,18 @@ const getTemplateIconStyle = (category?: string) => {
 
       <!-- My MCP Tab -->
       <div v-show="activeTab === 'my-mcp'" class="tab-content">
+        <!-- Search Bar in My MCP Tab -->
+        <div v-if="hasServers" class="search-bar">
+          <SearchOutlined class="search-icon" />
+          <input
+            v-model="searchKeyword"
+            type="text"
+            placeholder="搜索我的MCP"
+            class="search-input"
+          />
+          <button class="add-btn" @click="activeTab = 'select-mcp'" title="添加新的 MCP">添加</button>
+        </div>
+        
         <!-- Empty State -->
         <div v-if="!hasServers && !mcpStore.loading.servers" class="empty-state">
           <div class="empty-icon-wrapper">
@@ -365,7 +425,7 @@ const getTemplateIconStyle = (category?: string) => {
           
           <template v-else>
             <McpServerCard
-              v-for="server in mcpStore.servers"
+              v-for="server in filteredServers"
               :key="server.id"
               :server="server"
               :connecting="mcpStore.loading.connecting.has(server.id || 0)"
@@ -500,11 +560,27 @@ const getTemplateIconStyle = (category?: string) => {
   cursor: pointer;
   transition: all 0.2s;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .add-btn:hover {
   filter: brightness(1.1);
   box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+}
+
+.add-btn:active {
+  filter: brightness(0.95);
+}
+
+.add-btn.disabled-btn {
+  background: #e4e4e7;
+  color: #a1a1aa;
+  cursor: not-allowed;
+}
+
+.add-btn.disabled-btn:hover {
+  filter: none;
+  box-shadow: none;
 }
 
 /* ===== Tabs ===== */
@@ -888,12 +964,17 @@ const getTemplateIconStyle = (category?: string) => {
 
 <style>
 .mcp-config-drawer .ant-drawer-content {
-  background: linear-gradient(180deg, #f8f9fc 0%, #f4f4f5 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%) !important;
 }
 
 .mcp-config-drawer .ant-drawer-body {
   padding: 0;
   display: flex;
   flex-direction: column;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%) !important;
+}
+
+.mcp-config-drawer .ant-drawer {
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%) !important;
 }
 </style>

@@ -275,6 +275,10 @@ export const useMcpStore = defineStore('mcp', () => {
         return res.data.data
       } else {
         error.value = res.data.message || '添加 MCP Server 失败'
+        // 当返回"已存在"错误时，也要刷新列表以确保 UI 显示最新状态
+        if (res.data.code === 50001 && res.data.message?.includes('already exists')) {
+          await fetchServers()
+        }
         console.error('添加 MCP Server 失败:', res.data.message)
         return null
       }

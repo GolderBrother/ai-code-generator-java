@@ -113,13 +113,13 @@ const handleSelect = (id: 'mcp' | 'knowledge' | 'rules' | 'skills') => {
   bottom: calc(100% + 8px);
   left: 0;
   width: 320px;
-  background: rgba(20, 20, 25, 0.98);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(139, 92, 246, 0.15);
   border-radius: 16px;
   box-shadow: 
-    0 25px 50px -12px rgba(0, 0, 0, 0.8),
-    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 25px 50px -12px rgba(0, 0, 0, 0.1),
+    0 0 0 1px rgba(139, 92, 246, 0.1),
     0 0 80px -20px rgba(139, 92, 246, 0.15);
   overflow: hidden;
   z-index: 100;
@@ -127,14 +127,14 @@ const handleSelect = (id: 'mcp' | 'knowledge' | 'rules' | 'skills') => {
 
 .menu-header {
   padding: 16px 16px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(139, 92, 246, 0.1);
 }
 
 .menu-title {
   display: block;
   font-size: 15px;
   font-weight: 600;
-  color: #fafafa;
+  color: #18181b;
   margin-bottom: 2px;
 }
 
@@ -159,7 +159,7 @@ const handleSelect = (id: 'mcp' | 'knowledge' | 'rules' | 'skills') => {
 }
 
 .menu-item:hover:not(.disabled) {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(139, 92, 246, 0.08);
 }
 
 .menu-item:hover:not(.disabled) .item-arrow {
@@ -206,13 +206,13 @@ const handleSelect = (id: 'mcp' | 'knowledge' | 'rules' | 'skills') => {
 .item-name {
   font-size: 14px;
   font-weight: 500;
-  color: #fafafa;
+  color: #18181b;
 }
 
 .coming-soon {
   font-size: 10px;
   padding: 2px 6px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(139, 92, 246, 0.1);
   border-radius: 4px;
   color: #71717a;
 }
@@ -233,13 +233,13 @@ const handleSelect = (id: 'mcp' | 'knowledge' | 'rules' | 'skills') => {
 
 .menu-footer {
   padding: 10px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid rgba(139, 92, 246, 0.1);
+  background: rgba(139, 92, 246, 0.03);
 }
 
 .footer-hint {
   font-size: 11px;
-  color: #52525b;
+  color: #71717a;
 }
 
 /* Transition */

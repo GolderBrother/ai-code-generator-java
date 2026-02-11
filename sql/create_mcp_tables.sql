@@ -21,7 +21,7 @@ create table if not exists mcp_server_config
     create_time         datetime     default CURRENT_TIMESTAMP not null comment '创建时间',
     update_time         datetime     default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '更新时间',
     is_delete           tinyint      default 0                 not null comment '是否删除',
-    UNIQUE KEY uk_user_id_name (user_id, name),
+    UNIQUE KEY uk_user_id_name (user_id, name, is_delete),
     INDEX idx_user_id (user_id),
     INDEX idx_enabled (enabled),
     INDEX idx_transport_type (transport_type),

@@ -84,6 +84,9 @@ public class McpController {
             }
             Long serverId = mcpServerService.addServer(addRequest, userId);
             return ResultUtils.success(serverId);
+        } catch (IllegalArgumentException e) {
+            log.warn("添加 MCP Server 参数校验失败: {}", e.getMessage());
+            return (BaseResponse<Long>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, e.getMessage());
         } catch (Exception e) {
             log.error("添加 MCP Server 失败", e);
             return (BaseResponse<Long>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "添加 MCP Server 失败");

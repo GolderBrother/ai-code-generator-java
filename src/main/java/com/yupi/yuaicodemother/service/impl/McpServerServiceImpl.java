@@ -62,6 +62,15 @@ public class McpServerServiceImpl implements McpServerService {
     @Override
     @Transactional
     public Long addServer(McpServerAddRequest request, Long userId) {
+        // 检查同名服务器是否已存在
+        McpServerConfig existing = mcpServerConfigMapper.selectOneByQuery(QueryWrapper.create()
+                .eq("user_id", userId)
+                .eq("name", request.getName())
+                .eq("is_delete", 0));
+        if (existing != null) {
+            throw new IllegalArgumentException("MCP Server '" + request.getName() + "' already exists");
+        }
+
         McpServerConfig config = new McpServerConfig();
         config.setUserId(userId);
         config.setName(request.getName());
