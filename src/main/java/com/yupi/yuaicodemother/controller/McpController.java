@@ -9,23 +9,22 @@ import com.yupi.yuaicodemother.model.dto.mcp.McpToolEnableRequest;
 import com.yupi.yuaicodemother.model.vo.McpServerVO;
 import com.yupi.yuaicodemother.model.vo.McpTemplateVO;
 import com.yupi.yuaicodemother.model.vo.McpToolVO;
+import com.yupi.yuaicodemother.service.McpServerService;
+import com.yupi.yuaicodemother.service.McpToolManagementService;
+import com.yupi.yuaicodemother.model.entity.User;
+import com.yupi.yuaicodemother.constant.UserConstant;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * MCP 管理控制器 - 前置网关
- * 将所有 MCP 请求转发给微服务 (yu-ai-code-app:8125/api/mcp)
+ * MCP 管理控制器
+ * 实现本地 MCP 业务逻辑
  *
  * @author <a href="https://github.com/GolderBrother">James</a>
  */
@@ -35,17 +34,22 @@ import java.util.Map;
 @SuppressWarnings("unchecked")
 public class McpController {
 
-    private final String MCP_SERVICE_URL = "http://localhost:8125/api/mcp";
-    private final RestTemplate restTemplate = new RestTemplate();
+    @Autowired
+    private McpServerService mcpServerService;
 
-    private HttpHeaders copyHeaders(HttpServletRequest request) {
-        HttpHeaders headers = new HttpHeaders();
-        String cookie = request.getHeader("Cookie");
-        if (StringUtils.isNotBlank(cookie)) {
-            headers.set("Cookie", cookie);
+    @Autowired
+    private McpToolManagementService mcpToolManagementService;
+
+    private Long getCurrentUserId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            // 使用系统统一的 session key 常量
+            User user = (User) session.getAttribute(UserConstant.USER_LOGIN_STATE);
+            if (user != null) {
+                return user.getId();
+            }
         }
-        headers.set("Content-Type", "application/json");
-        return headers;
+        return null;
     }
 
     // ========== MCP Server 管理接口 ==========
@@ -56,13 +60,12 @@ public class McpController {
     @GetMapping("/servers")
     public BaseResponse<List<McpServerVO>> listServers(HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<List<McpServerVO>>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers",
-                    HttpMethod.GET,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<List<McpServerVO>>>() {}
-            );
-            return response.getBody();
+            Long userId = getCurrentUserId(request);
+            if (userId == null) {
+                return (BaseResponse<List<McpServerVO>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_LOGIN_ERROR);
+            }
+            List<McpServerVO> servers = mcpServerService.listServers(userId);
+            return ResultUtils.success(servers);
         } catch (Exception e) {
             log.error("获取 MCP Server 列表失败", e);
             return (BaseResponse<List<McpServerVO>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "获取 MCP Server 列表失败");
@@ -75,13 +78,12 @@ public class McpController {
     @PostMapping("/servers")
     public BaseResponse<Long> addServer(@RequestBody McpServerAddRequest addRequest, HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Long>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers",
-                    HttpMethod.POST,
-                    new HttpEntity<>(addRequest, copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Long>>() {}
-            );
-            return response.getBody();
+            Long userId = getCurrentUserId(request);
+            if (userId == null) {
+                return (BaseResponse<Long>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_LOGIN_ERROR);
+            }
+            Long serverId = mcpServerService.addServer(addRequest, userId);
+            return ResultUtils.success(serverId);
         } catch (Exception e) {
             log.error("添加 MCP Server 失败", e);
             return (BaseResponse<Long>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "添加 MCP Server 失败");
@@ -96,13 +98,12 @@ public class McpController {
                                               @RequestBody McpServerUpdateRequest updateRequest,
                                               HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Boolean>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers/" + id,
-                    HttpMethod.PUT,
-                    new HttpEntity<>(updateRequest, copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Boolean>>() {}
-            );
-            return response.getBody();
+            Boolean result = mcpServerService.updateServer(id, updateRequest);
+            if (result) {
+                return ResultUtils.success(true);
+            } else {
+                return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_FOUND_ERROR, "Server not found");
+            }
         } catch (Exception e) {
             log.error("更新 MCP Server 失败", e);
             return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "更新 MCP Server 失败");
@@ -115,13 +116,12 @@ public class McpController {
     @DeleteMapping("/servers/{id}")
     public BaseResponse<Boolean> deleteServer(@PathVariable Long id, HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Boolean>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers/" + id,
-                    HttpMethod.DELETE,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Boolean>>() {}
-            );
-            return response.getBody();
+            Boolean result = mcpServerService.deleteServer(id);
+            if (result) {
+                return ResultUtils.success(true);
+            } else {
+                return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_FOUND_ERROR, "Server not found");
+            }
         } catch (Exception e) {
             log.error("删除 MCP Server 失败", e);
             return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "删除 MCP Server 失败");
@@ -134,13 +134,12 @@ public class McpController {
     @GetMapping("/servers/{id}")
     public BaseResponse<McpServerVO> getServerDetail(@PathVariable Long id, HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<McpServerVO>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers/" + id,
-                    HttpMethod.GET,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<McpServerVO>>() {}
-            );
-            return response.getBody();
+            McpServerVO server = mcpServerService.getServerDetail(id);
+            if (server != null) {
+                return ResultUtils.success(server);
+            } else {
+                return (BaseResponse<McpServerVO>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_FOUND_ERROR, "Server not found");
+            }
         } catch (Exception e) {
             log.error("获取 MCP Server 详情失败", e);
             return (BaseResponse<McpServerVO>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "获取 MCP Server 详情失败");
@@ -155,13 +154,12 @@ public class McpController {
     @PostMapping("/servers/{id}/connect")
     public BaseResponse<Boolean> connectServer(@PathVariable Long id, HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Boolean>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers/" + id + "/connect",
-                    HttpMethod.POST,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Boolean>>() {}
-            );
-            return response.getBody();
+            Boolean result = mcpServerService.connectServer(id);
+            if (result) {
+                return ResultUtils.success(true);
+            } else {
+                return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_FOUND_ERROR, "Server not found");
+            }
         } catch (Exception e) {
             log.error("连接 MCP Server 失败", e);
             return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "连接 MCP Server 失败");
@@ -174,13 +172,12 @@ public class McpController {
     @PostMapping("/servers/{id}/disconnect")
     public BaseResponse<Boolean> disconnectServer(@PathVariable Long id, HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Boolean>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers/" + id + "/disconnect",
-                    HttpMethod.POST,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Boolean>>() {}
-            );
-            return response.getBody();
+            Boolean result = mcpServerService.disconnectServer(id);
+            if (result) {
+                return ResultUtils.success(true);
+            } else {
+                return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_FOUND_ERROR, "Server not found");
+            }
         } catch (Exception e) {
             log.error("断开 MCP Server 失败", e);
             return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "断开 MCP Server 失败");
@@ -191,16 +188,11 @@ public class McpController {
      * 测试 MCP Server 连接
      */
     @PostMapping("/servers/test")
-    public BaseResponse<Boolean> testServerConnection(@RequestBody McpServerAddRequest addRequest,
+    public BaseResponse<Boolean> testServerConnection(@RequestParam Long id,
                                                       HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Boolean>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers/test",
-                    HttpMethod.POST,
-                    new HttpEntity<>(addRequest, copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Boolean>>() {}
-            );
-            return response.getBody();
+            Boolean result = mcpServerService.testServerConnection(id);
+            return ResultUtils.success(result);
         } catch (Exception e) {
             log.error("测试 MCP Server 连接失败", e);
             return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "测试 MCP Server 连接失败");
@@ -213,13 +205,12 @@ public class McpController {
     @GetMapping("/servers/status")
     public BaseResponse<Map<Long, String>> getAllServerStatus(HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Map<Long, String>>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers/status",
-                    HttpMethod.GET,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Map<Long, String>>>() {}
-            );
-            return response.getBody();
+            Long userId = getCurrentUserId(request);
+            if (userId == null) {
+                return (BaseResponse<Map<Long, String>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_LOGIN_ERROR);
+            }
+            Map<Long, String> status = mcpServerService.getAllServerStatus(userId);
+            return ResultUtils.success(status);
         } catch (Exception e) {
             log.error("获取 MCP Server 状态失败", e);
             return (BaseResponse<Map<Long, String>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "获取 MCP Server 状态失败");
@@ -234,13 +225,8 @@ public class McpController {
     @GetMapping("/tools")
     public BaseResponse<List<McpToolVO>> listAllTools(HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<List<McpToolVO>>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/tools",
-                    HttpMethod.GET,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<List<McpToolVO>>>() {}
-            );
-            return response.getBody();
+            List<McpToolVO> tools = mcpToolManagementService.listAllTools();
+            return ResultUtils.success(tools);
         } catch (Exception e) {
             log.error("获取 MCP 工具列表失败", e);
             return (BaseResponse<List<McpToolVO>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "获取 MCP 工具列表失败");
@@ -253,13 +239,8 @@ public class McpController {
     @GetMapping("/tools/{serverId}")
     public BaseResponse<List<McpToolVO>> listServerTools(@PathVariable Long serverId, HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<List<McpToolVO>>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/tools/" + serverId,
-                    HttpMethod.GET,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<List<McpToolVO>>>() {}
-            );
-            return response.getBody();
+            List<McpToolVO> tools = mcpToolManagementService.listServerTools(serverId);
+            return ResultUtils.success(tools);
         } catch (Exception e) {
             log.error("获取 MCP 服务器工具列表失败", e);
             return (BaseResponse<List<McpToolVO>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "获取 MCP 服务器工具列表失败");
@@ -273,17 +254,8 @@ public class McpController {
     public BaseResponse<Integer> discoverTools(@RequestParam(required = false) Long serverId,
                                                HttpServletRequest request) {
         try {
-            String url = MCP_SERVICE_URL + "/tools/discover";
-            if (serverId != null) {
-                url += "?serverId=" + serverId;
-            }
-            ResponseEntity<BaseResponse<Integer>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Integer>>() {}
-            );
-            return response.getBody();
+            Integer count = mcpToolManagementService.discoverTools(serverId);
+            return ResultUtils.success(count);
         } catch (Exception e) {
             log.error("重新发现 MCP 工具失败", e);
             return (BaseResponse<Integer>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "重新发现 MCP 工具失败");
@@ -297,13 +269,8 @@ public class McpController {
     public BaseResponse<Boolean> enableTools(@RequestBody McpToolEnableRequest enableRequest,
                                              HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Boolean>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/tools/enable",
-                    HttpMethod.POST,
-                    new HttpEntity<>(enableRequest, copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Boolean>>() {}
-            );
-            return response.getBody();
+            Boolean result = mcpToolManagementService.enableTools(enableRequest);
+            return ResultUtils.success(result);
         } catch (Exception e) {
             log.error("启用 MCP 工具失败", e);
             return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "启用 MCP 工具失败");
@@ -317,13 +284,8 @@ public class McpController {
     public BaseResponse<Boolean> disableTools(@RequestBody McpToolEnableRequest disableRequest,
                                               HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<Boolean>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/tools/disable",
-                    HttpMethod.POST,
-                    new HttpEntity<>(disableRequest, copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Boolean>>() {}
-            );
-            return response.getBody();
+            Boolean result = mcpToolManagementService.disableTools(disableRequest);
+            return ResultUtils.success(result);
         } catch (Exception e) {
             log.error("禁用 MCP 工具失败", e);
             return (BaseResponse<Boolean>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "禁用 MCP 工具失败");
@@ -336,13 +298,12 @@ public class McpController {
     @GetMapping("/tools/enabled")
     public BaseResponse<List<McpToolVO>> listEnabledTools(HttpServletRequest request) {
         try {
-            ResponseEntity<BaseResponse<List<McpToolVO>>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/tools/enabled",
-                    HttpMethod.GET,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<List<McpToolVO>>>() {}
-            );
-            return response.getBody();
+            Long userId = getCurrentUserId(request);
+            if (userId == null) {
+                return (BaseResponse<List<McpToolVO>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_LOGIN_ERROR);
+            }
+            List<McpToolVO> tools = mcpToolManagementService.listEnabledTools(userId);
+            return ResultUtils.success(tools);
         } catch (Exception e) {
             log.error("获取已启用 MCP 工具列表失败", e);
             return (BaseResponse<List<McpToolVO>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "获取已启用 MCP 工具列表失败");
@@ -357,13 +318,8 @@ public class McpController {
     @GetMapping("/servers/templates")
     public BaseResponse<List<McpTemplateVO>> listTemplates() {
         try {
-            ResponseEntity<BaseResponse<List<McpTemplateVO>>> response = restTemplate.exchange(
-                    MCP_SERVICE_URL + "/servers/templates",
-                    HttpMethod.GET,
-                    new HttpEntity<>(new HttpHeaders()),
-                    new ParameterizedTypeReference<BaseResponse<List<McpTemplateVO>>>() {}
-            );
-            return response.getBody();
+            List<McpTemplateVO> templates = mcpServerService.listTemplates();
+            return ResultUtils.success(templates);
         } catch (Exception e) {
             log.error("获取 MCP 模板列表失败", e);
             return (BaseResponse<List<McpTemplateVO>>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "获取 MCP 模板列表失败");
@@ -375,20 +331,22 @@ public class McpController {
      */
     @PostMapping("/servers/from-template")
     public BaseResponse<Long> createFromTemplate(@RequestParam String templateKey,
-                                                 @RequestParam(required = false) String customName,
-                                                 HttpServletRequest request) {
+                                                 @RequestBody(required = false) McpServerAddRequest request,
+                                                 HttpServletRequest httpRequest) {
         try {
-            String url = MCP_SERVICE_URL + "/servers/from-template?templateKey=" + templateKey;
-            if (StringUtils.isNotBlank(customName)) {
-                url += "&customName=" + customName;
+            Long userId = getCurrentUserId(httpRequest);
+            if (userId == null) {
+                return (BaseResponse<Long>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_LOGIN_ERROR);
             }
-            ResponseEntity<BaseResponse<Long>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    new HttpEntity<>(copyHeaders(request)),
-                    new ParameterizedTypeReference<BaseResponse<Long>>() {}
-            );
-            return response.getBody();
+            if (request == null) {
+                request = new McpServerAddRequest();
+            }
+            Long serverId = mcpServerService.createFromTemplate(templateKey, request, userId);
+            if (serverId != null) {
+                return ResultUtils.success(serverId);
+            } else {
+                return (BaseResponse<Long>) (BaseResponse<?>) ResultUtils.error(ErrorCode.NOT_FOUND_ERROR, "Template not found");
+            }
         } catch (Exception e) {
             log.error("从模板创建 MCP Server 失败", e);
             return (BaseResponse<Long>) (BaseResponse<?>) ResultUtils.error(ErrorCode.OPERATION_ERROR, "从模板创建 MCP Server 失败");

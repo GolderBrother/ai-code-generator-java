@@ -174,6 +174,11 @@ configure_mysql() {
     echo "📥 导入增量脚本 sql/add_points_tables.sql ..."
     "$mysql_cli" -u root -p"${root_pwd}" "${db_name}" < "./sql/add_points_tables.sql" >/dev/null 2>&1 || true
   fi
+  # 6) 导入 MCP 功能表（必需）
+  if [ -f "./sql/create_mcp_tables.sql" ]; then
+    echo "📥 导入 MCP 功能表脚本 sql/create_mcp_tables.sql ..."
+    "$mysql_cli" -u root -p"${root_pwd}" "${db_name}" < "./sql/create_mcp_tables.sql" >/dev/null 2>&1 || true
+  fi
 }
 
 configure_mysql

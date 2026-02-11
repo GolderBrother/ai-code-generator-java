@@ -116,7 +116,7 @@ public class AiCodeGeneratorFacade {
     }
 
     /**
-     * 统一入口：根据类型生成并保存代码（流式）
+     * 统一入口：根据类型生成并保存代码（流式，基础版）
      *
      * @param userMessage     用户提示词
      * @param codeGenTypeEnum 生成类型
@@ -127,8 +127,43 @@ public class AiCodeGeneratorFacade {
         if (codeGenTypeEnum == null) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "生成类型不能为空");
         }
-        // 根据 appId 获取相应的 AI 服务实例
+        // 根据 appId 获取相应的 AI 服务实例（不加载用户 MCP 工具）
         AiCodeGeneratorService aiCodeGeneratorService = aiCodeGeneratorServiceFactory.getAiCodeGeneratorService(appId, codeGenTypeEnum);
+        return switch (codeGenTypeEnum) {
+            case HTML -> {
+                Flux<String> codeStream = aiCodeGeneratorService.generateHtmlCodeStream(userMessage);
+                yield processCodeStream(codeStream, CodeGenTypeEnum.HTML, appId);
+            }
+            case MULTI_FILE -> {
+                Flux<String> codeStream = aiCodeGeneratorService.generateMultiFileCodeStream(userMessage);
+                yield processCodeStream(codeStream, CodeGenTypeEnum.MULTI_FILE, appId);
+            }
+            case VUE_PROJECT -> {
+                TokenStream tokenStream = aiCodeGeneratorService.generateVueProjectCodeStream(appId, userMessage);
+                yield processTokenStream(tokenStream, appId);
+            }
+            default -> {
+                String errorMessage = "不支持的生成类型：" + codeGenTypeEnum.getValue();
+                throw new BusinessException(ErrorCode.SYSTEM_ERROR, errorMessage);
+            }
+        };
+    }
+
+    /**
+     * 统一入口：根据类型生成并保存代码（流式，支持用户 MCP 工具）
+     *
+     * @param userMessage     用户提示词
+     * @param codeGenTypeEnum 生成类型
+     * @param appId           应用 ID
+     * @param userId          用户 ID（用于加载用户的 MCP 工具）
+     * @return 保存的目录
+     */
+    public Flux<String> generateAndSaveCodeStreamForUser(String userMessage, CodeGenTypeEnum codeGenTypeEnum, Long appId, Long userId) {
+        if (codeGenTypeEnum == null) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "生成类型不能为空");
+        }
+        // 根据 appId 和 userId 获取相应的 AI 服务实例（支持用户 MCP 工具）
+        AiCodeGeneratorService aiCodeGeneratorService = aiCodeGeneratorServiceFactory.getAiCodeGeneratorServiceForUser(appId, userId, codeGenTypeEnum);
         return switch (codeGenTypeEnum) {
             case HTML -> {
                 Flux<String> codeStream = aiCodeGeneratorService.generateHtmlCodeStream(userMessage);

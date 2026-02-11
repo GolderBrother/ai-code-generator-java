@@ -90,8 +90,8 @@ const handleAddFromTemplate = async (template: API.McpTemplateVO) => {
     const id = await mcpStore.addServer(addRequest)
     if (id) {
       message.success(`已添加 ${template.name}`)
-      // 自动切换到"我的 MCP"标签
-      activeTab.value = 'my-mcp'
+      // 刷新服务器列表，保持在【选择MCP】Tab下
+      await mcpStore.fetchServers()
     } else {
       message.error(mcpStore.error || '添加失败')
     }
@@ -299,15 +299,29 @@ const getTemplateIconStyle = (category?: string) => {
             
             <!-- Card Footer -->
             <div class="card-foot">
-              <a class="doc-link" title="查看文档">
+              <a 
+                v-if="template.documentationUrl"
+                class="doc-link" 
+                :href="template.documentationUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="查看文档"
+                @click.stop
+              >
                 <LinkOutlined />
                 <span>文档</span>
               </a>
+              <div v-else class="doc-link placeholder" title="暂无文档链接">
+                <LinkOutlined />
+                <span>文档</span>
+              </div>
               
               <button
                 v-if="addedTemplateKeys.has(template.templateKey || '')"
                 class="btn-action btn-remove"
-                @click="handleCancelTemplate(template)"
+                disabled
+                title="已添加"
+                @click.stop
               >
                 <CheckOutlined />
                 <span>已添加</span>
@@ -317,7 +331,7 @@ const getTemplateIconStyle = (category?: string) => {
                 class="btn-action btn-add"
                 :class="{ loading: addingTemplates.has(template.templateKey || '') }"
                 :disabled="addingTemplates.has(template.templateKey || '')"
-                @click="handleAddFromTemplate(template)"
+                @click.stop="handleAddFromTemplate(template)"
               >
                 <span v-if="addingTemplates.has(template.templateKey || '')" class="btn-spinner"></span>
                 <PlusOutlined v-else />
@@ -592,7 +606,7 @@ const getTemplateIconStyle = (category?: string) => {
   cursor: pointer;
 }
 
-.mcp-card::before {
+/* .mcp-card::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -605,7 +619,7 @@ const getTemplateIconStyle = (category?: string) => {
   mask-composite: exclude;
   opacity: 0;
   transition: opacity 0.3s ease;
-}
+} */
 
 .mcp-card:hover {
   transform: translateY(-2px);
@@ -692,6 +706,7 @@ const getTemplateIconStyle = (category?: string) => {
   justify-content: space-between;
   padding-top: 12px;
   border-top: 1px solid #e4e4e7;
+  z-index: 1;
 }
 
 .doc-link {
@@ -707,6 +722,15 @@ const getTemplateIconStyle = (category?: string) => {
 
 .doc-link:hover {
   color: #6366f1;
+}
+
+.doc-link.placeholder {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.doc-link.placeholder:hover {
+  color: #a1a1aa;
 }
 
 /* Action Buttons */
@@ -749,12 +773,13 @@ const getTemplateIconStyle = (category?: string) => {
   background: rgba(34, 197, 94, 0.12);
   color: #4ade80;
   border: 1px solid rgba(34, 197, 94, 0.25);
+  cursor: not-allowed;
 }
 
 .btn-remove:hover {
-  background: rgba(239, 68, 68, 0.12);
-  color: #f87171;
-  border-color: rgba(239, 68, 68, 0.3);
+  background: rgba(34, 197, 94, 0.12);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.25);
 }
 
 .btn-spinner {

@@ -137,13 +137,77 @@ public class AiCodeGeneratorServiceFactory {
     }
 
     /**
-     * 创建 AI 代码生成器服务
+     * 为指定用户创建 AI 服务实例（支持用户自定义 MCP 工具）
      *
+     * @param appId       应用 id
+     * @param userId      用户 id（用于加载用户的 MCP 工具）
+     * @param codeGenType 生成类型
      * @return
      */
-    @Bean
-    public AiCodeGeneratorService aiCodeGeneratorService() {
-        return getAiCodeGeneratorService(0);
+    public AiCodeGeneratorService getAiCodeGeneratorServiceForUser(long appId, long userId, CodeGenTypeEnum codeGenType) {
+        String cacheKey = buildCacheKey(appId, codeGenType) + "_" + userId;
+        return serviceCache.get(cacheKey, key -> createAiCodeGeneratorServiceForUser(appId, userId, codeGenType));
+    }
+
+    /**
+     * 为指定用户创建新的 AI 服务实例（支持用户自定义 MCP 工具）
+     *
+     * @param appId       应用 id
+     * @param userId      用户 id
+     * @param codeGenType 生成类型
+     * @return
+     */
+    private AiCodeGeneratorService createAiCodeGeneratorServiceForUser(long appId, long userId, CodeGenTypeEnum codeGenType) {
+        log.info("为用户 {} 创建新的 AI 服务实例 (appId: {})", userId, appId);
+        // 根据 appId 构建独立的对话记忆
+        MessageWindowChatMemory chatMemory = MessageWindowChatMemory
+                .builder()
+                .id(appId)
+                .chatMemoryStore(redisChatMemoryStore)
+                .maxMessages(20)
+                .build();
+        // 从数据库中加载对话历史到记忆中
+        chatHistoryService.loadChatHistoryToMemory(appId, chatMemory, 20);
+        
+        // ⭐ 为用户加载 MCP 工具
+        BaseTool[] userTools = toolManager.loadToolsForUser(userId);
+        
+        return switch (codeGenType) {
+            // Vue 项目生成，使用工具调用和推理模型
+            case VUE_PROJECT -> {
+                // 使用多例模式的 StreamingChatModel 解决并发问题
+                StreamingChatModel reasoningStreamingChatModel = SpringContextUtil.getBean("reasoningStreamingChatModelPrototype", StreamingChatModel.class);
+                yield AiServices.builder(AiCodeGeneratorService.class)
+                        .chatModel(chatModel)
+                        .streamingChatModel(reasoningStreamingChatModel)
+                        .chatMemoryProvider(memoryId -> chatMemory)
+                        .tools(userTools)  // ⭐ 使用用户工具集合
+                        // 处理工具调用幻觉问题
+                        .hallucinatedToolNameStrategy(toolExecutionRequest -> {
+                            log.warn("检测到幻觉工具调用: {}", toolExecutionRequest.name());
+                            return ToolExecutionResultMessage.from(toolExecutionRequest,
+                                    "Error: there is no tool called " + toolExecutionRequest.name());
+                        })
+                        .maxSequentialToolsInvocations(15)  // 减少最大工具调用次数，避免过长的调用链
+                        .inputGuardrails(new PromptSafetyInputGuardrail(PromptSafetyInputGuardrail.ValidationMode.SYSTEM_ENHANCED)) // 添加输入护轨（系统增强模式，支持图片分析结果）
+//                        .outputGuardrails(new RetryOutputGuardrail()) // 添加输出护轨，为了流式输出，这里不使用
+                        .build();
+            }
+            // HTML 和 多文件生成，使用流式对话模型
+            case HTML, MULTI_FILE -> {
+                // 使用多例模式的 StreamingChatModel 解决并发问题
+                StreamingChatModel openAiStreamingChatModel = SpringContextUtil.getBean("streamingChatModelPrototype", StreamingChatModel.class);
+                yield AiServices.builder(AiCodeGeneratorService.class)
+                        .chatModel(chatModel)
+                        .streamingChatModel(openAiStreamingChatModel)
+                        .chatMemory(chatMemory)
+                        .inputGuardrails(new PromptSafetyInputGuardrail(PromptSafetyInputGuardrail.ValidationMode.SYSTEM_ENHANCED)) // 添加输入护轨（系统增强模式，支持图片分析结果）
+//                        .outputGuardrails(new RetryOutputGuardrail()) // 添加输出护轨，为了流式输出，这里不使用
+                        .build();
+            }
+            default ->
+                    throw new BusinessException(ErrorCode.SYSTEM_ERROR, "不支持的代码生成类型: " + codeGenType.getValue());
+        };
     }
 
     /**

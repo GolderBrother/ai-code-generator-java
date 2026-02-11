@@ -35,12 +35,12 @@ public class McpToolVO implements Serializable {
     /**
      * 工具描述
      */
-    private String description;
+    private String toolDescription;
 
     /**
-     * 输入参数 Schema
+     * 输入参数 Schema JSON
      */
-    private Map<String, Object> inputSchema;
+    private String inputSchemaJson;
 
     /**
      * 是否启用

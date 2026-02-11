@@ -127,8 +127,8 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
                         .appId(appId.toString())
                         .build()
         );
-        // 7. 调用 AI 生成代码（流式）
-        Flux<String> codeStream = aiCodeGeneratorFacade.generateAndSaveCodeStream(message, codeGenTypeEnum, appId);
+        // 7. 调用 AI 生成代码（流式，支持用户 MCP 工具）
+        Flux<String> codeStream = aiCodeGeneratorFacade.generateAndSaveCodeStreamForUser(message, codeGenTypeEnum, appId, loginUser.getId());
         // 8. 收集 AI 响应的内容，并且在完成后保存记录到对话历史
         return streamHandlerExecutor.doExecute(codeStream, chatHistoryService, appId, loginUser, codeGenTypeEnum)
                 .doFinally(signalType -> {

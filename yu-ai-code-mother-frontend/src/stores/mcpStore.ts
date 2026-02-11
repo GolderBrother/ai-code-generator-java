@@ -109,6 +109,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '📁',
       category: '系统工具',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-filesystem', '/path/to/directory'],
@@ -122,6 +123,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '🐙',
       category: '开发工具',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-github'],
@@ -135,6 +137,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '🔍',
       category: '搜索工具',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-brave-search'],
@@ -148,6 +151,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '🗄️',
       category: '数据库',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-sqlite', '--db-path', '/path/to/database.db'],
@@ -161,6 +165,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '🎭',
       category: '浏览器工具',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-puppeteer'],
@@ -174,6 +179,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '🧠',
       category: '知识管理',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-memory'],
@@ -187,6 +193,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '🌐',
       category: '网络工具',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-fetch'],
@@ -200,6 +207,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '🐘',
       category: '数据库',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-postgres', 'postgresql://localhost/mydb'],
@@ -213,6 +221,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '💬',
       category: '通讯工具',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-slack'],
@@ -226,6 +235,7 @@ export const useMcpStore = defineStore('mcp', () => {
       transportType: 'STDIO',
       icon: '📂',
       category: '云存储',
+      documentationUrl: 'https://modelcontextprotocol.io/servers',
       stdio: {
         command: 'npx',
         args: ['-y', '@modelcontextprotocol/server-gdrive'],

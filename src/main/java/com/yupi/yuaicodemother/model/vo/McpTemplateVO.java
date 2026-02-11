@@ -13,6 +13,11 @@ import java.util.Map;
 public class McpTemplateVO implements Serializable {
 
     /**
+     * 模板ID
+     */
+    private Long id;
+
+    /**
      * 模板标识
      */
     private String templateKey;
@@ -56,6 +61,11 @@ public class McpTemplateVO implements Serializable {
      * 需要配置的参数说明
      */
     private List<ConfigParam> configParams;
+
+    /**
+     * 文档链接 URL
+     */
+    private String documentationUrl;
 
     /**
      * STDIO 模板配置
