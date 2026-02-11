@@ -143,19 +143,17 @@ public class McpServerServiceImpl implements McpServerService {
             return false;
         }
         
-        // 软删除：只更新需要的字段，忽略 null 值避免覆盖其他字段
+        // 软删除：先清理已软删除的同名记录，再更新
         try {
-            // 创建一个新的实体，只设置 is_delete 和 update_time
-            McpServerConfig updateConfig = new McpServerConfig();
-            updateConfig.setIsDelete(1);
-            updateConfig.setUpdateTime(LocalDateTime.now());
+            // 先删除已软删除的同名记录，解决唯一键约束冲突
+            QueryWrapper deleteWrapper = QueryWrapper.create()
+                    .where(McpServerConfig::getUserId).eq(config.getUserId())
+                    .and(McpServerConfig::getName).eq(config.getName())
+                    .and(McpServerConfig::getIsDelete).eq(1);
+            mcpServerConfigMapper.deleteByQuery(deleteWrapper);
             
-            // 构建查询条件，只更新这条记录
-            QueryWrapper queryWrapper = QueryWrapper.create()
-                    .where(McpServerConfig::getId).eq(id);
-            
-            // updateByQuery(entity, ignoreNulls, queryWrapper) - 仅更新非 null 值
-            mcpServerConfigMapper.updateByQuery(updateConfig, true, queryWrapper);
+            // 然后软删除当前记录
+            mcpServerConfigMapper.softDeleteById(id);
             
             // 删除相关的工具启用记录
             QueryWrapper toolQueryWrapper = QueryWrapper.create()
