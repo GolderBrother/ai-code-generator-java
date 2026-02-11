@@ -167,6 +167,10 @@ dashscope:
 code:
   deploy-host: http://localhost:8123
 
+# GitHub 配置
+github:
+  token: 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
+
 # 监控
 management:
   endpoints:

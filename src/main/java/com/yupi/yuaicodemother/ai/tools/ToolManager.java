@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 工具管理器
- * 统一管理所有工具（包括内置工具和动态加载的 MCP 工具），提供根据名称获取工具的功能
+ * 统一管理所有工具（包括内置工具、MCP 工具和 Skill 工具），提供根据名称获取工具的功能
  */
 @Slf4j
 @Component
@@ -30,6 +30,9 @@ public class ToolManager {
 
     @Autowired(required = false)
     private McpToolDynamicLoader mcpToolDynamicLoader;
+
+    @Autowired(required = false)
+    private SkillDynamicLoader skillDynamicLoader;
 
     /**
      * 初始化工具映射
@@ -64,15 +67,15 @@ public class ToolManager {
     }
 
     /**
-     * 为指定用户动态加载 MCP 工具
+     * 为指定用户动态加载工具（包括 MCP 工具和 Skill 工具）
      * 
      * @param userId 用户 ID
-     * @return 包含内置工具和用户 MCP 工具的完整工具集合
+     * @return 包含内置工具、用户 MCP 工具和 Skill 工具的完整工具集合
      */
     public BaseTool[] loadToolsForUser(Long userId) {
         List<BaseTool> allTools = new ArrayList<>(toolMap.values());
 
-        // 如果 MCP 动态加载器可用，加载用户的 MCP 工具
+        // 加载 MCP 工具
         if (mcpToolDynamicLoader != null) {
             try {
                 McpToolWrapper[] mcpTools = mcpToolDynamicLoader.loadEnabledMcpTools(userId);
@@ -83,6 +86,20 @@ public class ToolManager {
                 }
             } catch (Exception e) {
                 log.warn("为用户 {} 加载 MCP 工具失败", userId, e);
+            }
+        }
+
+        // ⭐ 加载 Skill 工具
+        if (skillDynamicLoader != null) {
+            try {
+                SkillToolWrapper[] skillTools = skillDynamicLoader.loadEnabledSkills(userId);
+                for (SkillToolWrapper skillTool : skillTools) {
+                    allTools.add(skillTool);
+                    toolMap.put(skillTool.getToolName(), skillTool);
+                    log.info("为用户 {} 加载 Skill 工具: {}", userId, skillTool.getToolName());
+                }
+            } catch (Exception e) {
+                log.warn("为用户 {} 加载 Skill 工具失败", userId, e);
             }
         }
 
@@ -121,5 +138,16 @@ public class ToolManager {
             mcpToolDynamicLoader.clearCache();
         }
         log.info("已清空所有 MCP 工具");
+    }
+
+    /**
+     * 清空所有 Skill 工具（保留内置工具）
+     */
+    public void clearSkillTools() {
+        toolMap.entrySet().removeIf(entry -> entry.getValue() instanceof SkillToolWrapper);
+        if (skillDynamicLoader != null) {
+            skillDynamicLoader.clearCache();
+        }
+        log.info("已清空所有 Skill 工具");
     }
 }

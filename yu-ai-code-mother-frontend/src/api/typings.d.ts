@@ -359,6 +359,7 @@ declare namespace API {
     transportType?: 'STDIO' | 'SSE' | 'STREAMABLE_HTTP'
     icon?: string
     category?: string
+    documentationUrl?: string
     stdio?: McpStdioTemplateConfig
     http?: McpHttpTemplateConfig
     configParams?: McpConfigParam[]
@@ -482,6 +483,83 @@ declare namespace API {
   type BaseResponseMcpServerTestResult = {
     code?: number
     data?: McpServerTestResult
+    message?: string
+  }
+
+  // ==================== Skill 相关类型 ====================
+
+  /** Skill 视图对象 */
+  type SkillVO = {
+    name?: string
+    description?: string
+    url?: string
+    sourceType?: 'GITHUB' | 'CUSTOM'
+    selected?: boolean
+    selectedTime?: string
+    iconLetter?: string
+    category?: string
+  }
+
+  /** Skill 选择请求 */
+  type SkillSelectRequest = {
+    skillName: string
+    skillDescription?: string
+    skillUrl?: string
+  }
+
+  /** Skill 导入请求 */
+  type SkillImportRequest = {
+    importType: 'URL' | 'CONTENT'
+    url?: string
+    content?: string
+    customName?: string
+    customDescription?: string
+  }
+
+  /** Skill 列表响应 */
+  type BaseResponseListSkillVO = {
+    code?: number
+    data?: SkillVO[]
+    message?: string
+  }
+
+  // ==================== Rule 相关类型 ====================
+
+  /** Rule 视图对象 */
+  type RuleVO = {
+    id?: number
+    name?: string
+    description?: string
+    content?: string
+    category?: string
+    tags?: string
+    iconLetter?: string
+    selected?: boolean
+    sourceType?: 'SYSTEM' | 'CUSTOM'
+    selectedTime?: string
+    url?: string
+  }
+
+  /** Rule 选择请求 */
+  type RuleSelectRequest = {
+    ruleName: string
+    ruleDescription?: string
+    ruleContent?: string
+    ruleCategory?: string
+    ruleTags?: string
+  }
+
+  /** Rule 列表响应 */
+  type BaseResponseListRuleVO = {
+    code?: number
+    data?: RuleVO[]
+    message?: string
+  }
+
+  /** Rule 详情响应 */
+  type BaseResponseRuleVO = {
+    code?: number
+    data?: RuleVO
     message?: string
   }
 }

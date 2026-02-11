@@ -13,6 +13,8 @@ import {
   ApiOutlined
 } from '@ant-design/icons-vue'
 import ExtensionMenu from './extension/ExtensionMenu.vue'
+import SkillConfigDrawer from './extension/skill/SkillConfigDrawer.vue'
+import RulesConfigDrawer from './extension/rules/RulesConfigDrawer.vue'
 
 const props = defineProps<{
   userInput: string
@@ -34,6 +36,8 @@ const heroRef = ref<HTMLElement>()
 const isListening = ref(false)
 const customDropdownVisible = ref(false)
 const extensionMenuVisible = ref(false)
+const skillDrawerVisible = ref(false)
+const rulesDrawerVisible = ref(false)
 const selectedAppType = ref('HTML')
 const appName = ref('')
 
@@ -156,6 +160,10 @@ const handleExtensionSelect = (type: 'mcp' | 'knowledge' | 'rules' | 'skills') =
   extensionMenuVisible.value = false
   if (type === 'mcp') {
     emit('openMcpConfig')
+  } else if (type === 'skills') {
+    skillDrawerVisible.value = true
+  } else if (type === 'rules') {
+    rulesDrawerVisible.value = true
   }
   // 其他扩展类型后续实现
 }
@@ -383,6 +391,12 @@ onMounted(() => {
         </div>
       </div>
     </div>
+
+    <!-- Skill Config Drawer -->
+    <SkillConfigDrawer v-model:visible="skillDrawerVisible" />
+    
+    <!-- Rules Config Drawer -->
+    <RulesConfigDrawer v-model:visible="rulesDrawerVisible" />
   </section>
 </template>
 

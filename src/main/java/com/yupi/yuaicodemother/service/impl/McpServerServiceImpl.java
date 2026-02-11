@@ -139,21 +139,35 @@ public class McpServerServiceImpl implements McpServerService {
     @Transactional
     public Boolean deleteServer(Long id) {
         McpServerConfig config = mcpServerConfigMapper.selectOneById(id);
-        if (config == null) {
+        if (config == null || config.getIsDelete() == 1) {
             return false;
         }
         
-        config.setIsDelete(1);
-        config.setUpdateTime(LocalDateTime.now());
-        mcpServerConfigMapper.update(config);
-        
-        // 删除相关的工具启用记录
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(McpToolEnable::getServerId).eq(id);
-        mcpToolEnableMapper.deleteByQuery(queryWrapper);
-        
-        log.info("Deleted MCP Server: {}", id);
-        return true;
+        // 软删除：只更新需要的字段，忽略 null 值避免覆盖其他字段
+        try {
+            // 创建一个新的实体，只设置 is_delete 和 update_time
+            McpServerConfig updateConfig = new McpServerConfig();
+            updateConfig.setIsDelete(1);
+            updateConfig.setUpdateTime(LocalDateTime.now());
+            
+            // 构建查询条件，只更新这条记录
+            QueryWrapper queryWrapper = QueryWrapper.create()
+                    .where(McpServerConfig::getId).eq(id);
+            
+            // updateByQuery(entity, ignoreNulls, queryWrapper) - 仅更新非 null 值
+            mcpServerConfigMapper.updateByQuery(updateConfig, true, queryWrapper);
+            
+            // 删除相关的工具启用记录
+            QueryWrapper toolQueryWrapper = QueryWrapper.create()
+                    .where(McpToolEnable::getServerId).eq(id);
+            mcpToolEnableMapper.deleteByQuery(toolQueryWrapper);
+            
+            log.info("Deleted MCP Server: {}", id);
+            return true;
+        } catch (Exception e) {
+            log.error("Failed to delete MCP Server: {}", id, e);
+            throw new RuntimeException("删除 MCP Server 失败: " + e.getMessage(), e);
+        }
     }
 
     @Override

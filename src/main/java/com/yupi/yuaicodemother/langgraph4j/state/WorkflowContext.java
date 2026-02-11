@@ -80,6 +80,16 @@ public class WorkflowContext implements Serializable {
     private String errorMessage;
 
     /**
+     * 用户 ID（用于加载用户的 Skill）
+     */
+    private Long userId;
+
+    /**
+     * 用户已启用的 Skill 内容（合并后的字符串）
+     */
+    private String skillsContent;
+
+    /**
      * 图片收集计划
      */
     private ImageCollectionPlan imageCollectionPlan;

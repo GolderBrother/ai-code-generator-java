@@ -346,6 +346,7 @@ export const useMcpStore = defineStore('mcp', () => {
     try {
       const res = await deleteMcpServer({ id })
       if (res.data.code === 0 && res.data.data) {
+        // 从本地列表中删除
         servers.value = servers.value.filter(s => s.id !== id)
         return true
       } else {
@@ -354,8 +355,8 @@ export const useMcpStore = defineStore('mcp', () => {
         return false
       }
     } catch (err) {
-      // API 调用失败时，直接从本地删除
-      console.warn('后端 API 不可用，使用 Mock 模式删除 Server:', err)
+      // API 调用失败时，也从本地删除（确保UI更新）
+      console.warn('后端 API 不可用，使用本地模式删除 Server:', err)
       servers.value = servers.value.filter(s => s.id !== id)
       return true
     }

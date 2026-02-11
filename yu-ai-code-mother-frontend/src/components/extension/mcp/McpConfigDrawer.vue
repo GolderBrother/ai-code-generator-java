@@ -40,10 +40,13 @@ onMounted(async () => {
 
 watch(() => props.visible, async (val) => {
   if (val) {
-    await mcpStore.fetchServers()
-    await mcpStore.fetchTemplates()
+    // 打开时强制刷新，确保数据与后端同步
+    await Promise.all([
+      mcpStore.fetchServers(),
+      mcpStore.fetchTemplates(),
+    ])
   }
-})
+}, { immediate: false })
 
 // 计算属性
 const hasServers = computed(() => mcpStore.servers.length > 0)
@@ -162,6 +165,8 @@ const handleCancelTemplate = (template: API.McpTemplateVO) => {
         const success = await mcpStore.removeServer(server.id!)
         if (success) {
           message.success('已取消选择')
+        } else {
+          message.error(mcpStore.error || '取消失败')
         }
       }
     })
